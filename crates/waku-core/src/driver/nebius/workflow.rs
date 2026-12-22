@@ -432,7 +432,6 @@ fn run_specialist(
                 journal,
                 &call,
                 None,
-                None,
                 // Specialists hold a read-only grant; never auto-approve on their behalf.
                 RuntimeMode::Ask,
             );

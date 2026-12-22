@@ -1411,7 +1411,6 @@ mod tests {
                 &mut Journal::default(),
                 &call,
                 None,
-                None,
                 mode,
             )
             .unwrap();
