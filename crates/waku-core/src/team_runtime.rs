@@ -81,6 +81,17 @@ struct NativeExecutor {
     remote_checks: Mutex<HashMap<Uuid, Instant>>,
     settings: Arc<DaemonSettingsStore>,
 }
+impl NativeExecutor {
+    fn new(settings: Arc<DaemonSettingsStore>) -> Self {
+        Self {
+            catalog: Mutex::new(None),
+            claude: Mutex::new(HashMap::new()),
+            readiness: Mutex::new(HashMap::new()),
+            remote_checks: Mutex::new(HashMap::new()),
+            settings,
+        }
+    }
+}
 impl Executor for NativeExecutor {
     fn start_harness(
         &self,
@@ -618,13 +629,7 @@ impl TeamRuntime {
             state,
             settings.clone(),
             removed,
-            Arc::new(NativeExecutor {
-                catalog: Mutex::new(None),
-                claude: Mutex::new(HashMap::new()),
-                readiness: Mutex::new(HashMap::new()),
-                remote_checks: Mutex::new(HashMap::new()),
-                settings,
-            }),
+            Arc::new(NativeExecutor::new(settings)),
         )
     }
     fn with_executor(

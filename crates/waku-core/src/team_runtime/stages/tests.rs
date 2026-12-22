@@ -26,7 +26,7 @@ impl DriverControl for ScriptedHarness {
             self.events
                 .send(DriverEvent::TurnFinished {
                     success: false,
-                    summary: None,
+                    summary: Some("Your plan does not include this model".into()),
                 })
                 .unwrap();
             return;
@@ -346,7 +346,12 @@ fn a_crashed_agent_asks_instead_of_counting_as_a_failed_review() {
     let run = f.until(waiting);
     assert_eq!(run.current_stage, 0);
     assert_eq!(run.stages[0].gate, Some(StageGate::RunAgain));
-    assert!(run.reason.as_ref().unwrap().contains("Not signed in"));
+    // The notice came first; the reason the turn ended is what to act on.
+    let reason = run.reason.as_ref().unwrap();
+    assert!(
+        reason.contains("Your plan does not include this model"),
+        "{reason}"
+    );
     assert!(run.rounds.is_empty());
     let first = run.stages[0].task_id;
     f.answer(&run, true);
@@ -547,12 +552,21 @@ impl Executor for Parts {
         )
     }
 }
-/// Run one shared stage to its end or its question.
-fn side_by_side(clash: bool) -> (PathBuf, AutomationRun, Vec<PathBuf>, usize) {
-    let root = std::env::temp_dir().join(format!("ion-parts-test-{}", Uuid::new_v4()));
+/// Run stages in a new Git repository until they finish or ask something other
+/// than whether their commands may run. Returns the run and its task count.
+fn run_stages(
+    root: &Path,
+    files: &[(&str, &str)],
+    agents: Vec<serde_json::Value>,
+    stages: Vec<WorkflowStage>,
+    executor: Arc<dyn Executor>,
+    limit: Duration,
+) -> (AutomationRun, usize) {
     let project_path = root.join("project");
     std::fs::create_dir_all(&project_path).unwrap();
-    std::fs::write(project_path.join("start"), "start").unwrap();
+    for (name, text) in files {
+        std::fs::write(project_path.join(name), text).unwrap();
+    }
     for arguments in [
         &["init", "-q", "-b", "main"][..],
         &["add", "-A"],
@@ -576,41 +590,23 @@ fn side_by_side(clash: bool) -> (PathBuf, AutomationRun, Vec<PathBuf>, usize) {
     let path = root.join("control.db");
     let control = ControlStore::new(path.clone());
     let project = Uuid::new_v4();
-    let agents = [Uuid::new_v4(), Uuid::new_v4()];
-    for (id, name) in agents.iter().zip(["Server", "Screen"]) {
-        let agent = serde_json::json!({"kind":"agent","id":id,"name":name,"expertise":"","instructions":"Work carefully","provider":"claude","model":null});
-        control
-            .save(
-                control.load().unwrap().revision,
-                serde_json::from_value(agent).unwrap(),
-            )
-            .unwrap();
-    }
-    let part = |agent, instructions: &str| StageBranch {
-        agent_id: agent,
-        instructions: instructions.into(),
+    let save = |record| {
+        let revision = control.load().unwrap().revision;
+        control.save(revision, record).unwrap()
     };
+    for agent in agents {
+        save(serde_json::from_value(agent).unwrap());
+    }
     let workflow = Workflow {
         id: Uuid::new_v4(),
         name: "Login".into(),
         project_id: project,
         prompt: "Make login work".into(),
         limits: None,
-        stages: vec![WorkflowStage {
-            title: "Build".into(),
-            action: StageAction::Together {
-                branches: vec![part(agents[0], "API"), part(agents[1], "Page")],
-            },
-            ..Default::default()
-        }],
+        stages,
     };
     let definition = workflow.id;
-    let saved = control
-        .save(
-            control.load().unwrap().revision,
-            ControlRecord::Workflow(workflow),
-        )
-        .unwrap();
+    let saved = save(ControlRecord::Workflow(workflow));
     let coordinator = Arc::new(TeamCoordinator::new(path));
     let id = Uuid::new_v4();
     coordinator
@@ -625,26 +621,27 @@ fn side_by_side(clash: bool) -> (PathBuf, AutomationRun, Vec<PathBuf>, usize) {
         created_at: unix_time(),
     });
     store.save(&mut state).unwrap();
-    let parts = Arc::new(Parts {
-        root: root.clone(),
-        clash,
-        folders: Default::default(),
-    });
     let runtime = TeamRuntime::with_executor(
         coordinator,
         store,
         Arc::new(Mutex::new(state)),
         Arc::new(DaemonSettingsStore::open(root.join("settings.json")).unwrap()),
         Default::default(),
-        parts.clone(),
+        executor,
     );
     *runtime.publisher.lock() = Some(RuntimePublisher::for_test());
-    let deadline = Instant::now() + Duration::from_secs(60);
+    let deadline = Instant::now() + limit;
     let mut after = None;
     let run = loop {
         runtime.tick(&mut after).unwrap();
         let run = runtime.coordinator.automation_run(id).unwrap();
-        if waiting(&run) || run.status == AutomationStatus::Completed {
+        let stage = run.stages.get(usize::from(run.current_stage));
+        if waiting(&run) && stage.is_some_and(|s| s.gate == Some(StageGate::Commands)) {
+            runtime
+                .coordinator
+                .resolve_automation_gate(id, run.revision, run.current_stage, true, unix_time())
+                .unwrap();
+        } else if waiting(&run) || run.status == AutomationStatus::Completed {
             break run;
         }
         assert!(Instant::now() < deadline, "Workflow stalled: {run:#?}");
@@ -655,8 +652,174 @@ fn side_by_side(clash: bool) -> (PathBuf, AutomationRun, Vec<PathBuf>, usize) {
         let _ = job.thread.join();
     }
     let sessions = runtime.state.lock().sessions.len();
+    (run, sessions)
+}
+fn part(agent_id: Uuid, instructions: &str) -> StageBranch {
+    StageBranch {
+        agent_id,
+        instructions: instructions.into(),
+    }
+}
+/// Run one shared stage to its end or its question.
+fn side_by_side(clash: bool) -> (PathBuf, AutomationRun, Vec<PathBuf>, usize) {
+    let root = std::env::temp_dir().join(format!("ion-parts-test-{}", Uuid::new_v4()));
+    let ids = [Uuid::new_v4(), Uuid::new_v4()];
+    let agents = ids
+        .iter()
+        .zip(["Server", "Screen"])
+        .map(|(id, name)| {
+            serde_json::json!({"kind":"agent","id":id,"name":name,"expertise":"","instructions":"Work carefully","provider":"claude","model":null})
+        })
+        .collect();
+    let stages = vec![WorkflowStage {
+        title: "Build".into(),
+        action: StageAction::Together {
+            branches: vec![part(ids[0], "API"), part(ids[1], "Page")],
+        },
+        ..Default::default()
+    }];
+    let parts = Arc::new(Parts {
+        root: root.clone(),
+        clash,
+        folders: Default::default(),
+    });
+    let (run, sessions) = run_stages(
+        &root,
+        &[("start", "start")],
+        agents,
+        stages,
+        parts.clone(),
+        Duration::from_secs(60),
+    );
     let folders = parts.folders.lock().clone();
     (root, run, folders, sessions)
+}
+
+/// The agents installed and signed in on this computer, in throwaway folders.
+struct RealAgents {
+    native: crate::team_runtime::NativeExecutor,
+    root: PathBuf,
+}
+impl Executor for RealAgents {
+    fn ready(&self, agent: &AgentProfile) -> Result<DispatchHost> {
+        self.native.ready(agent)
+    }
+    fn run(
+        &self,
+        _: &TeamCoordinator,
+        _: NativeTeamStart,
+        _: &Path,
+        _: &DriverEventSender,
+        _: &AtomicBool,
+    ) -> Result<NativeTeamExit> {
+        bail!("No team stage in this workflow")
+    }
+    fn start_harness(
+        &self,
+        provider: ProviderKind,
+        options: driver::DriverStartOptions,
+        workspace: driver::WorkspaceContext,
+        events: DriverEventSender,
+    ) -> Result<driver::DriverHandle> {
+        self.native
+            .start_harness(provider, options, workspace, events)
+    }
+    fn create_worktree(
+        &self,
+        project: &Path,
+        project_id: Uuid,
+        run: Uuid,
+        name: &str,
+        base: Option<&str>,
+    ) -> Result<waku_protocol::git::CreatedWorktree> {
+        let worktrees = self.root.join("worktrees");
+        crate::worktree::create_in(project, &worktrees, project_id, run, name, base)
+    }
+}
+
+/// One real loop: two agents build side by side, a command checks the result
+/// and an agent reviews it. It spends a little of the signed-in plans.
+#[test]
+#[ignore = "Uses the Claude Code and Codex signed in on this computer"]
+fn real_agents_build_side_by_side_then_check_and_review() {
+    let root = std::env::temp_dir().join(format!("ion-real-test-{}", Uuid::new_v4()));
+    std::fs::create_dir_all(&root).unwrap();
+    let (claude, codex) = (Uuid::new_v4(), Uuid::new_v4());
+    let agent = |id: Uuid, name: &str, provider: &str, model: Option<&str>| {
+        serde_json::json!({"kind":"agent","id":id,"name":name,"expertise":"","instructions":"Do only what is asked. Be brief.","provider":provider,"model":model,
+            "access":{"workspaceRead":true,"workspaceWrite":true,"shell":false,"network":false,"appActions":[]}})
+    };
+    let stages = vec![
+        WorkflowStage {
+            title: "Build".into(),
+            action: StageAction::Together {
+                branches: vec![
+                    part(
+                        claude,
+                        "Create add.py in the top folder with a function add(a, b) that returns the sum.",
+                    ),
+                    part(
+                        codex,
+                        "Create subtract.py in the top folder with a function subtract(a, b) that returns a minus b.",
+                    ),
+                ],
+            },
+            ..Default::default()
+        },
+        WorkflowStage {
+            title: "Check".into(),
+            action: StageAction::Check {
+                commands: StageCommand::parse("python check.py", 60).unwrap(),
+            },
+            transition: WorkflowTransition::OnResult {
+                on_pass: WorkflowTarget::Stage { index: 2 },
+                on_fail: WorkflowTarget::Stage { index: 0 },
+            },
+            max_rounds: Some(1),
+            ..Default::default()
+        },
+        WorkflowStage {
+            title: "Review".into(),
+            instructions:
+                "Read add.py and subtract.py. They pass when each function does what its name says."
+                    .into(),
+            action: StageAction::Agent { agent_id: claude },
+            transition: WorkflowTransition::OnResult {
+                on_pass: WorkflowTarget::Finish,
+                on_fail: WorkflowTarget::Stage { index: 0 },
+            },
+            max_rounds: Some(1),
+            ..Default::default()
+        },
+    ];
+    let settings = Arc::new(DaemonSettingsStore::open(root.join("native.json")).unwrap());
+    let executor = Arc::new(RealAgents {
+        native: crate::team_runtime::NativeExecutor::new(settings),
+        root: root.clone(),
+    });
+    let check = "from add import add\nfrom subtract import subtract\nassert add(2, 3) == 5 and subtract(5, 3) == 2\nprint('ok')\n";
+    let (run, sessions) = run_stages(
+        &root,
+        &[("check.py", check)],
+        vec![
+            agent(claude, "Claude", "claude", Some("haiku")),
+            agent(
+                codex,
+                "Codex",
+                "codex",
+                std::env::var("ION_TEST_CODEX_MODEL").ok().as_deref(),
+            ),
+        ],
+        stages,
+        executor,
+        Duration::from_secs(600),
+    );
+    for stage in &run.stages {
+        println!("{}: {:?}", stage.title, stage.outcome);
+    }
+    assert_eq!(run.status, AutomationStatus::Completed, "{:?}", run.reason);
+    assert!(sessions >= 3);
+    let _ = std::fs::remove_dir_all(root);
 }
 
 #[test]

@@ -169,7 +169,14 @@ impl TeamRuntime {
             match receiver.recv_timeout(Duration::from_millis(120)) {
                 Ok(event) => {
                     let end = match &event {
-                        DriverEvent::TurnFinished { success, .. } => Some(*success),
+                        DriverEvent::TurnFinished { success, summary } => {
+                            // The turn's own reason beats earlier notices, such
+                            // as a connected server that did not start.
+                            if let (false, Some(reason)) = (*success, summary) {
+                                last_error = Some(reason.clone());
+                            }
+                            Some(*success)
+                        }
                         DriverEvent::ProcessExited => Some(false),
                         DriverEvent::Error(reason) => {
                             last_error = Some(reason.clone());

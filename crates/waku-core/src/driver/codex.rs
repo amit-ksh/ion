@@ -2035,7 +2035,12 @@ fn handle_codex_message(
             }
         }
         "error" => {
-            if let Some(message) = params.get("message").and_then(Value::as_str) {
+            // Codex nests the message; versions before app-server v2 did not.
+            let message = params
+                .pointer("/error/message")
+                .or_else(|| params.get("message"))
+                .and_then(Value::as_str);
+            if let Some(message) = message {
                 let _ = events.send(DriverEvent::Error(message.to_owned()));
             }
         }
@@ -2892,6 +2897,22 @@ mod tests {
 
         assert!(harness.goals.lock().unsupported);
         assert!(harness.received.try_recv().is_err());
+    }
+
+    #[test]
+    fn a_failed_turn_says_why_in_both_message_shapes() {
+        let harness = GoalHarness::new();
+        for params in [
+            json!({"error": {"message": "This model is not supported"}, "willRetry": false,
+                "threadId": "thread-1", "turnId": "turn-1"}),
+            json!({"message": "This model is not supported"}),
+        ] {
+            harness.handle(json!({"method": "error", "params": params}));
+            let Ok(DriverEvent::Error(message)) = harness.received.try_recv() else {
+                panic!("the provider's reason was lost");
+            };
+            assert_eq!(message, "This model is not supported");
+        }
     }
 
     #[test]
