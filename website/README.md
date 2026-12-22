@@ -37,7 +37,7 @@ To enable a download:
 2. Publish that exact file to an authorized release host. No artifacts are uploaded by this site.
 3. Verify the final HTTPS URL downloads the correct binary without owner credentials, then compare its SHA-256 and byte size against the selected local file. In PowerShell: `Get-FileHash -Algorithm SHA256 -LiteralPath <file>`.
 4. Set that platform's `url` to the verified URL. Update all metadata and notes together, including remaining test/signing limitations. Do not copy a local disk path or invent a hosting URL.
-5. Update availability language in `src/routes/index.tsx` only if needed; the page derives public availability from configured URLs. Build and verify the release link.
+5. Set `DESCRIBES_NEXT_RELEASE` in `src/routes/index.tsx` to `false` once the published build has the features the page describes. Update other availability language only if needed; the page derives public availability from configured URLs. Build and verify the release link.
 
 For a published Windows EXE, download it and run the installer. For a published APK, transfer/download it to a compatible Android device and open it in Files; permit installation from that source if prompted. Test-certificate builds are for testing. The companion needs your reachable desktop daemon or configured personal gateway and authentication; use an authenticated secure connection outside a trusted private network. Speech and push capabilities require their own configuration.
 

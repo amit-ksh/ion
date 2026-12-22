@@ -263,6 +263,7 @@ impl Waku {
         let id = session.id;
         self.state.push_session(session);
         self.select_session(id, cx);
+        self.refresh_team_activity(false, cx);
     }
 
     pub(super) fn select_workspace(&mut self, workspace: SessionWorkspace, cx: &mut Context<Self>) {

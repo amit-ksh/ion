@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { ArrowRight, ArrowUpRight, Check, Copy, Download, KeyRound, Lock, Monitor, ShieldCheck, Smartphone } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Check, Copy, Download, Monitor, Smartphone } from 'lucide-react'
 import { releases, formatSize } from '@/lib/release'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { HeroDemo } from '@/components/site/hero-demo'
@@ -10,9 +10,10 @@ export const Route = createFileRoute('/')({ component: Home })
 
 const NAV = [
   ['How it works', '#how'],
+  ['Board', '#board'],
+  ['Loops', '#loops'],
   ['Teams', '#teams'],
-  ['Workflows', '#workflows'],
-  ['Artifacts', '#artifacts'],
+  ['Accounts', '#accounts'],
   ['Download', '#downloads'],
   ['FAQ', '#faq'],
 ] as const
@@ -71,12 +72,14 @@ function Home() {
         <Hero />
         <Agents />
         <HowItWorks />
+        <Board />
+        <Loops />
         <Teams />
-        <Workflows />
+        <Accounts />
         <Artifacts />
         <Apps />
         <SpeechAndPhone />
-        <Nebius />
+        <Local />
         <Downloads publishedCount={publishedCount} />
         <Faq publishedCount={publishedCount} />
       </main>
@@ -114,16 +117,16 @@ function Hero() {
       <div className={container}>
         <div className="grid grid-cols-1 gap-x-10 gap-y-10 lg:grid-cols-12 lg:items-end">
           <h1 id="hero-title" className="display display-xl lg:col-span-8">
-            Turn requests into <B>reviewed</B> work
+            Give agents a goal. Get back <B>checked</B> work
           </h1>
           <div className="lg:col-span-4 lg:pb-2">
             <p className="max-w-[40ch] text-[18px] leading-[1.55] text-ink-2">
-              Ion is a native desktop IDE, with an Android companion, for coordinating coding agents. Every request becomes a ticket on a live rail. Agents and teams work it; you decide what passes.
+              Ion runs the coding agents you already have as one team, on your own computer. Write down the work, let agents build and test it in loops, and decide what passes. Free, open source, no account.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <BlockLink href="#downloads">Get Ion for Windows</BlockLink>
               <BlockLink href="#how" tone="grey">
-                See the pass
+                See how it works
               </BlockLink>
             </div>
           </div>
@@ -158,10 +161,10 @@ function Agents() {
 }
 
 const STEPS = [
-  ['Issue', 'A request, or a lead agent delegating part of one, becomes an assignment with its own task, harness and limits.'],
-  ['Run', 'Each agent works at its own station: a local CLI or a Nebius sandbox. A team runs up to four assignments at once by default.'],
-  ['Review', 'Nothing is done because a model says so. The parent reads the submitted result and its evidence, then accepts it or sends it back.'],
-  ['Rework', 'A rejected result is superseded by a linked replacement for the same agent, inside a bounded number of rounds and a token budget.'],
+  ['Write it down', 'Ask in a sentence, or plan goals and tasks on the board. One project and one agent are enough to start.'],
+  ['Agents work', 'Each agent runs in its own CLI, with its own tools and skills. Board tasks and loops get their own Git worktree, so nobody edits your files underneath you.'],
+  ['Checks decide', 'Ion runs your tests itself and reads the exit codes. An agent can never just say that they passed.'],
+  ['You accept', 'Finished work comes back with a summary. Accept it, or send it back with what to change.'],
 ]
 
 function HowItWorks() {
@@ -169,7 +172,7 @@ function HowItWorks() {
     <section id="how" aria-labelledby="how-title" className="border-b border-rule bg-canvas py-20 sm:py-28">
       <div className={container}>
         <SectionHead id="how-title" title={<>Every request is a <B>ticket</B></>}>
-          Ion runs agent work like a kitchen pass. Watch one team run: tickets clip onto the rail, light a station while an agent works, and stop at the pass for review.
+          Ion runs agent work like a kitchen pass. Watch one team: tickets clip onto the rail, light a station while an agent works, and stop at the pass for review.
         </SectionHead>
         <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12">
           <ol className="lg:col-span-4">
@@ -192,11 +195,84 @@ function HowItWorks() {
   )
 }
 
+const COLUMNS: Array<{ name: string; dot: string; cards: Array<{ n: number; title: string; owner: string; note?: string }> }> = [
+  { name: 'Ready', dot: 'bg-[#b3b8af]', cards: [{ n: 14, title: 'Remember the last project', owner: 'Builder' }] },
+  {
+    name: 'Working',
+    dot: 'working-dot bg-leaf',
+    cards: [
+      { n: 12, title: 'Sign in with a passkey', owner: 'Builder' },
+      { n: 13, title: 'Test the empty states', owner: 'Tester' },
+    ],
+  },
+  { name: 'Needs you', dot: 'bg-lime', cards: [{ n: 9, title: 'Choose the export format', owner: 'Designer', note: 'CSV keeps every column; PDF is easier to read. Which one first?' }] },
+  { name: 'Review', dot: 'bg-lime', cards: [{ n: 11, title: 'Speed up search', owner: 'Builder', note: 'Search answers in 40 ms. 212 tests pass.' }] },
+]
+
+function Board() {
+  return (
+    <section id="board" aria-labelledby="board-title" className="border-b border-rule py-20 sm:py-28">
+      <div className={container}>
+        <SectionHead id="board-title" title={<>One board for <B>you</B> and your agents</>}>
+          Goals, tasks and subtasks in one place. Give a task to an agent and it starts by itself. Keep one, and nothing happens until you move it.
+        </SectionHead>
+        <figure className="mt-14">
+          <div className="rounded-[20px] bg-canvas p-4 sm:p-6">
+            <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {COLUMNS.map((column) => (
+                <li key={column.name}>
+                  <p className="flex items-center gap-2 text-[14px] font-semibold text-ink">
+                    <span className={`size-2 rounded-full ${column.dot}`} aria-hidden="true" />
+                    {column.name}
+                    <span className="mono text-[13px] font-normal text-quiet">{column.cards.length}</span>
+                  </p>
+                  <ul className="mt-3 space-y-3">
+                    {column.cards.map((card) => (
+                      <li key={card.n} className="ticket px-4 py-3">
+                        <p className="mono text-[12px] text-quiet">
+                          #{card.n} · {card.owner}
+                        </p>
+                        <p className="mt-1.5 text-[15px] leading-[1.35] font-medium text-ink">{card.title}</p>
+                        {card.note ? <p className="mt-2 text-[13px] leading-[1.5] text-ink-2">{card.note}</p> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <figcaption className="mt-3 text-[13px] text-quiet">Illustration of the board with example tasks and agents.</figcaption>
+        </figure>
+        <Points
+          items={[
+            ['Started once', 'However many times a task is woken, one agent picks it up, once. A crash or a restart asks you before anything repeats.'],
+            ['One conversation', 'A task keeps its thread. Open it to watch, answer a question, or carry on yourself.'],
+            ['Nothing runs all day', 'Agents start when they get work. Pause one, or give its open tasks to another, from the team chart.'],
+          ]}
+        />
+      </div>
+    </section>
+  )
+}
+
+function Points({ items }: { items: Array<[string, string]> }) {
+  return (
+    <div className="mt-12 grid grid-cols-1 gap-x-10 gap-y-8 border-t border-ink pt-8 md:grid-cols-3">
+      {items.map(([title, text]) => (
+        <div key={title}>
+          <h3 className="text-[17px] font-semibold text-ink">{title}</h3>
+          <p className="mt-2 text-[15px] leading-[1.6] text-ink-2">{text}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const ORG = {
-  lead: { role: 'Lead', id: 'A1', harness: 'Codex CLI', mark: 'openai', env: 'Local' },
+  lead: { role: 'Lead', id: 'A1', harness: 'Codex CLI', mark: 'openai', env: 'Work account' },
   reports: [
     { role: 'Researcher', id: 'B2', harness: 'Pi', mark: 'pi', env: 'Local', state: 'Running' },
-    { role: 'Engineer', id: 'C3', harness: 'OpenCode', mark: 'opencode', env: 'Nebius sandbox', state: 'In review' },
+    { role: 'Engineer', id: 'C3', harness: 'Claude Code', mark: 'claude', env: 'Personal account', state: 'In review' },
     { role: 'Reviewer', id: 'D4', harness: 'Kimi Code', mark: 'kimi', env: 'Local', state: 'Queued' },
   ],
 }
@@ -217,7 +293,7 @@ function Teams() {
     <section id="teams" aria-labelledby="teams-title" className="border-b border-rule py-20 sm:py-28">
       <div className={container}>
         <SectionHead id="teams-title" title={<>Agent teams with an <B>org chart</B></>}>
-          Save agents with their own instructions, harness, model and environment, then arrange them under a lead. Address a team from the composer with <code className="mono rounded bg-canvas px-1.5 py-0.5 text-[14px] text-ink">@team:{'{name}'}</code>.
+          Save agents with their own instructions, agent CLI, account and model, then arrange them under a lead. Address a team from the composer with <code className="mono rounded bg-canvas px-1.5 py-0.5 text-[14px] text-ink">@team:{'{name}'}</code>.
         </SectionHead>
 
         <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-12">
@@ -236,7 +312,7 @@ function Teams() {
               <ReviewTrail />
             </div>
             <figcaption className="mt-3 text-[13px] text-quiet">
-              Illustration of a saved team. Each member keeps its own harness and environment; there is no team-wide forced harness.
+              Illustration of a saved team. Each member keeps its own agent CLI and account, so one team can mix several.
             </figcaption>
           </figure>
 
@@ -336,48 +412,100 @@ function ReviewTrail() {
 }
 
 const STAGES = [
-  { n: '01', name: 'Research', team: 'Research crew', out: 'Markdown brief' },
-  { n: 'GATE', name: 'Approve the brief', team: 'Decisions', out: 'Your exact approval' },
-  { n: '02', name: 'Build', team: 'Engineering', out: 'Code handoff' },
-  { n: '03', name: 'Report', team: 'Writers', out: 'PDF' },
+  { n: '01', name: 'Build', kind: 'Agent', by: 'Builder', out: 'Changes in a worktree' },
+  { n: '02', name: 'Check', kind: 'Commands', by: 'bun test', out: 'Exit code 0' },
+  { n: '03', name: 'Review', kind: 'Agent', by: 'Reviewer', out: 'Pass or fail, with reasons' },
+  { n: 'GATE', name: 'Approve', kind: 'You', by: 'Decisions', out: 'Your answer' },
 ]
 
-function Workflows() {
+function Loops() {
   return (
-    <section id="workflows" aria-labelledby="workflows-title" className="border-b border-rule bg-canvas py-20 sm:py-28">
+    <section id="loops" aria-labelledby="loops-title" className="border-b border-rule bg-canvas py-20 sm:py-28">
       <div className={container}>
-        <SectionHead id="workflows-title" title={<>Workflows that wait at <B>your gate</B></>}>
-          Describe a workflow or build it stage by stage. Each stage names its team, instructions and the formats it must produce, and earlier artifacts feed the stages after them.
+        <SectionHead id="loops-title" title={<>Loops that end when it <B>works</B></>}>
+          Build, check, review, and go round again until it passes. A stage can be one agent, a whole team, or commands Ion runs itself.
         </SectionHead>
         <ol className="mt-14 grid grid-cols-1 gap-3 md:grid-cols-4">
           {STAGES.map((stage) => {
             const gate = stage.n === 'GATE'
             return (
               <li key={stage.name} className={`relative flex min-h-[188px] flex-col rounded-[14px] p-5 ${gate ? 'bg-lime text-lime-ink' : 'ticket'}`}>
-                <span className={`mono text-[12px] ${gate ? 'text-lime-ink' : 'text-quiet'}`}>{gate ? 'GATE · DECISIONS' : `STAGE ${stage.n}`}</span>
+                <span className={`mono text-[12px] ${gate ? 'text-lime-ink' : 'text-quiet'}`}>{gate ? 'GATE' : `STAGE ${stage.n}`}</span>
                 <h3 className="mt-6 text-[22px] leading-tight font-semibold tracking-[-0.02em]">{stage.name}</h3>
                 <dl className={`mt-auto grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 pt-6 text-[13px] ${gate ? 'text-lime-ink' : 'text-ink-2'}`}>
-                  <dt className="opacity-70">{gate ? 'Where' : 'Team'}</dt>
-                  <dd>{stage.team}</dd>
-                  <dt className="opacity-70">{gate ? 'Needs' : 'Produces'}</dt>
+                  <dt className="opacity-70">{stage.kind}</dt>
+                  <dd className={stage.kind === 'Commands' ? 'mono' : undefined}>{stage.by}</dd>
+                  <dt className="opacity-70">Needs</dt>
                   <dd>{stage.out}</dd>
                 </dl>
               </li>
             )
           })}
         </ol>
-        <p className="mt-3 text-[13px] text-quiet">Illustration of one workflow definition. Stage names and teams are examples.</p>
-        <div className="mt-12 grid grid-cols-1 gap-x-10 gap-y-8 border-t border-ink pt-8 md:grid-cols-3">
-          {[
-            ['Gates hold the run', 'A stage gate waits in Decisions for your exact approval before the next stage starts. Nothing continues on a timeout.'],
-            ['Branches and bounded retries', 'Route on conditions, retry a failed stage within its attempt limit, and keep a code workspace handoff between stages.'],
-            ['Routines on a schedule', 'Fire a prompt, team or workflow on an interval. Pause, resume or run now; history records every firing once.'],
-          ].map(([title, text]) => (
-            <div key={title}>
-              <h3 className="text-[17px] font-semibold text-ink">{title}</h3>
-              <p className="mt-2 text-[15px] leading-[1.6] text-ink-2">{text}</p>
+        <p className="mt-3 text-[13px] text-quiet">Illustration of one loop. When the check or the review fails, the work goes back to stage 01 with the reason.</p>
+        <Points
+          items={[
+            ['Rounds have a limit', 'You decide how often work may go back. When the limit is reached, Ion asks instead of spending more.'],
+            ['Commands need your yes', 'Ion shows the exact commands a loop will run in a project and waits until you allow them.'],
+            ['Not only code', 'Use the same stages for design, research, writing, data or media work. Routines run them on a schedule, if you want that.'],
+          ]}
+        />
+      </div>
+    </section>
+  )
+}
+
+const PLANS: Array<{ name: string; mark: string; account: string; used: number; note: string }> = [
+  { name: 'Claude Code', mark: 'claude', account: 'Work', used: 100, note: 'Used up · resets in 2 h' },
+  { name: 'Claude Code', mark: 'claude', account: 'Personal', used: 34, note: '34% used' },
+  { name: 'Codex CLI', mark: 'openai', account: 'Work', used: 61, note: '61% used' },
+]
+
+function Accounts() {
+  return (
+    <section id="accounts" aria-labelledby="accounts-title" className="border-b border-rule bg-canvas py-20 sm:py-28">
+      <div className={container}>
+        <SectionHead id="accounts-title" title={<>Use the plans you <B>already</B> pay for</>}>
+          Add several Claude Code and Codex logins and choose one for each task or agent. Ion remembers which folder a login is in. It never copies the login.
+        </SectionHead>
+        <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <figure className="lg:col-span-7">
+            <div className="rounded-[20px] bg-white p-5 shadow-[var(--shadow-ticket)] sm:p-7">
+              <ul className="space-y-5">
+                {PLANS.map((plan) => (
+                  <li key={`${plan.name}-${plan.account}`}>
+                    <div className="flex items-center justify-between gap-4 text-[14px]">
+                      <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
+                        <Mark name={plan.mark} className="size-[15px]" />
+                        {plan.name} · {plan.account}
+                      </span>
+                      <span className="shrink-0 text-ink-2">{plan.note}</span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e9ebe6]" aria-hidden="true">
+                      <div className={`h-full rounded-full ${plan.used >= 100 ? 'bg-ink' : 'bg-leaf'}`} style={{ width: `${plan.used}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-rule pt-5">
+                <p className="text-[14px] text-ink-2">The Claude Code plan limit for Work is used up.</p>
+                <span className="chip">Continue with…</span>
+              </div>
             </div>
-          ))}
+            <figcaption className="mt-3 text-[13px] text-quiet">Illustration with example accounts and numbers.</figcaption>
+          </figure>
+          <div className="space-y-8 lg:col-span-5">
+            {[
+              ['Ion asks before it switches', 'When a plan runs out, continue the task with another account or another agent. It gets a note about the work so far, which you can edit first.'],
+              ['A budget for every agent', 'Set monthly limits on tokens, minutes and runs, for an agent or a project. Ion warns at 80% and stops new work at 100%, unless you allow more.'],
+              ['Unknown stays unknown', 'Some agents do not report the tokens they used. Ion says so instead of showing zero.'],
+            ].map(([title, text], index) => (
+              <div key={title} className={index ? 'border-t border-ink pt-6' : undefined}>
+                <h3 className="text-[17px] font-semibold text-ink">{title}</h3>
+                <p className="mt-2 text-[15px] leading-[1.6] text-ink-2">{text}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
@@ -385,7 +513,7 @@ function Workflows() {
 }
 
 const FILES = [
-  ['HTML', 'release-notes-0.1.25.html', '#80F1'],
+  ['HTML', 'release-notes.html', '#80F1'],
   ['PDF', 'qa-findings.pdf', '#6E24'],
   ['MD', 'research-brief.md', '#38E2'],
   ['CSV', 'usage-by-harness.csv', '#8CE6'],
@@ -464,7 +592,7 @@ function Apps() {
     <section aria-labelledby="apps-title" className="border-b border-rule bg-canvas py-20 sm:py-28">
       <div className={container}>
         <SectionHead id="apps-title" title={<>Apps with <B>exact</B> grants</>}>
-          Connect accounts through Composio, then grant each agent only the apps, actions and connected accounts it needs. Consequential actions wait for your approval, and every call leaves a receipt.
+          Connect apps through Composio if you want to, then grant each agent only the apps, actions and connected accounts it needs. Consequential actions wait for your approval, and every call leaves a receipt.
         </SectionHead>
         <figure className="mt-14">
           <div className="overflow-hidden rounded-[20px] bg-white shadow-[var(--shadow-ticket)]">
@@ -524,11 +652,11 @@ function SpeechAndPhone() {
             Dictate, <B>locally</B>
           </h2>
           <p className="mt-6 max-w-[48ch] text-[17px] leading-[1.6] text-ink-2">
-            Press the mic, speak, press Stop. NVIDIA Parakeet runs on your desktop's CPU through NeMo-Speech.cpp, downloaded once and checked against its digest. Desktop audio stays on the computer.
+            Press the mic, speak, press Stop. A small speech model runs on your own processor, so there is no key, no fee and no upload. It downloads once and is checked before use.
           </p>
           <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-6 border-t border-ink text-[15px]">
             {[
-              ['Model', 'parakeet-tdt_ctc-110m, Q8'],
+              ['Model', 'NVIDIA Parakeet, 110M, Q8'],
               ['Download', '146 MB, SHA-256 verified'],
               ['Language', 'English, with punctuation'],
               ['Phone', 'Transcribed on the paired desktop'],
@@ -546,9 +674,9 @@ function SpeechAndPhone() {
               The pass in your <B>pocket</B>
             </h2>
             <p className="mt-6 max-w-[44ch] text-[17px] leading-[1.6] text-ink-2">
-              The Android companion pairs with your desktop daemon or personal gateway. Read tasks and artifacts, answer decisions, and start, steer, stop or decline work on any desktop harness, Nebius included, from the phone.
+              The Android companion pairs with your desktop daemon or personal gateway. Read tasks and files, answer questions, and start, steer or stop work on any agent your desktop has.
             </p>
-            <p className="mt-4 max-w-[44ch] text-[15px] leading-[1.6] text-quiet">Workflow stage approvals and Nebius stage generation stay on the desktop.</p>
+            <p className="mt-4 max-w-[44ch] text-[15px] leading-[1.6] text-quiet">The work itself stays on your computer. The board and account settings are on the desktop.</p>
           </div>
           <Phone />
         </div>
@@ -594,49 +722,25 @@ function Phone() {
   )
 }
 
-function Nebius() {
+function Local() {
   return (
-    <section id="nebius" aria-labelledby="nebius-title" className="ion-night bg-night py-20 text-night-text sm:py-28">
+    <section id="local" aria-labelledby="local-title" className="ion-night bg-night py-20 text-night-text sm:py-28">
       <div className={container}>
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-end">
-          <h2 id="nebius-title" className="display display-lg lg:col-span-7">
-            Bring your own <B>Token Factory</B> key
+          <h2 id="local-title" className="display display-lg lg:col-span-7">
+            Yours, <B>free</B> and local
           </h2>
           <p className="max-w-[46ch] text-[17px] leading-[1.6] text-night-quiet lg:col-span-5 lg:justify-self-end">
-            Save a Nebius Token Factory key under Settings, test it against the live model catalog, and pick Nebius per task or per agent. Ion is independent of Nebius; you bring the key or use an operator-managed service your account can reach.
+            Ion is open source and has no subscription. Your agents use the logins they already have, and anything that could cost money is off until you turn it on.
           </p>
         </div>
-        <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-12">
-          <div className="rounded-[20px] bg-night-2 p-5 shadow-[var(--shadow-night)] sm:p-7 lg:col-span-6 lg:self-start">
-            <p className="text-[13px] tracking-[0.04em] text-night-quiet uppercase">Settings · Models &amp; Speech</p>
-            <p className="mt-4 text-[17px] font-semibold">Nebius Token Factory</p>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="mono flex min-h-11 flex-1 items-center gap-2 rounded-[10px] bg-night px-3 text-[14px] text-night-quiet shadow-[var(--shadow-night)]">
-                <KeyRound className="size-4" strokeWidth={1.75} aria-hidden="true" />
-                ••••••••••••••••
-              </span>
-              <span className="inline-flex min-h-11 items-center rounded-[10px] bg-lime px-4 text-[14px] font-semibold text-lime-ink">Test</span>
-            </div>
-            <ul className="mt-5 space-y-2 text-[14px]">
-              <li className="flex items-start gap-2">
-                <Lock className="mt-0.5 size-4 shrink-0 text-lime" strokeWidth={1.75} aria-hidden="true" />
-                <span>Stored in OS vault</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-lime" strokeWidth={1.75} aria-hidden="true" />
-                <span>
-                  Model ID checked against <span className="mono text-[13px] whitespace-nowrap">GET /v1/models</span> on every start
-                </span>
-              </li>
-            </ul>
-            <p className="mt-5 text-[12px] text-night-quiet">Illustration of the settings panel.</p>
-          </div>
-          <dl className="grid grid-cols-1 content-start gap-y-6 lg:col-span-6">
+        <div className="mt-14 grid grid-cols-1 gap-x-10 gap-y-14 lg:grid-cols-12">
+          <dl className="grid grid-cols-1 content-start gap-y-6 lg:col-span-7">
             {[
-              ['Model', 'A daemon-owned driver prefers NVIDIA Nemotron 3 Super when your catalog lists it.'],
-              ['Tools', 'List files, read files, and replace a file after a one-time approval that shows the full new content. No arbitrary shell.'],
-              ['Recovery', 'Each write is journaled before it touches a file, so a resumed task never applies it twice.'],
-              ['Teams', 'Every agent picks Local or Nebius sandbox on its own; a local fallback stays visible.'],
+              ['Account', 'None. Signing in is optional, and only adds a phone relay, shared app connections and publishing.'],
+              ['Your work', 'Projects, conversations, the board and budgets are files on your computer.'],
+              ['Network', 'Agents talk to their own providers, as they do in a terminal. Official builds may send anonymous usage counts, never your work, and one switch in Settings turns that off.'],
+              ['Extras', 'Hosted models such as Nebius Token Factory work with your own key. Nothing needs them.'],
             ].map(([term, text]) => (
               <div key={term} className="grid grid-cols-1 gap-2 border-t border-night-rule pt-5 sm:grid-cols-[140px_1fr]">
                 <dt className="mono text-[13px] tracking-[0.04em] text-lime uppercase">{term}</dt>
@@ -644,11 +748,30 @@ function Nebius() {
               </div>
             ))}
           </dl>
+          <div className="rounded-[20px] bg-night-2 p-5 shadow-[var(--shadow-night)] sm:p-7 lg:col-span-5 lg:self-start">
+            <h3 className="text-[17px] font-semibold">Being built next</h3>
+            <ul className="mt-5 space-y-4 text-[15px] leading-[1.6]">
+              {[
+                ['Your other computers', 'Run work on another PC or a rented server over SSH, and close the laptop while it continues.'],
+                ['Models on your own machine', 'Point Ion at a local model server and run tasks at no cost.'],
+                ['Loops as files', 'Keep loops in your project and share ready-made ones for design, testing, AI and media work.'],
+              ].map(([title, text]) => (
+                <li key={title} className="border-t border-night-rule pt-4 first:border-t-0 first:pt-0">
+                  <span className="font-medium text-night-text">{title}</span>
+                  <span className="mt-1 block text-night-quiet">{text}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-6 text-[13px] text-night-quiet">None of these are available yet.</p>
+          </div>
         </div>
       </div>
     </section>
   )
 }
+
+// Set to false in the change that publishes a build with the features above.
+const DESCRIBES_NEXT_RELEASE = true
 
 function Downloads({ publishedCount }: { publishedCount: number }) {
   const [copied, setCopied] = useState<string | null>(null)
@@ -666,7 +789,12 @@ function Downloads({ publishedCount }: { publishedCount: number }) {
             ? 'Check the version, size and SHA-256 before you install. A platform without a published build stays unavailable.'
             : 'These are the verified local builds. Public hosting is not configured yet, so the download buttons switch on once a release URL is published.'}
         </SectionHead>
-        <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-2">
+        {DESCRIBES_NEXT_RELEASE ? (
+          <p className="mt-10 max-w-[72ch] rounded-[14px] bg-white p-5 text-[15px] leading-[1.6] text-ink-2 shadow-[var(--shadow-ticket)]">
+            <strong className="font-semibold text-ink">This page describes the next version.</strong> The builds below are older. They still ask for an Ion account, and they do not have the board, loops, several accounts or budgets yet.
+          </p>
+        ) : null}
+        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
           {releases.map((release) => {
             const windows = release.platform === 'windows'
             const Icon = windows ? Monitor : Smartphone
@@ -744,19 +872,18 @@ function Downloads({ publishedCount }: { publishedCount: number }) {
 }
 
 const QUESTIONS: Array<[string, string]> = [
-  ['Do I need an account?', 'Yes. Sign in with your approved Ion account on desktop or mobile. Local tasks then run through the agent CLIs installed and authenticated on your own computer.'],
+  ['Is Ion free?', 'Yes. Ion is open source under GPL-3.0, with no subscription and no paid tier. You keep paying for the agent plans you choose to use, exactly as you do today.'],
+  ['Do I need an account?', 'No. Ion uses the agent CLIs installed and signed in on your computer. An Ion account is optional, and only adds a phone relay, shared app connections and publishing.'],
   [
     'Which agents does Ion run?',
-    'Ion detects Amp, Claude Code, Codex CLI, Cursor CLI, Fx, Grok Build, Kimi Code, OpenCode and Pi, and runs Nebius Token Factory with your key. Execution modes vary by adapter, and team delegation is not finished for every harness yet.',
+    'Ion finds Amp, Claude Code, Codex CLI, Cursor CLI, Fx, Grok Build, Kimi Code, OpenCode and Pi. All of them run ordinary tasks. Some cannot join a team yet; they still work on their own and in loops.',
   ],
-  [
-    'How does Nebius fit in?',
-    'Token Factory is an optional model provider. Save and test your own key in Settings, or use an operator-managed service where your account has access, and choose Nebius per task or per agent. Nebius cloud features need a deployed Ion gateway and enabled operator policy. Ion is not a Nebius product.',
-  ],
-  ['What does the Android app connect to?', 'Your paired desktop daemon or personal gateway. It needs a reachable endpoint and authentication; it is a companion, not a standalone IDE. Phone dictation is transcribed on that desktop.'],
+  ['Can I use more than one Claude or Codex plan?', 'Yes. Add each login once and choose it per task or agent. A conversation stays with the account that started it. Ion never switches accounts by itself, and each provider’s own terms still apply.'],
+  ['Can an agent break my project?', 'Loops and board tasks work in their own Git worktree and leave your files alone until you merge. In a folder without Git there is no separate copy, so only one board task runs there at a time. How much an agent may do without asking is your choice.'],
+  ['Where does my work go?', 'It stays on your computer. Agents send what they need to their own providers, as they do in a terminal. Desktop dictation never leaves the machine.'],
+  ['What does the Android app connect to?', 'Your own desktop, or a gateway you run. It is a companion, not a separate IDE. Phone dictation is written down by that desktop.'],
   ['How do I install Ion on Android?', 'Download the latest APK from this page, then open it in your phone’s Files app. Allow installation from that source if Android asks. Install it over your existing Ion app to keep its settings. The download is for ARM64 phones running Android 7.0 or newer.'],
-  ['Where does my work go?', 'Projects, transcripts and task data stay with the Ion daemon on your machine. Requests go to the agent providers, apps and Nebius endpoints you configure, under your credentials. Desktop dictation runs locally.'],
-  ['Can Ion publish what agents make?', "Static HTML only: after a local build and your review, pages are served through Ion's Cloudflare Worker from private R2 storage. No server code is deployed."],
+  ['What happened to Nebius?', 'It is now one optional model provider among others. If you have a Token Factory key, it keeps working. Ion no longer needs it for anything, and Ion is not a Nebius product.'],
   ['Why can’t I download Ion yet?', 'The Windows and Android builds are verified locally, but no public download URL is published. The buttons switch on as soon as a verified HTTPS release URL is configured.'],
 ]
 
@@ -787,7 +914,7 @@ function Footer() {
       <div className={`${container} pt-20`}>
         <div className="grid grid-cols-1 gap-12 md:grid-cols-12">
           <div className="md:col-span-5">
-            <p className="max-w-[36ch] text-[17px] leading-[1.6] text-night-quiet">A native desktop IDE and Android companion for coordinating coding agents, teams, approvals and budgets. Built in Rust with GPUI.</p>
+            <p className="max-w-[36ch] text-[17px] leading-[1.6] text-night-quiet">The coding agents you already have, working as one team on your own computer. Free and open source, built in Rust with GPUI.</p>
           </div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-8 text-[14px] md:col-span-4">
             <ul className="space-y-1">

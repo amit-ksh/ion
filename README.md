@@ -1,7 +1,9 @@
 # ion
 
-ion is an AI work IDE that coordinates code, connected apps, agent teams and
-computers through reviewable tasks. The desktop is built in Rust with
+ion runs the coding agents you already have as one team, on your own computer.
+Plan work on a board, let agents build and test it in loops, and decide what
+passes. It is free and open source, and needs no account. The desktop is built
+in Rust with
 [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui).
 
 ## Install
@@ -44,6 +46,12 @@ Models & Speech**, then create a Nebius task. See the
 
 ## Highlights
 
+- Plan goals, tasks and subtasks on a board, and give them to agents.
+- Run loops that build, check and review until your own tests pass. See
+  [workflows](docs/workflows.md).
+- Use several Claude Code and Codex accounts, and carry a task on with another
+  account or agent. See [providers](docs/providers.md).
+- Set monthly budgets for agents and projects.
 - Keep projects and independent agent sessions in one native app.
 - Switch models, reasoning effort, and access modes from a shared interface.
 - Queue or steer follow-up messages while an agent is working.

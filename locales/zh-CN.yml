@@ -299,9 +299,9 @@ onboarding.open_project_to_begin: 打开一个项目即可开始
 onboarding.description: ion 会在你选择的文件夹中运行编程智能体。代码、任务和历史记录都保留在这台电脑上
 onboarding.web_description: 请选择守护进程主机上的路径，或在不使用项目的情况下开始。
 onboarding.open_project_folder: 打开项目文件夹…
-onboarding.what_should_we_build: 想构建什么？
+onboarding.what_should_we_build: 想处理什么工作？
 onboarding.what_should_we_build_in: "想在 "
-onboarding.question_mark: " 中构建什么？"
+onboarding.question_mark: " 中处理什么工作？"
 common.copied: 已复制
 common.copy_message: 复制消息
 common.copy_message_title: 复制消息
@@ -1098,14 +1098,28 @@ settings.connection_setup_description: 在一份引导清单中设置编码代�
 settings.on_this_computer: 此电脑
 home.rail_title: 进行中的工作
 home.rail_title_recent: 最近的工作
-home.rail_empty: 您启动的每个任务都会以工单形式显示在这里，注明由谁处理以及需要您做什么。
+home.decision_waiting: 有 1 项决定等待你处理
+home.decisions_waiting: 有 %{count} 项决定等待你处理
+home.start_title: 开始方式
+home.start_board: 在看板上规划
+home.start_board_text: 写下目标和任务，自己完成或交给代理。
+home.start_agent: 设置代理
+home.start_agent_text: 决定分工，并为每个代理选择 CLI 和账户。
+home.start_loop: 运行循环
+home.start_loop_text: 构建、检查、审核，循环直到通过你的测试。
+notifications.title: 通知
+notifications.description: ion 何时就后台工作通知你
+notifications.all: 所有完成的工作
+notifications.issues: 仅在需要处理时
+notifications.off: 关闭
+notifications.failed: 通知设置未保存，请重试
 home.returned_title: 代理交回的工作
 home.returned_blocked: 需要你处理
 home.returned_review: 待审核
 home.returned_more: 看板上还有 %{count} 项
 home.usage_title: 用量
 home.budget_used: 已用每月预算的 %{percent}%
-home.all_tasks: 所有任务
+home.all_tasks: 所有对话
 home.ticket_needs_you: 需要您处理
 home.ticket_working: 正在工作
 home.ticket_background: 后台

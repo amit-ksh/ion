@@ -232,6 +232,8 @@ impl Waku {
                     .text_color(theme.text)
                     .child(if live {
                         tr!("home.rail_title")
+                    } else if sessions.is_empty() {
+                        tr!("home.start_title")
                     } else {
                         tr!("home.rail_title_recent")
                     }),
@@ -281,27 +283,7 @@ impl Waku {
             );
 
         let body = if sessions.is_empty() {
-            div()
-                .w_full()
-                .min_h(px(96.0))
-                .px(px(20.0))
-                .rounded(px(14.0))
-                .border_1()
-                .border_color(theme.ticket_border)
-                .bg(theme.ticket.opacity(0.6))
-                .flex()
-                .items_center()
-                .gap(px(12.0))
-                .child(icon("icons/list.svg", 16.0, theme.text_tertiary))
-                .child(
-                    div()
-                        .max_w(px(440.0))
-                        .text_size(sp(13.0))
-                        .line_height(sp(19.0))
-                        .text_color(theme.text_secondary)
-                        .child(tr!("home.rail_empty")),
-                )
-                .into_any_element()
+            self.render_home_starts(columns, cx)
         } else {
             div()
                 .id("home-rail")

@@ -625,9 +625,9 @@ onboarding.web_description:
 onboarding.open_project_folder:
   en: Open project folder…
 onboarding.what_should_we_build:
-  en: What should we build?
+  en: What should we work on?
 onboarding.what_should_we_build_in:
-  en: "What should we build in "
+  en: "What should we work on in "
 onboarding.question_mark:
   en: "?"
 
@@ -635,8 +635,36 @@ home.rail_title:
   en: Live work
 home.rail_title_recent:
   en: Recent work
-home.rail_empty:
-  en: Every task you start lands here as a ticket, showing who is on it and what needs you.
+home.decision_waiting:
+  en: A decision is waiting for you
+home.decisions_waiting:
+  en: "%{count} decisions are waiting for you"
+home.start_title:
+  en: Ways to start
+home.start_board:
+  en: Plan on the board
+home.start_board_text:
+  en: Write down goals and tasks. Keep them, or give them to an agent.
+home.start_agent:
+  en: Set up your agents
+home.start_agent_text:
+  en: Choose who does what, with the agent CLI and account each one uses.
+home.start_loop:
+  en: Run a loop
+home.start_loop_text:
+  en: Build, check and review, and repeat until your own tests pass.
+notifications.title:
+  en: Notifications
+notifications.description:
+  en: When ion may notify you about work in the background
+notifications.all:
+  en: All finished work
+notifications.issues:
+  en: Only when needed
+notifications.off:
+  en: "Off"
+notifications.failed:
+  en: The notification choice was not saved. Try again
 home.returned_title:
   en: Back from your agents
 home.returned_blocked:
@@ -650,7 +678,7 @@ home.usage_title:
 home.budget_used:
   en: "%{percent}% of the monthly budget used"
 home.all_tasks:
-  en: All tasks
+  en: All conversations
 home.ticket_needs_you:
   en: Needs you
 home.ticket_working:

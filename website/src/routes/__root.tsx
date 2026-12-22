@@ -11,9 +11,9 @@ import appCss from '@/styles.css?url'
 
 // Set only when an Ion domain has actually been chosen.
 const SITE_URL = import.meta.env.VITE_ION_SITE_URL?.replace(/\/$/, '')
-const TITLE = 'Ion - turn requests into reviewed agent work'
+const TITLE = 'Ion - your coding agents, working as one team'
 const DESCRIPTION =
-  'Ion is a native desktop IDE and Android companion for coordinating coding agents, teams, approvals and budgets. Every request becomes a ticket; you decide what passes.'
+  'Run the coding agents you already have as one team, on your own computer. Plan work on a board, let agents build and test it in loops, and decide what passes. Free, open source, no account.'
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient

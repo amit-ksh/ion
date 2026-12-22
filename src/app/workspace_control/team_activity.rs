@@ -80,18 +80,17 @@ fn run_status(status: TeamRunStatus) -> &'static str {
 fn relevant(page: Option<Page>) -> bool {
     matches!(
         page,
-        Some(
-            Page::Teams
-                | Page::Dashboard
-                | Page::Inbox
-                | Page::Decisions
-                | Page::Artifacts
-                | Page::Workflows
-                | Page::Routines
-        )
+        Some(Page::Teams | Page::Decisions | Page::Artifacts | Page::Workflows | Page::Routines)
     )
 }
 impl Waku {
+    fn home_visible(&self) -> bool {
+        self.control_ui.page.is_none()
+            && self.settings_page.is_none()
+            && self
+                .selected_session()
+                .is_none_or(|session| !session.has_started())
+    }
     pub(super) fn install_control_snapshot(&mut self, snapshot: ControlSnapshot) {
         if snapshot.revision < self.control_ui.snapshot.revision {
             return;
@@ -150,9 +149,16 @@ impl Waku {
         })
         .detach();
     }
-    pub(super) fn refresh_team_activity(&mut self, replace_pending: bool, cx: &mut Context<Self>) {
-        self.refresh_inbox(cx);
-        if !relevant(self.control_ui.page) || (self.control_ui.activity_busy && !replace_pending) {
+    pub(in crate::app) fn refresh_team_activity(
+        &mut self,
+        replace_pending: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.refresh_notification_policy(cx);
+        // Home shows how many decisions wait, refreshed when the daemon reports work.
+        if !(relevant(self.control_ui.page) || self.home_visible())
+            || (self.control_ui.activity_busy && !replace_pending)
+        {
             return;
         }
         self.control_ui.activity_generation += 1;
@@ -171,19 +177,14 @@ impl Waku {
         } else {
             None
         };
-        let project = if matches!(
-            self.control_ui.page,
-            Some(Page::Teams | Page::Inbox | Page::Decisions)
-        ) {
+        let project = if matches!(self.control_ui.page, Some(Page::Teams | Page::Decisions)) {
             self.control_ui.filter_project
         } else {
             None
         };
         let after = self.control_ui.runs_after;
         let decisions_after = self.control_ui.decisions_after;
-        let pending_only = self.control_ui.page == Some(Page::Decisions)
-            || (self.control_ui.page == Some(Page::Inbox)
-                && self.control_ui.filter_status == NoticeStatus::Pending);
+        let pending_only = self.control_ui.page == Some(Page::Decisions);
         let client = self.daemon.client();
         self.control_ui.activity_busy = true;
         cx.spawn(async move |this, cx| {
@@ -717,39 +718,6 @@ impl Waku {
                 .map(|r| Row::TeamRun(Rc::new(r.clone())))
                 .collect()
         }
-    }
-    pub(super) fn render_team_collection_pages(&self, cx: &mut Context<Self>) -> Div {
-        let mut bar = div().flex().items_center().gap(px(8.0));
-        if !self.control_ui.runs_previous.is_empty() {
-            bar = bar.child(self.control_button(
-                "activity-previous",
-                "Previous team runs",
-                cx,
-                |this, _, cx| {
-                    if !this.control_ui.activity_busy {
-                        this.control_ui.runs_after = this.control_ui.runs_previous.pop().flatten();
-                        this.refresh_team_activity(true, cx);
-                    }
-                },
-            ));
-        }
-        if let Some(cursor) = self.control_ui.runs_cursor {
-            bar = bar.child(self.control_button(
-                "activity-next",
-                "Next team runs",
-                cx,
-                move |this, _, cx| {
-                    if !this.control_ui.activity_busy {
-                        this.control_ui
-                            .runs_previous
-                            .push(this.control_ui.runs_after);
-                        this.control_ui.runs_after = Some(cursor);
-                        this.refresh_team_activity(true, cx);
-                    }
-                },
-            ));
-        }
-        bar
     }
     pub(super) fn render_team_decision_pages(&self, cx: &mut Context<Self>) -> Div {
         let mut bar = div().flex().items_center().gap(px(8.0));

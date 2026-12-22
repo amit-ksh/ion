@@ -1860,6 +1860,15 @@ impl Waku {
                         settings_row(
                             &theme,
                             false,
+                            tr!("notifications.title"),
+                            tr!("notifications.description"),
+                        )
+                        .child(self.render_notification_choice(cx)),
+                    )
+                    .child(
+                        settings_row(
+                            &theme,
+                            false,
                             tr!("settings.render_math"),
                             tr!("settings.render_math_description"),
                         )

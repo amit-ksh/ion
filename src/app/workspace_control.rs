@@ -31,7 +31,7 @@ pub(super) mod board_ui;
 mod definition_ui;
 mod document_preview;
 mod hosting_ui;
-mod inbox;
+mod notifications;
 mod org_canvas;
 mod remote_ui;
 mod resource_ui;
@@ -80,8 +80,6 @@ fn account_is_active(this: &Waku, config: &str) -> bool {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub(super) enum Page {
     Board,
-    Dashboard,
-    Inbox,
     Decisions,
     Tasks,
     Projects,
@@ -96,10 +94,8 @@ impl Page {
     pub fn label(self) -> &'static str {
         match self {
             Self::Board => "Board",
-            Self::Dashboard => "Dashboard",
-            Self::Inbox => "Inbox",
             Self::Decisions => "Decisions",
-            Self::Tasks => "Tasks",
+            Self::Tasks => "Conversations",
             Self::Projects => "Projects",
             Self::Teams => "Teams",
             Self::Routines => "Routines",
@@ -112,8 +108,6 @@ impl Page {
     pub fn icon(self) -> &'static str {
         match self {
             Self::Board => "icons/list.svg",
-            Self::Dashboard => "icons/gauge.svg",
-            Self::Inbox => "icons/queue.svg",
             Self::Decisions => "icons/check.svg",
             Self::Tasks => "icons/list.svg",
             Self::Projects => "icons/folder.svg",
@@ -180,7 +174,7 @@ pub(super) struct ControlUi {
     pub busy: bool,
     /// The in-flight request is a workflow draft, not a save.
     generating: bool,
-    inbox: inbox::InboxUi,
+    notifications: notifications::NotificationUi,
     usage: usage_ui::UsageUi,
     generation: u64,
     editor_generation: u64,
@@ -248,7 +242,6 @@ pub(super) struct ControlUi {
     filter_project: Option<Uuid>,
     filter_task: Option<Uuid>,
     filter_kind: NoticeKind,
-    filter_status: NoticeStatus,
     accepted_proposal: Option<WorkspaceAction>,
     app_configs: Vec<crate::credentials::ComposioAuthConfig>,
     app_accounts: Vec<crate::credentials::GatewayAccount>,
@@ -302,8 +295,6 @@ pub(super) struct ControlUi {
 }
 #[derive(Clone)]
 enum Row {
-    Inbox(Rc<inbox::InboxRow>),
-    InboxEvent(Rc<waku_client::inbox::InboxEntry>),
     Task(Uuid),
     Project(Uuid),
     Record(ControlRecord),
@@ -363,22 +354,6 @@ impl NoticeKind {
         }
     }
 }
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Hash)]
-enum NoticeStatus {
-    #[default]
-    All,
-    Pending,
-    Resolved,
-}
-impl NoticeStatus {
-    fn label(self) -> &'static str {
-        match self {
-            Self::All => "All statuses",
-            Self::Pending => "Needs action",
-            Self::Resolved => "Resolved",
-        }
-    }
-}
 #[derive(Clone)]
 struct Notice {
     project: Option<Uuid>,
@@ -408,7 +383,7 @@ impl ControlUi {
             duplicate_team_names: HashSet::new(),
             busy: false,
             generating: false,
-            inbox: inbox::InboxUi::default(),
+            notifications: Default::default(),
             usage: usage_ui::UsageUi::new(window, cx),
             generation: 0,
             editor_generation: 0,
@@ -471,7 +446,6 @@ impl ControlUi {
             filter_project: None,
             filter_task: None,
             filter_kind: NoticeKind::All,
-            filter_status: NoticeStatus::All,
             accepted_proposal: None,
             app_configs: Vec::new(),
             app_accounts: Vec::new(),
@@ -700,6 +674,10 @@ impl Waku {
         .detach();
         cx.notify();
     }
+    /// Team questions and workflow gates that wait for the user.
+    pub(super) fn waiting_decisions(&self) -> u32 {
+        self.control_ui.pending_team_decisions + self.control_ui.automation_pending
+    }
     fn workspace_notices(&self) -> Vec<Notice> {
         let mut notices = Vec::new();
         for session in self
@@ -880,7 +858,6 @@ impl Waku {
             Project(Option<Uuid>),
             Task(Option<Uuid>),
             Kind(NoticeKind),
-            Status(NoticeStatus),
         }
         let labels = [
             self.control_ui
@@ -894,15 +871,9 @@ impl Waku {
                 .map(|s| s.display_title().to_owned())
                 .unwrap_or_else(|| "All tasks".into()),
             self.control_ui.filter_kind.label().into(),
-            self.control_ui.filter_status.label().into(),
         ];
         let mut bar = div().flex().flex_wrap().gap(px(8.0));
-        let count = if self.control_ui.page == Some(Page::Inbox) {
-            4
-        } else {
-            3
-        };
-        for (index, label) in labels.into_iter().take(count).enumerate() {
+        for (index, label) in labels.into_iter().enumerate() {
             let weak = cx.entity().downgrade();
             let id = format!("workspace-filter-{index}");
             let menu = self.menu_handle(&id, cx);
@@ -960,16 +931,13 @@ impl Waku {
                                     }),
                             );
                         }
-                        2 => options.extend(
+                        _ => options.extend(
                             [
                                 NoticeKind::All,
                                 NoticeKind::Proposal,
                                 NoticeKind::Approval,
                                 NoticeKind::Question,
                                 NoticeKind::Decision,
-                                NoticeKind::Issue,
-                                NoticeKind::Completed,
-                                NoticeKind::Artifact,
                             ]
                             .into_iter()
                             .map(|kind| {
@@ -977,21 +945,6 @@ impl Waku {
                                     kind.label().into(),
                                     Filter::Kind(kind),
                                     kind == this.control_ui.filter_kind,
-                                )
-                            }),
-                        ),
-                        _ => options.extend(
-                            [
-                                NoticeStatus::All,
-                                NoticeStatus::Pending,
-                                NoticeStatus::Resolved,
-                            ]
-                            .into_iter()
-                            .map(|status| {
-                                (
-                                    status.label().into(),
-                                    Filter::Status(status),
-                                    status == this.control_ui.filter_status,
                                 )
                             }),
                         ),
@@ -1016,17 +969,6 @@ impl Waku {
                                         }
                                         Filter::Task(id) => this.control_ui.filter_task = id,
                                         Filter::Kind(kind) => this.control_ui.filter_kind = kind,
-                                        Filter::Status(status) => {
-                                            this.control_ui.filter_status = status;
-                                            this.control_ui.decisions_after = None;
-                                            this.control_ui.decisions_previous.clear();
-                                            this.control_ui.automation_after = None;
-                                            this.control_ui.automation_previous.clear();
-                                            this.refresh_team_activity(true, cx);
-                                        }
-                                    }
-                                    if this.control_ui.page == Some(Page::Inbox) {
-                                        this.reset_inbox_history(cx);
                                     }
                                     cx.notify();
                                 });
@@ -1230,15 +1172,10 @@ impl Waku {
             self.control_ui.decisions_previous.clear();
             self.control_ui.runs_team = None;
         }
-        if self.control_ui.page != Some(page)
-            && matches!(page, Page::Inbox | Page::Decisions | Page::Teams)
-        {
+        if self.control_ui.page != Some(page) && matches!(page, Page::Decisions | Page::Teams) {
             self.control_ui.filter_project = None;
             self.control_ui.filter_task = None;
             self.control_ui.filter_kind = NoticeKind::All;
-            self.control_ui.filter_status = NoticeStatus::All;
-            self.control_ui.inbox.view = inbox::InboxView::Inbox;
-            self.reset_inbox_history(cx);
         }
         self.control_ui.editor_generation += 1;
         self.control_ui.app_action_generation += 1;
@@ -1267,7 +1204,7 @@ impl Waku {
         cx.notify();
     }
     pub(super) fn refresh_workspace_control(&mut self, cx: &mut Context<Self>) {
-        self.refresh_inbox(cx);
+        self.refresh_notification_policy(cx);
         self.control_request(Rpc::LoadWorkspaceControl, cx);
         self.refresh_team_activity(true, cx);
         self.start_team_activity_poll(cx);
@@ -1829,13 +1766,14 @@ impl Waku {
                         )),
                 )
                 .child(div().min_w_0().truncate().child(label));
-            if page == Page::Inbox && self.inbox_unread_count() > 0 {
+            let waiting = self.waiting_decisions();
+            if page == Page::Decisions && waiting > 0 {
                 button = button.child(
                     div()
                         .ml_auto()
                         .text_size(sp(12.0))
                         .text_color(theme.text_secondary)
-                        .child(self.inbox_unread_count().to_string()),
+                        .child(waiting.to_string()),
                 );
             }
             nav = nav.child(button);
@@ -2017,28 +1955,20 @@ impl Waku {
             .child(actions)
     }
     fn control_rows(&self, page: Page, app_columns: usize, cx: &App) -> Vec<Row> {
-        if page == Page::Inbox {
-            let mut rows = self.inbox_history_rows();
-            if rows.is_empty() {
-                rows.push(Row::Empty("No notifications match these filters."));
-            }
-            return rows;
-        }
         let mut rows = Vec::new();
         match page {
-            Page::Inbox | Page::Decisions => rows.extend(
+            Page::Decisions => rows.extend(
                 self.workspace_notices()
                     .into_iter()
                     .filter(|n| {
-                        page != Page::Decisions
-                            || (n.pending
-                                && matches!(
-                                    n.kind,
-                                    NoticeKind::Decision
-                                        | NoticeKind::Approval
-                                        | NoticeKind::Question
-                                        | NoticeKind::Proposal
-                                ))
+                        n.pending
+                            && matches!(
+                                n.kind,
+                                NoticeKind::Decision
+                                    | NoticeKind::Approval
+                                    | NoticeKind::Question
+                                    | NoticeKind::Proposal
+                            )
                     })
                     .filter(|n| {
                         self.control_ui
@@ -2054,37 +1984,19 @@ impl Waku {
                         self.control_ui.filter_kind == NoticeKind::All
                             || self.control_ui.filter_kind == n.kind
                     })
-                    .filter(|n| match self.control_ui.filter_status {
-                        NoticeStatus::All => true,
-                        NoticeStatus::Pending => n.pending,
-                        NoticeStatus::Resolved => !n.pending,
-                    })
                     .map(|notice| match &notice.decision {
                         Some(decision) => Row::TeamDecision(decision.clone()),
                         None => Row::Notice(notice),
                     }),
             ),
-            Page::Dashboard | Page::Tasks => {
+            Page::Tasks => {
                 let mut sessions = self
                     .state
                     .sessions
                     .iter()
                     .filter(|session| session.has_started())
-                    .filter(|session| {
-                        page != Page::Decisions || session.status == SessionStatus::Waiting
-                    })
                     .collect::<Vec<_>>();
                 sessions.sort_by_key(|session| std::cmp::Reverse(session.updated_at));
-                if page == Page::Dashboard {
-                    rows.extend(
-                        self.control_ui
-                            .team_runs
-                            .iter()
-                            .cloned()
-                            .map(|run| Row::TeamRun(Rc::new(run))),
-                    );
-                    sessions.retain(|s| s.team_assignment.is_none());
-                }
                 rows.extend(sessions.into_iter().map(|s| Row::Task(s.id)));
             }
             Page::Teams if self.control_ui.runs_tab => rows.extend(self.team_activity_rows()),
@@ -2212,7 +2124,7 @@ impl Waku {
         if matches!(page, Page::Workflows | Page::Routines) && self.control_ui.automation_history {
             return self.automation_rows();
         }
-        if matches!(page, Page::Dashboard | Page::Inbox | Page::Decisions) {
+        if page == Page::Decisions {
             rows.extend(
                 self.control_ui
                     .automation_runs
@@ -2225,42 +2137,15 @@ impl Waku {
                                 .control_ui
                                 .filter_task
                                 .is_none_or(|t| r.stages.iter().any(|s| s.task_id == t))
-                            && (page != Page::Decisions
-                                || r.status == AutomationStatus::WaitingDecision)
-                            && (page != Page::Inbox
-                                || ((self.control_ui.filter_kind == NoticeKind::All
-                                    || self.control_ui.filter_kind == NoticeKind::Decision
-                                        && r.status == AutomationStatus::WaitingDecision
-                                    || self.control_ui.filter_kind == NoticeKind::Issue
-                                        && r.status == AutomationStatus::Blocked
-                                    || self.control_ui.filter_kind == NoticeKind::Completed
-                                        && r.status == AutomationStatus::Completed)
-                                    && match self.control_ui.filter_status {
-                                        NoticeStatus::All => true,
-                                        NoticeStatus::Pending => matches!(
-                                            r.status,
-                                            AutomationStatus::WaitingDecision
-                                                | AutomationStatus::Blocked
-                                        ),
-                                        NoticeStatus::Resolved => matches!(
-                                            r.status,
-                                            AutomationStatus::Completed
-                                                | AutomationStatus::Canceled
-                                                | AutomationStatus::Skipped
-                                        ),
-                                    }))
+                            && r.status == AutomationStatus::WaitingDecision
                     })
                     .cloned()
                     .map(|r| Row::Automation(Rc::new(r))),
             );
         }
-        if page == Page::Inbox {
-            rows = self.inbox_rows(rows);
-        }
         if rows.is_empty() {
             rows.push(Row::Empty(match page {
-                Page::Dashboard | Page::Tasks => "Your tasks will appear here.",
-                Page::Inbox => "No actions match these filters.",
+                Page::Tasks => "Your conversations will appear here.",
                 Page::Decisions => "Approvals, questions and reviews from your agents land here the moment they need you.",
                 Page::Teams => "Create an agent, then build a team.",
                 Page::Workflows => "Describe a workflow to create its stages.",
@@ -2378,10 +2263,6 @@ impl Waku {
         self.control_ui.filter_project.hash(&mut key);
         self.control_ui.filter_task.hash(&mut key);
         self.control_ui.filter_kind.hash(&mut key);
-        self.control_ui.filter_status.hash(&mut key);
-        self.control_ui.inbox.snapshot.revision.hash(&mut key);
-        self.control_ui.inbox.loaded.hash(&mut key);
-        self.control_ui.inbox.view.hash(&mut key);
         self.control_ui.apps_generation.hash(&mut key);
         self.control_ui.apps_busy.hash(&mut key);
         self.control_ui.apps_connected_only.hash(&mut key);
@@ -2445,17 +2326,6 @@ impl Waku {
             .mx_auto()
             .gap(px(16.0))
             .child(self.render_workspace_header(page, cx));
-        if page == Page::Inbox {
-            content = content.child(self.render_inbox_toolbar(cx));
-            if let Some(error) = &self.control_ui.inbox.error {
-                content = content.child(
-                    div()
-                        .text_size(sp(13.0))
-                        .text_color(theme.danger)
-                        .child(error.clone()),
-                );
-            }
-        }
         // An open editor shows its own error beside Save, where the eye is.
         if let Some(error) = self
             .control_ui
@@ -2491,47 +2361,6 @@ impl Waku {
         }
         if matches!(page, Page::Workflows | Page::Routines) && self.control_ui.automation_history {
             content = content.child(self.render_automation_header(cx));
-        }
-        if page == Page::Dashboard {
-            let active = self.state.sessions.iter().filter(|s| s.is_busy()).count();
-            let decisions = self
-                .state
-                .sessions
-                .iter()
-                .filter(|s| s.status == SessionStatus::Waiting && s.team_assignment.is_none())
-                .count()
-                + self.control_ui.pending_team_decisions as usize
-                + self.control_ui.automation_pending as usize;
-            let agents = self
-                .control_ui
-                .snapshot
-                .records
-                .iter()
-                .filter(|r| matches!(r, ControlRecord::Agent(_)))
-                .count();
-            content = content.child(
-                div()
-                    .p(px(20.0))
-                    .rounded(px(12.0))
-                    .bg(linear_gradient(
-                        135.0,
-                        linear_color_stop(theme.raised, 0.0),
-                        linear_color_stop(theme.sidebar_drag_background, 1.0),
-                    ))
-                    .text_color(theme.text)
-                    .text_size(sp(15.0))
-                    .flex()
-                    .items_center()
-                    .gap(px(16.0))
-                    .child(icon("icons/ion.svg", 28.0, theme.accent))
-                    .child(format!(
-                        "{} projects   ·   {} active tasks   ·   {} agents   ·   {} decisions",
-                        self.state.projects.len(),
-                        active,
-                        agents,
-                        decisions
-                    )),
-            );
         }
         if page == Page::Apps {
             content = content.child(
@@ -2638,7 +2467,7 @@ impl Waku {
                 ),
             );
         }
-        if matches!(page, Page::Inbox | Page::Decisions) {
+        if page == Page::Decisions {
             content = content.child(self.render_workspace_filters(cx));
             content = content.child(self.render_team_decision_pages(cx));
             if self.control_ui.automation_cursor.is_some()
@@ -2657,9 +2486,6 @@ impl Waku {
                         .child(self.render_automation_header(cx)),
                 );
             }
-        }
-        if matches!(page, Page::Inbox | Page::Dashboard) {
-            content = content.child(self.render_team_collection_pages(cx));
         }
         let templates_available = match page {
             Page::Teams => !self.control_ui.runs_tab,
@@ -2687,7 +2513,7 @@ impl Waku {
                 self.render_control_starters(page, window, cx)
             } else {
                 let title = match page {
-                    Page::Decisions | Page::Inbox => Some("The pass is clear"),
+                    Page::Decisions => Some("The pass is clear"),
                     _ => None,
                 };
                 div()
@@ -2813,8 +2639,6 @@ impl Waku {
         let mut mark: Option<ProviderKind> = None;
         let mut pill: Option<Div> = None;
         let (title, detail, icon_path) = match row {
-            Row::Inbox(row) => return self.render_inbox_row(row, index, cx),
-            Row::InboxEvent(entry) => return self.render_inbox_history_row(entry, cx),
             Row::Automation(run) => return self.render_automation_row(run, None, cx),
             Row::AutomationStage(run, index) => {
                 return self.render_automation_row(run, Some(index), cx);
@@ -3106,7 +2930,7 @@ impl Waku {
                     .text_size(sp(14.0))
                     .text_color(theme.text_secondary)
                     .child(icon(
-                        self.control_ui.page.unwrap_or(Page::Dashboard).icon(),
+                        self.control_ui.page.unwrap_or(Page::Board).icon(),
                         28.0,
                         theme.text_tertiary,
                     ))

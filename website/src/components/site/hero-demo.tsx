@@ -5,6 +5,7 @@ import { ArrowUp, Check, ChevronDown, Folder, GitBranch, Laptop, Lock, Mic, Rota
 type Stage = 'working' | 'needs' | 'ready'
 
 const HARNESSES = [
+  { name: 'Claude Code', mark: 'claude' },
   { name: 'Codex CLI', mark: 'openai' },
   { name: 'OpenCode', mark: 'opencode' },
   { name: 'Pi', mark: 'pi' },
@@ -29,8 +30,8 @@ const MAX_REWORK = 2
 const WORK_MS = 4200
 const PASS_MS = 3400
 const SCRIPT: Array<{ text: string; harness: Harness }> = [
-  { text: 'Add keyboard navigation to the artifact grid', harness: 'Codex CLI' },
-  { text: '@team:{Release crew} draft the 0.1.25 release notes', harness: 'OpenCode' },
+  { text: 'Add keyboard navigation to the board', harness: 'Claude Code' },
+  { text: '@team:{Release crew} test the build and draft release notes', harness: 'Codex CLI' },
   { text: 'Summarize open issues into a PDF report', harness: 'Pi' },
   { text: 'Fix the flaky retry test in the usage ledger', harness: 'Kimi Code' },
 ]
@@ -38,7 +39,7 @@ const SCRIPT: Array<{ text: string; harness: Harness }> = [
 // Fixed ages so the server and first client render agree.
 const SEED: Item[] = [
   { id: '8CE6', title: 'Add a theme toggle to the settings page', harness: 'Codex CLI', stage: 'working', started: -134_000, until: 2_600, rework: 0, auto: true },
-  { id: '80F1', title: 'Draft onboarding copy for connected apps', harness: 'OpenCode', stage: 'needs', started: -362_000, until: 5_200, rework: 1, auto: true },
+  { id: '80F1', title: 'Redesign the empty states', harness: 'Claude Code', stage: 'needs', started: -362_000, until: 5_200, rework: 1, auto: true },
   { id: '6E24', title: 'Export the QA findings as a PDF', harness: 'Pi', stage: 'ready', started: -880_000, until: 0, rework: 0, auto: true },
   { id: '38E2', title: 'Rename the sidebar section to Work', harness: 'Grok Build', stage: 'ready', started: -1_265_000, until: 0, rework: 0, auto: true },
 ]
@@ -178,7 +179,7 @@ export function HeroDemo() {
     <MotionConfig reducedMotion="user">
       <div ref={ref} className="mx-auto w-full max-w-[1120px]">
         <p className="mono mx-auto max-w-[720px] text-center text-[clamp(1.375rem,3.4vw,2.5rem)] leading-[1.18] font-medium tracking-[-0.02em] text-ink">
-          What should we build in <span className="underline decoration-[#9aa197] decoration-dotted decoration-2 underline-offset-[10px]">ion-site</span>?
+          What should we work on in <span className="underline decoration-[#9aa197] decoration-dotted decoration-2 underline-offset-[10px]">ion-site</span>?
         </p>
 
         <form onSubmit={submit} className="mx-auto mt-8 max-w-[720px] rounded-[22px] border border-transparent bg-white p-2 shadow-[var(--shadow-float)]">

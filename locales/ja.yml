@@ -313,9 +313,9 @@ onboarding.open_project_to_begin: プロジェクトを開いて始めましょ�
 onboarding.description: ion は選択したフォルダでコーディングエージェントを実行します。コード、タスク、履歴はこのコンピュータに保存されます
 onboarding.web_description: デーモンホスト上のパスを選ぶか、プロジェクトなしで開始してください。
 onboarding.open_project_folder: プロジェクトフォルダを開く…
-onboarding.what_should_we_build: 何を作りましょうか？
+onboarding.what_should_we_build: 何に取り組みましょうか？
 onboarding.what_should_we_build_in: ""
-onboarding.question_mark: " で何を作りましょうか？"
+onboarding.question_mark: " で何に取り組みましょうか？"
 
 common.copied: コピーしました
 common.copy_message: メッセージをコピー
@@ -1150,14 +1150,28 @@ settings.connection_setup_description: コーディングエージェント、�
 settings.on_this_computer: このコンピューター
 home.rail_title: 進行中の作業
 home.rail_title_recent: 最近の作業
-home.rail_empty: 開始したタスクはチケットとしてここに表示され、担当と確認が必要な内容がわかります。
+home.decision_waiting: 確認待ちの判断が 1 件あります
+home.decisions_waiting: 確認待ちの判断が %{count} 件あります
+home.start_title: 始め方
+home.start_board: ボードで計画する
+home.start_board_text: 目標とタスクを書き出し、自分で進めるかエージェントに任せます。
+home.start_agent: エージェントを用意する
+home.start_agent_text: 役割ごとに、使用するエージェント CLI とアカウントを選びます。
+home.start_loop: ループを実行する
+home.start_loop_text: 作成、チェック、レビューを、テストに合格するまで繰り返します。
+notifications.title: 通知
+notifications.description: バックグラウンドの作業について通知するタイミング
+notifications.all: 完了した作業すべて
+notifications.issues: 対応が必要なときのみ
+notifications.off: オフ
+notifications.failed: 通知設定を保存できませんでした。もう一度お試しください
 home.returned_title: エージェントから戻ってきた作業
 home.returned_blocked: 確認が必要
 home.returned_review: レビュー待ち
 home.returned_more: ボードにあと %{count} 件
 home.usage_title: 使用状況
 home.budget_used: 月間予算の %{percent}% を使用
-home.all_tasks: すべてのタスク
+home.all_tasks: すべての会話
 home.ticket_needs_you: 要対応
 home.ticket_working: 作業中
 home.ticket_background: バックグラウンド

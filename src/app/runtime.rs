@@ -1086,6 +1086,7 @@ impl Waku {
             Ok(snapshot) => {
                 self.apply_remote_task_state(snapshot, cx);
                 self.refresh_board(cx);
+                self.refresh_team_activity(false, cx);
                 true
             }
             Err(error) => {

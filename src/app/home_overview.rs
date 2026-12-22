@@ -54,7 +54,8 @@ fn plan_text(plan: &PlanUsage, now: i64) -> Option<String> {
 impl Waku {
     pub(super) fn render_home_returned(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let tasks = returned(self.control_ui.board.snapshot());
-        if tasks.is_empty() {
+        let decisions = self.waiting_decisions();
+        if tasks.is_empty() && decisions == 0 {
             return None;
         }
         let theme = Theme::current(cx);
@@ -68,6 +69,25 @@ impl Waku {
                 .text_color(theme.text)
                 .child(tr!("home.returned_title")),
         );
+        if decisions > 0 {
+            list = list.child(
+                self.home_row("home-decisions".into(), &theme)
+                    .child(icon("icons/alert.svg", 12.0, theme.warning))
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_color(theme.text)
+                            .child(if decisions == 1 {
+                                tr!("home.decision_waiting")
+                            } else {
+                                tr!("home.decisions_waiting", count = decisions)
+                            }),
+                    )
+                    .on_activation(cx, |this, _, cx| {
+                        this.open_workspace_page(super::workspace_control::Page::Decisions, cx)
+                    }),
+            );
+        }
         for (id, title, state) in tasks.into_iter().take(RETURNED_LIMIT) {
             let (label, path, color) = match state {
                 BoardState::Blocked => (
@@ -133,6 +153,70 @@ impl Waku {
             .text_size(sp(13.0))
             .hover(move |style| style.bg(theme.overlay))
             .focus_visible(move |style| style.border_color(theme.accent))
+    }
+
+    /// An empty Home offers the three ways work begins, besides just asking.
+    pub(super) fn render_home_starts(&self, columns: usize, cx: &mut Context<Self>) -> AnyElement {
+        use super::workspace_control::Page;
+        let theme = Theme::current(cx);
+        let mut start = |path: &'static str, title: String, text: String, page: Page| {
+            div()
+                .id(SharedString::from(format!("home-start-{}", page.label())))
+                .tab_index(0)
+                .min_h(px(112.0))
+                .p(px(14.0))
+                .rounded(px(12.0))
+                .border_1()
+                .border_color(theme.ticket_border)
+                .bg(theme.ticket)
+                .flex()
+                .flex_col()
+                .gap(px(6.0))
+                .cursor_default()
+                .hover(move |style| style.border_color(theme.border_strong))
+                .focus_visible(move |style| style.border_color(theme.accent))
+                .child(icon(path, 15.0, theme.accent))
+                .child(
+                    div()
+                        .text_size(sp(13.5))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(theme.text)
+                        .child(title),
+                )
+                .child(
+                    div()
+                        .text_size(sp(12.5))
+                        .line_height(sp(18.0))
+                        .text_color(theme.text_secondary)
+                        .child(text),
+                )
+                .on_activation(cx, move |this, _, cx| this.open_workspace_page(page, cx))
+        };
+        div()
+            .id("home-starts")
+            .w_full()
+            .grid()
+            .grid_cols(columns.min(3) as u16)
+            .gap(px(12.0))
+            .child(start(
+                "icons/list.svg",
+                tr!("home.start_board"),
+                tr!("home.start_board_text"),
+                Page::Board,
+            ))
+            .child(start(
+                "icons/bot.svg",
+                tr!("home.start_agent"),
+                tr!("home.start_agent_text"),
+                Page::Teams,
+            ))
+            .child(start(
+                "icons/git-branch.svg",
+                tr!("home.start_loop"),
+                tr!("home.start_loop_text"),
+                Page::Workflows,
+            ))
+            .into_any_element()
     }
 
     /// Plan limits Ion has already fetched, and budgets close to their end.
