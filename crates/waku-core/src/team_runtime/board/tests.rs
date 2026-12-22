@@ -89,9 +89,19 @@ struct Fixture {
     project: Uuid,
     writer: Uuid,
     reviewer: Uuid,
+    limit: Duration,
 }
 impl Fixture {
     fn new() -> Self {
+        let agents = Arc::new(Agents::default());
+        Self::with(agents.clone(), agents, None, Duration::from_secs(60))
+    }
+    fn with(
+        agents: Arc<Agents>,
+        executor: Arc<dyn Executor>,
+        model: Option<&str>,
+        limit: Duration,
+    ) -> Self {
         let directory = std::env::temp_dir().join(format!("ion-board-run-{}", Uuid::new_v4()));
         std::fs::create_dir_all(directory.join("project")).unwrap();
         let path = directory.join("control.db");
@@ -102,7 +112,7 @@ impl Fixture {
             (reviewer, "Reviewer", ProviderKind::Codex),
         ] {
             let agent = serde_json::json!({"kind":"agent","id":id,"name":name,"expertise":"","instructions":format!("You are the {name}"),
-                "provider":provider,"model":null,"maxParallelTasks":1});
+                "provider":provider,"model":model,"maxParallelTasks":1});
             control
                 .save(
                     control.load().unwrap().revision,
@@ -119,14 +129,13 @@ impl Fixture {
             created_at: unix_time(),
         });
         store.save(&mut state).unwrap();
-        let agents = Arc::new(Agents::default());
         let runtime = TeamRuntime::with_executor(
             Arc::new(TeamCoordinator::new(path)),
             store,
             Arc::new(Mutex::new(state)),
             Arc::new(DaemonSettingsStore::open(directory.join("settings.json")).unwrap()),
             Default::default(),
-            agents.clone(),
+            executor,
         );
         *runtime.publisher.lock() = Some(RuntimePublisher::for_test());
         Self {
@@ -136,6 +145,7 @@ impl Fixture {
             project,
             writer,
             reviewer,
+            limit,
         }
     }
     fn add(&self, title: &str, owner: Uuid) -> BoardTask {
@@ -158,7 +168,7 @@ impl Fixture {
         board.tasks.into_iter().find(|task| task.id == id).unwrap()
     }
     fn until(&self, id: Uuid, done: impl Fn(&BoardTask) -> bool) -> BoardTask {
-        let deadline = Instant::now() + Duration::from_secs(60);
+        let deadline = Instant::now() + self.limit;
         loop {
             self.runtime.poll_board().unwrap();
             let task = self.get(id);
@@ -284,4 +294,45 @@ fn every_start_counts_toward_the_agents_budget() {
     let second = f.until(second.id, |task| task.state == BoardState::Blocked);
     assert!(second.note.unwrap().contains("budget"));
     assert_eq!(f.agents.starts.lock().len(), 1);
+}
+
+/// A real agent takes a task, answers, remembers it after feedback, and the
+/// task is accepted. It spends a little of the signed-in plan.
+#[test]
+#[ignore = "Uses the Claude Code signed in on this computer"]
+fn a_real_agent_returns_a_board_task_that_is_then_accepted() {
+    let settings = std::env::temp_dir().join(format!("ion-board-real-{}.json", Uuid::new_v4()));
+    let store = Arc::new(DaemonSettingsStore::open(settings.clone()).unwrap());
+    let f = Fixture::with(
+        Arc::default(),
+        Arc::new(crate::team_runtime::NativeExecutor::new(store)),
+        Some("haiku"),
+        Duration::from_secs(180),
+    );
+    let task = f.add(
+        "Name one primary color, in one word. Use no tools.",
+        f.writer,
+    );
+    let task = f.until(task.id, in_review);
+    let color = task.note.clone().unwrap().to_lowercase();
+    println!("First answer: {color}");
+    let color = ["red", "yellow", "blue"]
+        .into_iter()
+        .find(|name| color.contains(name))
+        .expect("a primary color");
+    f.send(
+        &task,
+        Some("Which color did you name before? Answer in one word."),
+    );
+    let task = f.until(task.id, in_review);
+    let again = task.note.clone().unwrap().to_lowercase();
+    println!("After feedback: {again}");
+    assert!(again.contains(color), "the conversation was not resumed");
+    let done = f
+        .runtime
+        .control
+        .move_board_task(task.id, task.revision, BoardState::Done, None, unix_time())
+        .unwrap();
+    assert_eq!(done.state, BoardState::Done);
+    let _ = std::fs::remove_file(settings);
 }
