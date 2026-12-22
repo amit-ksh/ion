@@ -62,10 +62,13 @@ fn hex(bytes: &[u8]) -> String {
 fn worker_path() -> Result<PathBuf> {
     let exe = std::env::current_exe().context("Could not locate the Ion executable")?;
     let dir = exe.parent().context("Could not locate the Ion install")?;
-    [dir.join(WORKER_FILE), dir.join("../Resources").join(WORKER_FILE)]
-        .into_iter()
-        .find(|path| path.is_file())
-        .context("This Ion install has no Linux sandbox worker. Reinstall Ion to use the sandbox.")
+    [
+        dir.join(WORKER_FILE),
+        dir.join("../Resources").join(WORKER_FILE),
+    ]
+    .into_iter()
+    .find(|path| path.is_file())
+    .context("This Ion install has no Linux sandbox worker. Reinstall Ion to use the sandbox.")
 }
 
 fn worker() -> Result<Vec<u8>> {
@@ -210,7 +213,11 @@ impl Project {
                     .get(reqwest::header::LOCATION)
                     .and_then(|v| v.to_str().ok())
                     .context("Image lookup has no location")?;
-                let id = location.trim_end_matches('/').rsplit('/').next().unwrap_or("");
+                let id = location
+                    .trim_end_matches('/')
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or("");
                 Ok(Some(uuid(id)?))
             }
             status => bail!("Image lookup failed (HTTP {status})"),
@@ -375,7 +382,10 @@ impl Project {
                 .or(done["result"]["image"].as_str())
                 .unwrap_or(""),
         )?;
-        ensure!(image != base, "The sandbox image build produced no new image");
+        ensure!(
+            image != base,
+            "The sandbox image build produced no new image"
+        );
         Ok(image)
     }
 }
@@ -406,9 +416,14 @@ fn output_tail(done: &Value) -> String {
         }
         _ => stream["value"].as_str().map(str::to_owned),
     };
-    text.and_then(|t| t.lines().rev().find(|l| !l.trim().is_empty()).map(str::to_owned))
-        .map(|line| line.chars().take(200).collect())
-        .unwrap_or_else(|| "setup exited unsuccessfully".into())
+    text.and_then(|t| {
+        t.lines()
+            .rev()
+            .find(|l| !l.trim().is_empty())
+            .map(str::to_owned)
+    })
+    .map(|line| line.chars().take(200).collect())
+    .unwrap_or_else(|| "setup exited unsuccessfully".into())
 }
 
 impl CredentialService {
@@ -486,7 +501,11 @@ mod tests {
                 .bytes()
                 .all(|b| b.is_ascii_hexdigit())
         );
-        assert!(BASE_TAG.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_:.".contains(&b)));
+        assert!(
+            BASE_TAG
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-_:.".contains(&b))
+        );
     }
 
     #[test]
