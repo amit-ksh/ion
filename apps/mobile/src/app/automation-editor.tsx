@@ -164,7 +164,7 @@ function Editor({ owner, slot, id, kind, projectId, state }: {
             <Text accessibilityRole="header" style={[styles.heading, { color: theme.text }]}>Stage {index + 1}</Text>
             <AutomationField label="Stage title" value={s.title} onChangeText={(title) => stage(index, { title })} editable={!disabled} maxLength={512} />
             {stageWorker(s.action) ? <Text style={[styles.body, { color: theme.textSecondary }]}>{stageWorker(s.action)}. {workflowTransition(s.transition)}. Change who does this stage and its route on desktop.</Text>
-            : <AutomationChoice label="Team" value={s.teamId ?? ''} options={[{ value: '', label: 'Choose a team' }, ...teams]} disabled={disabled} onChange={(teamId) => stage(index, { teamId: teamId || null })} />
+            : <AutomationChoice label="Team" value={s.teamId ?? ''} options={[{ value: '', label: 'Choose a team' }, ...teams]} disabled={disabled} onChange={(teamId) => stage(index, { teamId: teamId || null })} />}
             <AutomationField label="Stage instructions" value={s.instructions} onChangeText={(instructions) => stage(index, { instructions })} editable={!disabled} multiline maxLength={16000} />
             <AutomationToggle label="Ask for a decision before this stage" value={s.requiresDecision} onChange={(requiresDecision) => stage(index, { requiresDecision })} disabled={disabled} />
             {!stageWorker(s.action) && <>
