@@ -221,6 +221,23 @@ providers.detected_as: "%{command} として検出されました"
 providers.searches_path: ion は PATH で %{command} を検出できませんでした
 providers.binary_path: 実行ファイルのパス
 providers.binary_path_description: ion が %{provider} の起動に使用する実行ファイルです。Return キーで適用します。空欄にすると PATH から自動検出します
+accounts.title: アカウント
+accounts.account: アカウント
+accounts.description: "%{provider} のログインを追加し、タスクやエージェントごとに選択できます。ion が保存するのはフォルダーの場所だけで、ログイン情報は %{provider} が管理します"
+accounts.default: デフォルト
+accounts.removed: 削除済みのアカウント
+accounts.name_placeholder: "アカウント名（例: 仕事用）"
+accounts.add: アカウントを追加
+accounts.rename: 名前を変更
+accounts.remove: 削除
+accounts.sign_in: サインイン
+accounts.signing_in: ブラウザーでサインインを完了してください
+accounts.signed_in: サインイン済み
+accounts.signed_out: 未サインイン
+accounts.found: "このコンピューターで検出: %{name}"
+accounts.use_found: 追加
+accounts.fixed: この会話はこのアカウントに属しています
+accounts.failed: アカウントを更新できませんでした。もう一度お試しください
 providers.checked_just_now: たった今確認済み
 providers.checked_minutes_ago: "%{count} 分前に確認済み"
 providers.checked_hours_ago: "%{count} 時間前に確認済み"

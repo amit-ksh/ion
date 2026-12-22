@@ -70,7 +70,8 @@ trait Executor: Send + Sync {
 pub(crate) type HarnessSessions = Arc<Mutex<HashMap<Uuid, (Uuid, driver::DriverHandle)>>>;
 struct NativeExecutor {
     catalog: Mutex<Option<(Instant, Result<Vec<String>, String>)>>,
-    claude: Mutex<HashMap<PathBuf, (Instant, Result<(), String>)>>,
+    /// Readiness by executable and account folder.
+    claude: Mutex<HashMap<(PathBuf, Option<PathBuf>), (Instant, Result<(), String>)>>,
     readiness: Mutex<HashMap<String, (Instant, Result<(), String>)>>,
     remote_checks: Mutex<HashMap<Uuid, Instant>>,
     settings: Arc<DaemonSettingsStore>,
@@ -231,8 +232,10 @@ impl Executor for NativeExecutor {
                 .as_deref()
                 .context("Choose a pinned Codex model for this agent")?;
             let binary = self.binary(ProviderKind::Codex)?;
-            self.cached_ready(format!("local:codex:{}:{model}", binary.display()), || {
-                driver::team_codex::ready(&binary, model)
+            let home = self.account_home(profile)?;
+            let key = format!("local:codex:{}:{home:?}:{model}", binary.display());
+            self.cached_ready(key, || {
+                driver::team_codex::ready(&binary, home.as_deref(), model)
             })?;
             return local_host(profile);
         }
@@ -243,21 +246,24 @@ impl Executor for NativeExecutor {
                 .context("Choose a pinned Claude model for this agent")?;
             driver::team_claude::allowance(model)?;
             let binary = self.claude_binary()?;
+            let home = self.account_home(profile)?;
+            let key = (binary.clone(), home.clone());
             let mut cache = self.claude.lock();
             if cache
-                .get(&binary)
+                .get(&key)
                 .is_none_or(|(time, _)| time.elapsed() >= Duration::from_secs(30))
             {
                 cache.insert(
-                    binary.clone(),
+                    key.clone(),
                     (
                         Instant::now(),
-                        driver::team_claude::ready(&binary).map_err(|e| e.to_string()),
+                        driver::team_claude::ready(&binary, home.as_deref())
+                            .map_err(|e| e.to_string()),
                     ),
                 );
             }
             cache
-                .get(&binary)
+                .get(&key)
                 .unwrap()
                 .1
                 .as_ref()
@@ -354,10 +360,12 @@ impl Executor for NativeExecutor {
         {
             return driver::team_remote::run(coordinator, start, workspace, events, cancelled);
         }
-        let provider = match &start {
-            NativeTeamStart::Fresh(c) => c.profile.provider,
-            NativeTeamStart::Resumed(c) => c.claimed.profile.provider,
+        let profile = match &start {
+            NativeTeamStart::Fresh(c) => &c.profile,
+            NativeTeamStart::Resumed(c) => &c.claimed.profile,
         };
+        let provider = profile.provider;
+        let home = self.account_home(profile)?;
         if provider == ProviderKind::Fx {
             driver::team_fx::run(
                 coordinator,
@@ -447,6 +455,7 @@ impl Executor for NativeExecutor {
                 events,
                 cancelled,
                 &self.binary(ProviderKind::Codex)?,
+                home.as_deref(),
             )
         } else if provider == ProviderKind::Claude {
             driver::team_claude::run(
@@ -456,6 +465,7 @@ impl Executor for NativeExecutor {
                 events,
                 cancelled,
                 &self.claude_binary()?,
+                home.as_deref(),
             )
         } else {
             driver::run_native_team_assignment(coordinator, start, workspace, events, cancelled)
@@ -479,6 +489,9 @@ impl NativeExecutor {
         }
         cache.insert(key, (Instant::now(), result.clone()));
         result.map_err(anyhow::Error::msg)
+    }
+    fn account_home(&self, profile: &AgentProfile) -> Result<Option<PathBuf>> {
+        crate::accounts::home(&self.settings.get(), profile.provider, profile.account_id)
     }
     fn claude_binary(&self) -> Result<PathBuf> {
         self.binary(ProviderKind::Claude)

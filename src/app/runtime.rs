@@ -2901,6 +2901,7 @@ impl Waku {
             provider: session.provider,
             options: DriverStartOptions {
                 binary,
+                account_id: session.account_id,
                 cwd,
                 mode,
                 model,

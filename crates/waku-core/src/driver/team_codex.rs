@@ -15,9 +15,10 @@ use std::{
 use uuid::Uuid;
 use waku_protocol::model::{DriverEvent, ProviderKind};
 
-fn auth(binary: &Path) -> Result<&'static str> {
+fn auth(binary: &Path, home: Option<&Path>) -> Result<&'static str> {
     let cancel = AtomicBool::new(false);
     let mut command = crate::command_env::command(binary);
+    crate::accounts::apply(&mut command, ProviderKind::Codex, home);
     command.args(["login", "status"]);
     // Codex writes its nonsecret login status to stderr. Capture it explicitly
     // with the same process limits, without reading/exporting auth.json.
@@ -41,15 +42,15 @@ fn login_status(command: &mut std::process::Command, cancel: &AtomicBool) -> Res
     )?;
     Ok(String::from_utf8(output)?)
 }
-fn catalog_path() -> Result<PathBuf> {
-    Ok(std::env::var_os("CODEX_HOME")
-        .map(PathBuf::from)
-        .or_else(|| dirs::home_dir().map(|p| p.join(".codex")))
+fn catalog_path(home: Option<&Path>) -> Result<PathBuf> {
+    Ok(home
+        .map(Path::to_path_buf)
+        .or_else(|| crate::accounts::default_home(ProviderKind::Codex))
         .context("Codex home is unavailable")?
         .join("models_cache.json"))
 }
-pub(crate) fn allowance(model: &str) -> Result<ModelCallAllowance> {
-    let path = catalog_path()?;
+pub(crate) fn allowance(home: Option<&Path>, model: &str) -> Result<ModelCallAllowance> {
+    let path = catalog_path(home)?;
     let metadata = std::fs::metadata(&path)
         .context("Run Codex once to refresh its model catalog before using Teams")?;
     ensure!(
@@ -83,8 +84,8 @@ pub(crate) fn allowance(model: &str) -> Result<ModelCallAllowance> {
         max_output_tokens: context,
     })
 }
-pub(crate) fn ready(binary: &Path, model: &str) -> Result<()> {
-    allowance(model)?;
+pub(crate) fn ready(binary: &Path, home: Option<&Path>, model: &str) -> Result<()> {
+    allowance(home, model)?;
     let mut command = crate::command_env::command(binary);
     command.args(["exec", "--help"]);
     let help = bounded_process(
@@ -105,7 +106,7 @@ pub(crate) fn ready(binary: &Path, model: &str) -> Result<()> {
         .all(|flag| help.contains(flag)),
         "Update Codex CLI: required Teams isolation flags are unavailable"
     );
-    auth(binary)?;
+    auth(binary, home)?;
     Ok(())
 }
 pub(crate) fn run(
@@ -115,6 +116,7 @@ pub(crate) fn run(
     events: &DriverEventSender,
     cancelled: &AtomicBool,
     binary: &Path,
+    home: Option<&Path>,
 ) -> Result<NativeTeamExit> {
     super::nebius::team::run_with_harness(
         coordinator,
@@ -123,9 +125,9 @@ pub(crate) fn run(
         events,
         cancelled,
         ProviderKind::Codex,
-        allowance,
+        |model| allowance(home, model),
         |model, system, messages, tools| {
-            let reply = completion(binary, model, system, messages, &tools, cancelled)?;
+            let reply = completion(binary, home, model, system, messages, &tools, cancelled)?;
             if !reply.text.is_empty() {
                 let _ = events.send(DriverEvent::TextDelta(reply.text.clone()));
             }
@@ -135,16 +137,18 @@ pub(crate) fn run(
 }
 pub(super) fn completion(
     binary: &Path,
+    home: Option<&Path>,
     model: &str,
     system: &str,
     messages: &[Value],
     tools: &Value,
     cancelled: &AtomicBool,
 ) -> Result<super::nebius::StreamCompletion> {
-    let upstream = auth(binary)?;
+    let upstream = auth(binary, home)?;
     let gate = team_gate::Gate::responses(model, upstream)?;
     let cwd = EmptyDirectory::create("codex")?;
     let mut command = command(binary, model, &gate.url, &cwd.0)?;
+    crate::accounts::apply(&mut command, ProviderKind::Codex, home);
     let input = serde_json::to_vec(
         &json!({"adapter_instructions":team_completion::INSTRUCTIONS,"instructions":system,"messages":messages,"tools":tools}),
     )?;

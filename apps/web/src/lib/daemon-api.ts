@@ -45,8 +45,8 @@ export const daemonKeys = {
     [...daemonKeys.providers(address), 'catalog', provider, binaryOverride] as const,
   providerDetection: (address: string, provider: ProviderKind) =>
     [...daemonKeys.providers(address), 'detection', provider] as const,
-  planUsage: (address: string, provider: ProviderKind) =>
-    ['daemon', address, 'plan-usage', provider] as const,
+  planUsage: (address: string, provider: ProviderKind, accountId: string | null = null) =>
+    ['daemon', address, 'plan-usage', provider, accountId] as const,
   skills: (address: string) => ['daemon', address, 'skills'] as const,
   usage: (address: string, window: UsageWindow) =>
     ['daemon', address, 'usage', JSON.stringify(window)] as const,
@@ -152,6 +152,7 @@ export async function loadProviderSessionHistory(
       type: 'loadProviderSession',
       cursor: summary.cursor,
       cwd: summary.cwd,
+      accountId: summary.account_id ?? null,
     }),
     'providerSessionHistory',
   )
@@ -242,6 +243,7 @@ export async function fetchPlanUsage(
   provider: ProviderKind,
   settings: DaemonSettings,
   version: string | null,
+  accountId: string | null = null,
 ): Promise<PlanUsage | null> {
   const response = expectResponse(
     await client.request({
@@ -249,6 +251,7 @@ export async function fetchPlanUsage(
       provider,
       binaryOverride: settings.provider_binary_overrides?.[provider] ?? null,
       cliVersion: version,
+      accountId,
     }),
     'planUsage',
   )
@@ -677,6 +680,7 @@ export function createResumedSession(
     auto_title: summary.title,
     runtime_mode: runtimeMode,
     provider_cursor: summary.cursor,
+    account_id: summary.account_id ?? null,
     created_at: createdAt,
     updated_at: updatedAt,
     last_reply_at: hasHistory ? updatedAt : null,

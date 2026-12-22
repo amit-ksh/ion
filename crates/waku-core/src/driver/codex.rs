@@ -136,6 +136,7 @@ pub struct CodexDriver {
     commands: Sender<CommandMessage>,
     team_bridge: Option<source_teams::Bridge>,
     binary: PathBuf,
+    account_home: Option<PathBuf>,
     cwd: PathBuf,
     mode: RuntimeMode,
     computer_use_process_directory: Option<PathBuf>,
@@ -235,6 +236,7 @@ impl CodexDriver {
     ) -> anyhow::Result<Self> {
         let DriverStartOptions {
             binary,
+            account_home,
             cwd,
             mode,
             model,
@@ -268,8 +270,14 @@ impl CodexDriver {
             .as_ref()
             .map(|config| config.server_path.clone());
         let title_binary = binary.clone();
+        let title_home = account_home.clone();
         let title_cwd = cwd.clone();
         let mut command = crate::command_env::command(&binary);
+        crate::accounts::apply(
+            &mut command,
+            crate::model::ProviderKind::Codex,
+            account_home.as_deref(),
+        );
         command.args(["app-server", "--stdio"]);
         configure_computer_use_command(&mut command, computer_use.as_ref());
         configure(&mut command);
@@ -825,6 +833,7 @@ impl CodexDriver {
                                         };
                                         if let Some(request) = request {
                                             let binary = title_binary.clone();
+                                            let home = title_home.clone();
                                             let cwd = title_cwd.clone();
                                             let commands = reader_commands.clone();
                                             let _ = thread::Builder::new()
@@ -832,6 +841,7 @@ impl CodexDriver {
                                                 .spawn(move || {
                                                     if let Ok(title) = generate_codex_title(
                                                         &binary,
+                                                        home.as_deref(),
                                                         &cwd,
                                                         &request.prompt,
                                                     ) {
@@ -911,6 +921,7 @@ impl CodexDriver {
             commands,
             team_bridge,
             binary,
+            account_home,
             cwd,
             mode,
             computer_use_process_directory,
@@ -1148,6 +1159,7 @@ impl DriverControl for CodexDriver {
         // creates and closes the fork in its own short-lived app-server.
         crate::codex_session::fork_session_at_turn(
             &self.binary,
+            self.account_home.as_deref(),
             &self.cwd,
             &thread_id,
             &last_turn_id,
@@ -1224,8 +1236,18 @@ fn codex_title_turn_params(thread_id: &str, user_message: &str) -> Value {
 /// Codex app-server can persist a thread name but does not generate one. Match
 /// Codex Desktop's client-owned behavior with an isolated ephemeral turn, then
 /// hand the result back to the main writer for `thread/name/set`.
-fn generate_codex_title(binary: &Path, cwd: &Path, prompt: &str) -> anyhow::Result<String> {
+fn generate_codex_title(
+    binary: &Path,
+    account_home: Option<&Path>,
+    cwd: &Path,
+    prompt: &str,
+) -> anyhow::Result<String> {
     let mut command = crate::command_env::command(binary);
+    crate::accounts::apply(
+        &mut command,
+        crate::model::ProviderKind::Codex,
+        account_home,
+    );
     let command = command
         .args(["app-server", "--stdio"])
         .current_dir(cwd)
@@ -2573,6 +2595,7 @@ mod tests {
                     agent_preset: None,
                     computer_use_enabled: false,
                     provider_cursor: Some(cursor),
+                    account_home: None,
                 },
                 events,
             )
@@ -2658,6 +2681,7 @@ mod tests {
                     agent_preset: None,
                     computer_use_enabled: false,
                     provider_cursor: cursor,
+                    account_home: None,
                 },
                 events,
             )
@@ -2974,6 +2998,7 @@ mod tests {
         let binary = crate::command_env::find_executable("codex").expect("codex is not installed");
         let title = generate_codex_title(
             &binary,
+            None,
             &std::env::temp_dir(),
             "Find why provider-generated task titles never replace the first prompt and fix it.",
         )
@@ -3034,6 +3059,7 @@ mod tests {
             team_bridge: None,
             commands,
             binary: PathBuf::from("codex"),
+            account_home: None,
             cwd: std::env::temp_dir(),
             mode: RuntimeMode::FullAccess,
             computer_use_process_directory: None,

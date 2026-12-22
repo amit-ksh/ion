@@ -91,6 +91,7 @@ fn parse_provider_sessions(value: &Value, limit: usize) -> Vec<ProviderSessionSu
                 cwd,
                 created_at: updated_at,
                 updated_at,
+                account_id: None,
             })
         })
         .take(limit)

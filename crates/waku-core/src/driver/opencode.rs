@@ -200,6 +200,7 @@ impl OpenCodeDriver {
         configured: Option<PooledServer>,
     ) -> anyhow::Result<Self> {
         let DriverStartOptions {
+            account_home: _,
             binary,
             cwd,
             mode,
@@ -1637,6 +1638,7 @@ mod tests {
                 agent_preset: None,
                 computer_use_enabled: false,
                 provider_cursor: None,
+                account_home: None,
             },
             events,
         )
@@ -1725,6 +1727,7 @@ mod tests {
                 agent_preset: None,
                 computer_use_enabled: false,
                 provider_cursor: None,
+                account_home: None,
             },
             events,
         )

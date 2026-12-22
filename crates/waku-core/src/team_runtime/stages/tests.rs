@@ -141,6 +141,7 @@ impl Fixture {
             .save(
                 0,
                 ControlRecord::Agent(AgentProfile {
+                    account_id: None,
                     id: agent,
                     name: "Builder".into(),
                     expertise: String::new(),

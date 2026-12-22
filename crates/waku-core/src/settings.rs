@@ -66,6 +66,7 @@ impl DaemonSettingsStore {
         if write_current {
             write_atomic(&path, &settings)?;
         }
+        crate::accounts::publish(&settings);
         Ok(Self {
             path,
             settings: Mutex::new(settings),
@@ -79,9 +80,28 @@ impl DaemonSettingsStore {
     pub fn replace(&self, mut settings: DaemonSettings) -> io::Result<()> {
         settings.discard_legacy_app_keys();
         let mut current = self.settings.lock();
+        // Clients send the whole document back. One that has not seen a new
+        // account yet must not erase it; accounts have their own commands.
+        settings
+            .harness_accounts
+            .clone_from(&current.harness_accounts);
         write_atomic(&self.path, &settings)?;
         *current = settings;
         Ok(())
+    }
+
+    /// Change the current settings in place. Nothing is kept if `change` fails.
+    pub(crate) fn update<T>(
+        &self,
+        change: impl FnOnce(&mut DaemonSettings) -> anyhow::Result<T>,
+    ) -> anyhow::Result<T> {
+        let mut current = self.settings.lock();
+        let mut next = current.clone();
+        let result = change(&mut next)?;
+        write_atomic(&self.path, &next)?;
+        crate::accounts::publish(&next);
+        *current = next;
+        Ok(result)
     }
 }
 
@@ -112,6 +132,26 @@ mod tests {
     use serde_json::Value;
     use uuid::Uuid;
     use waku_protocol::model::ProviderKind;
+
+    #[test]
+    fn a_client_with_older_settings_cannot_erase_an_account() {
+        let root = std::env::temp_dir().join(format!("ion-settings-{}", Uuid::new_v4()));
+        let store = DaemonSettingsStore::open(root.join("settings.json")).unwrap();
+        let mut stale = store.get();
+        store
+            .update(|settings| {
+                crate::accounts::save(settings, &root, None, ProviderKind::Codex, "Work", None)
+            })
+            .unwrap();
+        stale.disabled_providers.push(ProviderKind::Amp);
+        store.replace(stale).unwrap();
+        let saved = DaemonSettingsStore::open(root.join("settings.json"))
+            .unwrap()
+            .get();
+        assert_eq!(saved.harness_accounts.len(), 1);
+        assert_eq!(saved.disabled_providers, vec![ProviderKind::Amp]);
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn legacy_combined_settings_keep_only_daemon_fields() {

@@ -258,7 +258,8 @@ impl Waku {
         }
         // `new_session` applies `last_runtime_mode`, which only this client's
         // own access choice changes, never the selected task's mode.
-        let session = self.state.new_session(project_id, provider);
+        let mut session = self.state.new_session(project_id, provider);
+        session.account_id = self.recent_account(provider);
         let id = session.id;
         self.state.push_session(session);
         self.select_session(id, cx);
@@ -1082,10 +1083,12 @@ impl Waku {
         self.remember_selected_model_traits();
         let (reasoning_effort, service_tier, context_window) =
             self.state.model_traits_for(provider, &model);
+        let account = self.recent_account(provider);
         if let Some(session) = self.selected_session_mut() {
             session.provider = provider;
             session.model = Some(model.clone());
             if provider_changed {
+                session.account_id = account;
                 session.agent_preset = None;
             }
             session.reasoning_effort.clone_from(&reasoning_effort);

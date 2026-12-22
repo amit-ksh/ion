@@ -90,6 +90,7 @@ while ($null -ne ($line = [Console]::ReadLine())) {
             agent_preset: None,
             computer_use_enabled: false,
             provider_cursor: None,
+            account_home: None,
         },
         events,
     )

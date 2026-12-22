@@ -106,6 +106,7 @@ impl DeepSeekDriver {
         workspace: Option<super::source_teams::WorkspaceContext>,
     ) -> anyhow::Result<Self> {
         let DriverStartOptions {
+            account_home: _,
             binary,
             cwd,
             mode,

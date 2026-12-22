@@ -43,6 +43,7 @@ impl Fixture {
                 app_actions: vec![],
             },
             max_parallel_tasks: 1,
+            account_id: None,
         }));
         let team = Uuid::new_v4();
         save(ControlRecord::Team(Team {

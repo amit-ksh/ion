@@ -1123,6 +1123,7 @@ pub struct Waku {
     /// override input below edits this provider's entry.
     expanded_provider_settings: Option<ProviderKind>,
     provider_path_input: Entity<TextInput>,
+    accounts: accounts::AccountsUi,
     credential_inputs: HashMap<crate::credentials::CredentialKind, Entity<TextInput>>,
     onboarding_ui: onboarding::OnboardingUi,
     gateway_url_input: Entity<TextInput>,
@@ -1153,32 +1154,32 @@ pub struct Waku {
     computer_permission_tx: Sender<Result<ComputerPermissions, String>>,
     computer_permission_events: Receiver<Result<ComputerPermissions, String>>,
     computer_permission_request_pending: bool,
-    /// Account rate-limit meters per provider, fetched off-thread (Claude,
+    /// Account rate-limit meters per harness account, fetched off-thread (Claude,
     /// Codex, and OpenCode Go over HTTPS; Grok through a stdio probe) and
     /// refreshed live by Codex's own stream. Frames read only this snapshot.
-    plan_usage: HashMap<ProviderKind, crate::usage::PlanUsage>,
+    plan_usage: HashMap<usage_meter::PlanKey, crate::usage::PlanUsage>,
     /// Why a provider's last fetch failed, kept alongside stale data for the
     /// meter's tooltip. Cleared by that provider's next success.
-    plan_usage_error: HashMap<ProviderKind, String>,
+    plan_usage_error: HashMap<usage_meter::PlanKey, String>,
     plan_usage_tx: Sender<(
-        ProviderKind,
+        usage_meter::PlanKey,
         Result<Option<crate::usage::PlanUsage>, String>,
     )>,
     plan_usage_events: Receiver<(
-        ProviderKind,
+        usage_meter::PlanKey,
         Result<Option<crate::usage::PlanUsage>, String>,
     )>,
-    plan_usage_pending: HashSet<ProviderKind>,
+    plan_usage_pending: HashSet<usage_meter::PlanKey>,
     /// Fetchable providers with no matching account credential. Unlike a
     /// request failure, this hides the plan section until a later refresh
     /// discovers a newly configured account.
-    plan_usage_unconfigured: HashSet<ProviderKind>,
+    plan_usage_unconfigured: HashSet<usage_meter::PlanKey>,
     /// When each provider's last fetch settled, successful or not — the
     /// refresh backoff measures from here.
-    plan_usage_checked_at: HashMap<ProviderKind, Instant>,
+    plan_usage_checked_at: HashMap<usage_meter::PlanKey, Instant>,
     /// Providers whose turn settled since the last fetch, so the meters have
     /// moved.
-    plan_usage_stale: HashSet<ProviderKind>,
+    plan_usage_stale: HashSet<usage_meter::PlanKey>,
     /// The settings Usage page's snapshot: historical token/cost usage
     /// scanned from provider transcripts off-thread. Frames read only this.
     usage_history: Option<crate::usage_history::UsageHistory>,
@@ -1641,6 +1642,7 @@ pub struct Waku {
     fps_value: u32,
 }
 
+mod accounts;
 mod activity_diff;
 mod autocomplete;
 mod background_work;
@@ -2085,6 +2087,7 @@ impl Waku {
                 .select_all_on_focus_click()
                 .placeholder(tr!("input.detected_automatically"))
         });
+        let accounts = accounts::AccountsUi::new(window, cx);
         let control_ui = workspace_control::ControlUi::new(window, cx);
         let credential_inputs = [
             (
@@ -2744,6 +2747,15 @@ impl Waku {
                 },
             )
             .detach();
+            cx.subscribe(
+                accounts.name_input(),
+                |this: &mut Self, _, event: &InputEvent, cx| {
+                    if matches!(event, InputEvent::Submit(_)) {
+                        this.submit_open_account_name(cx);
+                    }
+                },
+            )
+            .detach();
 
             for (kind, input) in &credential_inputs {
                 let kind = *kind;
@@ -2940,6 +2952,7 @@ impl Waku {
                 provider_detection_checked_at: None,
                 expanded_provider_settings: None,
                 provider_path_input,
+                accounts,
                 credential_inputs,
                 onboarding_ui: onboarding::OnboardingUi::new(onboarding_open, onboarding_step, cx),
                 gateway_url_input,

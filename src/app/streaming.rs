@@ -633,7 +633,7 @@ impl Waku {
                     .sessions
                     .iter()
                     .find(|session| session.id == session_id)
-                    .map(|session| session.provider)
+                    .map(usage_meter::plan_key)
                 {
                     self.plan_usage.insert(provider, usage);
                 }
@@ -696,8 +696,8 @@ impl Waku {
                     .sessions
                     .iter()
                     .find(|session| session.id == session_id)
-                    .map(|session| session.provider)
-                    .filter(|provider| usage_meter::PLAN_USAGE_PROVIDERS.contains(provider))
+                    .map(usage_meter::plan_key)
+                    .filter(|key| usage_meter::PLAN_USAGE_PROVIDERS.contains(&key.0))
                 {
                     self.plan_usage_stale.insert(provider);
                 }

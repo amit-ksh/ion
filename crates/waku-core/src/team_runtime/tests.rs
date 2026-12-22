@@ -194,6 +194,7 @@ impl Fixture {
                         execution: Default::default(),
                         access: Default::default(),
                         max_parallel_tasks: 1,
+                        account_id: None,
                     }),
                 )
                 .unwrap();
@@ -1210,6 +1211,7 @@ fn pinned_profile_defects_block_instead_of_deferring() {
         execution: Default::default(),
         access: Default::default(),
         max_parallel_tasks: 1,
+        account_id: None,
     };
     assert!(pinned_profile_defect(&profile).is_some());
     profile.model = Some("model".into());

@@ -472,6 +472,7 @@ impl Waku {
                 execution: AgentExecution::default(),
                 access: AgentAccess::default(),
                 max_parallel_tasks: 1,
+                account_id: None,
             })
         };
         let lead_id = Uuid::new_v4();

@@ -192,6 +192,7 @@ impl ClaudeDriver {
     ) -> anyhow::Result<Self> {
         let DriverStartOptions {
             binary,
+            account_home,
             cwd,
             mode,
             model,
@@ -222,6 +223,11 @@ impl ClaudeDriver {
             .unwrap_or_else(|| Uuid::new_v4().to_string());
 
         let mut command = crate::command_env::command(&binary);
+        crate::accounts::apply(
+            &mut command,
+            crate::model::ProviderKind::Claude,
+            account_home.as_deref(),
+        );
         command.current_dir(&cwd);
         configure_stream_command(&mut command, mode);
         let launch_model = wire_model(model.as_deref(), context_window.as_deref());
@@ -2019,6 +2025,7 @@ mod tests {
                 agent_preset: None,
                 computer_use_enabled: false,
                 provider_cursor: None,
+                account_home: None,
             },
             events,
         )
@@ -2087,6 +2094,7 @@ mod tests {
                 agent_preset: None,
                 computer_use_enabled: false,
                 provider_cursor: None,
+                account_home: None,
             },
             events,
         )

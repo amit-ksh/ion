@@ -8,4 +8,8 @@ import type { ProviderResumeCursor } from "./ProviderResumeCursor";
  * native sessions without moving their transcripts over the daemon protocol.
  * [`ProviderSessionHistory`] is fetched only after the user chooses one.
  */
-export type ProviderSessionSummary = { cursor: ProviderResumeCursor, title: string, cwd: string, created_at: number, updated_at: number, };
+export type ProviderSessionSummary = { cursor: ProviderResumeCursor,
+/**
+ * The saved sign-in that holds this conversation.
+ */
+account_id?: string | null, title: string, cwd: string, created_at: number, updated_at: number, };

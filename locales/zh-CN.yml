@@ -213,6 +213,23 @@ providers.detected_as: 已检测到 %{command}
 providers.searches_path: ion 未在 PATH 中找到 %{command}
 providers.binary_path: 可执行文件路径
 providers.binary_path_description: ion 用于启动 %{provider} 的可执行文件。按 Return 应用；留空则从 PATH 自动检测
+accounts.title: 账户
+accounts.account: 账户
+accounts.description: 添加其他 %{provider} 登录，并为每个任务或代理选择一个。ion 只保存文件夹位置，登录信息由 %{provider} 保管
+accounts.default: 默认
+accounts.removed: 已移除的账户
+accounts.name_placeholder: "账户名称，例如“工作”"
+accounts.add: 添加账户
+accounts.rename: 重命名
+accounts.remove: 移除
+accounts.sign_in: 登录
+accounts.signing_in: 请在浏览器中完成登录
+accounts.signed_in: 已登录
+accounts.signed_out: 未登录
+accounts.found: 在此电脑上找到：%{name}
+accounts.use_found: 添加
+accounts.fixed: 此对话属于该账户
+accounts.failed: ion 无法更新账户，请重试
 providers.checked_just_now: 刚刚检查过
 providers.checked_minutes_ago: "%{count} 分钟前检查过"
 providers.checked_hours_ago: "%{count} 小时前检查过"

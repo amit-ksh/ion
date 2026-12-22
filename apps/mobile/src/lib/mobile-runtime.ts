@@ -127,6 +127,7 @@ export function createResumedSession(
     ...createSession(projectId, summary.cursor.provider, false, clock, { runtimeMode }),
     auto_title: summary.title,
     provider_cursor: summary.cursor,
+    account_id: summary.account_id ?? null,
     created_at: createdAt,
     updated_at: updatedAt,
     last_reply_at: history.messages.length || history.turns.length ? updatedAt : null,

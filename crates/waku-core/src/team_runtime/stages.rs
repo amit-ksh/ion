@@ -179,6 +179,7 @@ impl TeamRuntime {
                 .take(160)
                 .collect();
             session.model = agent.model.clone();
+            session.account_id = agent.account_id;
             session.runtime_mode = mode;
             session.workspace = SessionWorkspace::Worktree {
                 path: worktree.path.clone(),
@@ -197,22 +198,26 @@ impl TeamRuntime {
         let sink = self.publisher().begin(stage.task, runtime_id);
         let (wake, _wakes) = smol::channel::bounded(1);
         let (events, receiver) = driver::event_channel(wake);
-        let started = self.executor.start_harness(
-            agent.provider,
-            driver::DriverStartOptions {
-                binary: PathBuf::new(),
-                cwd: worktree.path.clone(),
-                mode,
-                model: agent.model.clone(),
-                reasoning_effort: None,
-                service_tier: None,
-                context_window: None,
-                agent_preset: None,
-                computer_use_enabled: false,
-                provider_cursor: None,
-            },
-            events,
-        );
+        let home = crate::accounts::home(&self.settings.get(), agent.provider, agent.account_id);
+        let started = home.and_then(|account_home| {
+            self.executor.start_harness(
+                agent.provider,
+                driver::DriverStartOptions {
+                    binary: PathBuf::new(),
+                    account_home,
+                    cwd: worktree.path.clone(),
+                    mode,
+                    model: agent.model.clone(),
+                    reasoning_effort: None,
+                    service_tier: None,
+                    context_window: None,
+                    agent_preset: None,
+                    computer_use_enabled: false,
+                    provider_cursor: None,
+                },
+                events,
+            )
+        });
         let handle = match started {
             Ok(handle) => handle,
             Err(error) => {

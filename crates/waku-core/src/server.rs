@@ -1574,6 +1574,7 @@ mod tests {
                 agent_preset: None,
                 computer_use_enabled: false,
                 provider_cursor: None,
+                account_id: None,
             },
         })
         .unwrap_err();
@@ -1914,6 +1915,7 @@ mod tests {
                         agent_preset: None,
                         computer_use_enabled: false,
                         provider_cursor: None,
+                        account_id: None,
                     },
                 },
             )
@@ -1981,6 +1983,7 @@ mod tests {
                         agent_preset: None,
                         computer_use_enabled: false,
                         provider_cursor: None,
+                        account_id: None,
                     },
                 },
             )
@@ -2098,6 +2101,7 @@ mod tests {
                         agent_preset: None,
                         computer_use_enabled: false,
                         provider_cursor: None,
+                        account_id: None,
                     },
                 },
             )
@@ -2757,6 +2761,7 @@ mod tests {
             agent_preset: None,
             computer_use_enabled: false,
             provider_cursor: None,
+            account_id: None,
         }
     }
     #[test]

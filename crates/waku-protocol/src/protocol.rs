@@ -19,7 +19,7 @@ use crate::usage::PlanUsage;
 use crate::usage_history::{UsageHistory, UsageWindow};
 use crate::workspace::{WorkspaceOperation, WorkspaceResult};
 
-pub const PROTOCOL_VERSION: u32 = 49;
+pub const PROTOCOL_VERSION: u32 = 50;
 pub const MAX_WIRE_MESSAGE_BYTES: usize = 48 * 1024 * 1024;
 pub const DAEMON_TOKEN_ENV: &str = "WAKU_DAEMON_TOKEN";
 pub const DAEMON_ADDRESS_ENV: &str = "WAKU_DAEMON_ADDRESS";
@@ -151,6 +151,31 @@ pub enum Command {
         provider: ProviderKind,
         binary_override: Option<String>,
         cli_version: Option<String>,
+        #[serde(default)]
+        account_id: Option<Uuid>,
+    },
+    /// Saved sign-ins with who is signed in, plus logins found on this computer.
+    ListHarnessAccounts,
+    /// Add an account, or rename the one with this `id`.
+    SaveHarnessAccount {
+        id: Option<Uuid>,
+        provider: ProviderKind,
+        name: String,
+        /// An existing folder to use; omitted, Ion makes an empty one.
+        directory: Option<PathBuf>,
+    },
+    /// Forget an account. Its folder and login are left untouched.
+    RemoveHarnessAccount {
+        id: Uuid,
+    },
+    /// Open the harness's own browser sign-in for this account.
+    SignInHarnessAccount {
+        provider: ProviderKind,
+        account_id: Option<Uuid>,
+    },
+    CancelHarnessSignIn {
+        provider: ProviderKind,
+        account_id: Option<Uuid>,
     },
     ProbeComputerPermissions {
         prompt: bool,
@@ -404,6 +429,8 @@ pub enum Command {
     LoadProviderSession {
         cursor: ProviderResumeCursor,
         cwd: PathBuf,
+        #[serde(default)]
+        account_id: Option<Uuid>,
     },
     LoadComposerDrafts,
     SaveComposerDrafts {
@@ -478,6 +505,8 @@ pub enum Command {
 #[serde(rename_all = "camelCase")]
 pub struct WireDriverStartOptions {
     pub provider: String,
+    #[serde(default)]
+    pub account_id: Option<Uuid>,
     pub binary: PathBuf,
     pub cwd: PathBuf,
     pub mode: String,
@@ -706,6 +735,9 @@ pub enum ResponsePayload {
     },
     PlanUsage {
         usage: Option<PlanUsage>,
+    },
+    HarnessAccounts {
+        accounts: crate::accounts::HarnessAccounts,
     },
     ComputerPermissions {
         permissions: ComputerPermissions,
@@ -1149,6 +1181,7 @@ mod tests {
                 thread_id: "01900000-0000-7000-8000-000000000001".into(),
             },
             cwd: PathBuf::from("/tmp/project"),
+            account_id: None,
         })
         .unwrap();
         assert_eq!(load["type"], "loadProviderSession");

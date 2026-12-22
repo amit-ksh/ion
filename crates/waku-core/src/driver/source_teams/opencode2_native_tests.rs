@@ -241,7 +241,7 @@ fn native_opencode2_source_fixture(stop_at_approval: bool) {
             context_window: None,
             agent_preset: None,
             computer_use_enabled: false,
-            provider_cursor: None,
+            provider_cursor: None, account_home: None,
         },
         events,
         Some(f.context.clone()),

@@ -236,6 +236,7 @@ $content = @{text='';calls=@($action)} | ConvertTo-Json -Depth 12 -Compress
                 execution: Default::default(),
                 access: Default::default(),
                 max_parallel_tasks: 1,
+                account_id: None,
             }),
         )
         .unwrap();
@@ -299,7 +300,8 @@ $content = @{text='';calls=@($action)} | ConvertTo-Json -Depth 12 -Compress
             &workspace,
             &events,
             &AtomicBool::new(false),
-            &program
+            &program,
+            None
         )
         .unwrap(),
         NativeTeamExit::Settled

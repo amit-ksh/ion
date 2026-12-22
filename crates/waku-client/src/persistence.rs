@@ -323,6 +323,8 @@ struct AppState {
     last_context_window: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     remembered_model_traits: Vec<RememberedModelTraits>,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    last_accounts: HashMap<ProviderKind, Uuid>,
     #[serde(default = "default_sidebar_visibility")]
     sidebar_visible: bool,
     #[serde(default = "default_right_panel_visibility")]
@@ -367,6 +369,8 @@ pub struct PersistedState {
     pub last_context_window: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub remembered_model_traits: Vec<RememberedModelTraits>,
+    /// The saved sign-in chosen last for each harness.
+    pub last_accounts: HashMap<ProviderKind, Uuid>,
     #[serde(default)]
     pub favorite_models: Vec<FavoriteModel>,
     #[serde(default)]
@@ -447,6 +451,7 @@ impl PersistedState {
             last_service_tier: None,
             last_context_window: None,
             remembered_model_traits: Vec::new(),
+            last_accounts: HashMap::new(),
             favorite_models: Vec::new(),
             theme: ThemePreference::System,
             language: AppLanguage::default(),
@@ -598,6 +603,7 @@ impl PersistedState {
             computer_use_allowed_apps: self.computer_use_allowed_apps.clone(),
             disabled_providers: self.disabled_providers.clone(),
             provider_binary_overrides: self.provider_binary_overrides.clone(),
+            harness_accounts: Vec::new(),
             extra: self.daemon_settings_extra.clone(),
         }
     }
@@ -641,6 +647,7 @@ impl PersistedState {
             last_service_tier: self.last_service_tier.clone(),
             last_context_window: self.last_context_window.clone(),
             remembered_model_traits: self.remembered_model_traits.clone(),
+            last_accounts: self.last_accounts.clone(),
             sidebar_visible: self.sidebar_visible,
             right_panel_visible: self.right_panel_visible,
             sidebar_width: self.sidebar_width,
@@ -675,6 +682,7 @@ impl PersistedState {
         self.last_service_tier = app_state.last_service_tier;
         self.last_context_window = app_state.last_context_window;
         self.remembered_model_traits = app_state.remembered_model_traits;
+        self.last_accounts = app_state.last_accounts;
         self.sidebar_visible = app_state.sidebar_visible;
         self.right_panel_visible = app_state.right_panel_visible;
         self.sidebar_width = app_state.sidebar_width;
@@ -944,6 +952,7 @@ impl StateStore {
         &self,
         cursor: ProviderResumeCursor,
         cwd: PathBuf,
+        account_id: Option<Uuid>,
     ) -> impl FnOnce() -> io::Result<ProviderSessionHistory> + Send + 'static {
         let daemon = self.daemon.clone();
         move || match daemon
@@ -951,7 +960,11 @@ impl StateStore {
             .request(
                 Uuid::nil(),
                 Uuid::nil(),
-                Command::LoadProviderSession { cursor, cwd },
+                Command::LoadProviderSession {
+                    cursor,
+                    cwd,
+                    account_id,
+                },
             )
             .map_err(to_io_error)?
         {

@@ -2025,8 +2025,8 @@ function UsageMeter({
     : null
   const supportsPlanUsage = PLAN_USAGE_PROVIDERS.includes(session.provider)
   const plan = useQuery({
-    queryKey: daemonKeys.planUsage(config?.address ?? 'disconnected', session.provider),
-    queryFn: () => fetchPlanUsage(client!, session.provider, settings.data!, providerVersion),
+    queryKey: daemonKeys.planUsage(config?.address ?? 'disconnected', session.provider, session.account_id ?? null),
+    queryFn: () => fetchPlanUsage(client!, session.provider, settings.data!, providerVersion, session.account_id ?? null),
     enabled: open && Boolean(client && config && settings.data && supportsPlanUsage),
     staleTime: 30_000,
   })

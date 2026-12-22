@@ -1041,6 +1041,7 @@ mod lifecycle_tests {
                         },
                         access: AgentAccess::default(),
                         max_parallel_tasks: 1,
+                        account_id: None,
                     }),
                 )
                 .unwrap();

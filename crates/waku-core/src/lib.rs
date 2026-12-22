@@ -17,6 +17,7 @@ macro_rules! tr {
     };
 }
 
+pub(crate) mod accounts;
 pub mod acp_session;
 pub mod amp_session;
 pub mod attachments;

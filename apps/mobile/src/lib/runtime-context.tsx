@@ -651,6 +651,7 @@ export function RuntimeProvider({ children }: { children: ReactNode }) {
             agentPreset: current.agent_preset ?? null,
             computerUseEnabled: false,
             providerCursor: current.provider_cursor as never,
+            accountId: current.account_id ?? null,
           },
         }, current.id, runtimeId);
         if (response.type !== 'started') {
@@ -796,6 +797,7 @@ export function RuntimeProvider({ children }: { children: ReactNode }) {
             agentPreset: current.agent_preset ?? null,
             computerUseEnabled: false,
             providerCursor: current.provider_cursor as never,
+            accountId: current.account_id ?? null,
           },
         }, current.id, runtimeId);
         if (response.type !== 'started') throw new Error('The daemon could not start Codex');

@@ -16,6 +16,8 @@ pub struct DaemonSettings {
     pub disabled_providers: Vec<ProviderKind>,
     #[serde(skip_serializing_if = "HashMap::is_empty")]
     pub provider_binary_overrides: HashMap<ProviderKind, String>,
+    /// Extra sign-ins, by the folder each harness keeps them in.
+    pub harness_accounts: Vec<crate::accounts::HarnessAccount>,
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
 }
@@ -27,6 +29,7 @@ impl Default for DaemonSettings {
             computer_use_allowed_apps: Vec::new(),
             disabled_providers: Vec::new(),
             provider_binary_overrides: HashMap::new(),
+            harness_accounts: Vec::new(),
             extra: BTreeMap::new(),
         }
     }

@@ -42,6 +42,7 @@ impl Fixture {
                             app_actions: vec![],
                         },
                         max_parallel_tasks: 1,
+                        account_id: None,
                     }),
                 )
                 .unwrap();

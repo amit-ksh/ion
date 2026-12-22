@@ -12,6 +12,7 @@
 //! app entity stores.
 
 use std::io::{BufRead as _, BufReader, Write as _};
+use std::path::Path;
 use std::process::Stdio;
 
 #[cfg(target_os = "macos")]
@@ -50,8 +51,11 @@ struct OauthCredentials {
 
 /// Fetch the Claude account's plan usage. Blocking: keychain read, then one
 /// HTTPS round trip. Never call from the UI thread.
-pub fn fetch_claude_plan_usage(cli_version: Option<&str>) -> anyhow::Result<PlanUsage> {
-    let credentials = read_credentials()?;
+pub fn fetch_claude_plan_usage(
+    home: Option<&Path>,
+    cli_version: Option<&str>,
+) -> anyhow::Result<PlanUsage> {
+    let credentials = read_credentials(home)?;
     let user_agent = format!(
         "claude-code/{}",
         cli_version.unwrap_or(FALLBACK_CLI_VERSION)
@@ -122,10 +126,8 @@ fn profile_plan_label(body: &Value) -> Option<String> {
 /// Fetch the ChatGPT account's Codex rate limits: `~/.codex/auth.json` holds
 /// the OAuth token and account id, and the ChatGPT backend answers with the
 /// same primary/secondary windows the CLI's own status view shows. Blocking.
-pub fn fetch_codex_plan_usage() -> anyhow::Result<PlanUsage> {
-    let path = dirs::home_dir()
-        .ok_or_else(|| anyhow!(tr!("usage_error.no_home_directory")))?
-        .join(".codex/auth.json");
+pub fn fetch_codex_plan_usage(home: Option<&Path>) -> anyhow::Result<PlanUsage> {
+    let path = account_folder(crate::model::ProviderKind::Codex, home)?.join("auth.json");
     let auth: Value = serde_json::from_str(
         &std::fs::read_to_string(&path)
             .with_context(|| tr!("usage_error.read_file", path = path.display()))?,
@@ -553,20 +555,26 @@ pub fn openai_plan_label(plan: Option<&str>) -> Option<String> {
 /// The Claude Code OAuth blob: keychain on macOS, with the credentials file as
 /// the cross-platform fallback. Claude Code stores the macOS item via
 /// `security`, so `security` is on its ACL and this read does not prompt.
-fn read_credentials() -> anyhow::Result<OauthCredentials> {
+fn read_credentials(home: Option<&Path>) -> anyhow::Result<OauthCredentials> {
     #[cfg(target_os = "macos")]
-    let payload = keychain_payload().or_else(|keychain_error| {
-        credentials_file_payload()
+    let payload = keychain_payload(home).or_else(|keychain_error| {
+        credentials_file_payload(home)
             .map_err(|_| keychain_error.context(tr!("usage_error.claude_credentials_missing")))
     })?;
     #[cfg(not(target_os = "macos"))]
     let payload =
-        credentials_file_payload().context(tr!("usage_error.claude_credentials_missing"))?;
+        credentials_file_payload(home).context(tr!("usage_error.claude_credentials_missing"))?;
     parse_credentials(&payload)
 }
 
 #[cfg(target_os = "macos")]
-fn keychain_payload() -> anyhow::Result<String> {
+fn keychain_payload(home: Option<&Path>) -> anyhow::Result<String> {
+    // The keychain item below belongs to the default login. Another account's
+    // must never be reported as this one's.
+    anyhow::ensure!(
+        home.is_none(),
+        tr!("usage_error.claude_credentials_missing")
+    );
     let output = Command::new("/usr/bin/security")
         .args(["find-generic-password", "-s", KEYCHAIN_SERVICE, "-w"])
         .stdin(Stdio::null())
@@ -581,10 +589,17 @@ fn keychain_payload() -> anyhow::Result<String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-fn credentials_file_payload() -> anyhow::Result<String> {
-    let path = dirs::home_dir()
-        .ok_or_else(|| anyhow!(tr!("usage_error.no_home_directory")))?
-        .join(".claude/.credentials.json");
+fn account_folder(
+    provider: crate::model::ProviderKind,
+    home: Option<&Path>,
+) -> anyhow::Result<std::path::PathBuf> {
+    home.map(Path::to_path_buf)
+        .or_else(|| crate::accounts::default_home(provider))
+        .ok_or_else(|| anyhow!(tr!("usage_error.no_home_directory")))
+}
+
+fn credentials_file_payload(home: Option<&Path>) -> anyhow::Result<String> {
+    let path = account_folder(crate::model::ProviderKind::Claude, home)?.join(".credentials.json");
     std::fs::read_to_string(&path)
         .with_context(|| tr!("usage_error.read_file", path = path.display()))
 }

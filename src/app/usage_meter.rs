@@ -22,6 +22,12 @@ pub(super) const PLAN_USAGE_PROVIDERS: [ProviderKind; 4] = [
     ProviderKind::Grok,
 ];
 
+/// Limits belong to a login, not a harness: two accounts have two meters.
+pub(super) type PlanKey = (ProviderKind, Option<Uuid>);
+pub(super) fn plan_key(session: &AgentSession) -> PlanKey {
+    (session.provider, session.account_id)
+}
+
 /// Refresh cadences for the plan snapshots. Quota moves only when turns run,
 /// so idle refreshes stay rare; a settled turn or a just-opened panel asks
 /// sooner. Grok's fetch spawns a probe process, so its idle cadence is wider.
@@ -40,16 +46,22 @@ impl Waku {
         // usage panel still owes the account meters. Without this the panel
         // would show its loading skeleton forever: fetchable provider, no
         // snapshot, and no fetch ever allowed to start.
-        let selected_provider = self.selected_session().map(|session| session.provider);
-        for provider in PLAN_USAGE_PROVIDERS {
-            if self.plan_usage_pending.contains(&provider)
-                || (!self.provider_enabled(provider) && selected_provider != Some(provider))
+        self.ensure_accounts(cx);
+        let selected = self.selected_session().map(plan_key);
+        let extra = selected.filter(|(provider, account)| {
+            account.is_some() && PLAN_USAGE_PROVIDERS.contains(provider)
+        });
+        let defaults = PLAN_USAGE_PROVIDERS.map(|provider| (provider, None));
+        for key in defaults.into_iter().chain(extra) {
+            let (provider, account_id) = key;
+            if self.plan_usage_pending.contains(&key)
+                || (!self.provider_enabled(provider) && selected != Some(key))
             {
                 continue;
             }
-            let interval = if self.plan_usage_error.contains_key(&provider) {
+            let interval = if self.plan_usage_error.contains_key(&key) {
                 PLAN_USAGE_RETRY
-            } else if self.plan_usage_stale.contains(&provider) {
+            } else if self.plan_usage_stale.contains(&key) {
                 PLAN_USAGE_REFRESH_STALE
             } else if provider == ProviderKind::Grok {
                 PLAN_USAGE_REFRESH_GROK
@@ -58,12 +70,12 @@ impl Waku {
             };
             if self
                 .plan_usage_checked_at
-                .get(&provider)
+                .get(&key)
                 .is_some_and(|checked| checked.elapsed() < interval)
             {
                 continue;
             }
-            self.plan_usage_pending.insert(provider);
+            self.plan_usage_pending.insert(key);
             let tx = self.plan_usage_tx.clone();
             let event_wake = self.event_wake_tx.clone();
             let claude_version = self
@@ -82,6 +94,7 @@ impl Waku {
                             provider,
                             binary_override,
                             cli_version: claude_version,
+                            account_id,
                         },
                     ) {
                         Ok(waku_client::ResponsePayload::PlanUsage { usage }) => Ok(usage),
@@ -91,7 +104,7 @@ impl Waku {
                         Err(error) => Err(error),
                     };
                     if tx
-                        .send((provider, result.map_err(|error| format!("{error:#}"))))
+                        .send((key, result.map_err(|error| format!("{error:#}"))))
                         .is_ok()
                     {
                         signal_event_pump(&event_wake);
@@ -180,15 +193,16 @@ impl Waku {
         }
         let session = self.selected_session()?;
         let provider = session.provider;
+        let key = plan_key(session);
         let context = session.context_usage;
         let theme = Theme::current(cx);
-        let plan = self.plan_usage.get(&provider).cloned();
-        let error = self.plan_usage_error.get(&provider).cloned();
+        let plan = self.plan_usage.get(&key).cloned();
+        let error = self.plan_usage_error.get(&key).cloned();
         // Fetchable but nothing cached yet: the panel shows a skeleton
         // whether the fetch is already in flight or lands on the next tick.
         let plan_loading = plan.is_none()
             && error.is_none()
-            && !self.plan_usage_unconfigured.contains(&provider)
+            && !self.plan_usage_unconfigured.contains(&key)
             && PLAN_USAGE_PROVIDERS.contains(&provider);
 
         let weak = cx.entity().downgrade();
@@ -200,8 +214,8 @@ impl Waku {
                     // the stale flag on its next tick once the backoff allows.
                     if let Some(provider) = this
                         .selected_session()
-                        .map(|session| session.provider)
-                        .filter(|provider| PLAN_USAGE_PROVIDERS.contains(provider))
+                        .map(plan_key)
+                        .filter(|key| PLAN_USAGE_PROVIDERS.contains(&key.0))
                     {
                         this.plan_usage_stale.insert(provider);
                     }

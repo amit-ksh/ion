@@ -3,4 +3,8 @@ import type { AgentAccess } from "./AgentAccess";
 import type { AgentExecution } from "./AgentExecution";
 import type { ProviderKind } from "./ProviderKind";
 
-export type AgentProfile = { id: string, name: string, expertise: string, instructions: string, provider: ProviderKind, model: string | null, expectedOutput: string, execution: AgentExecution, access: AgentAccess, maxParallelTasks: number, };
+export type AgentProfile = { id: string, name: string, expertise: string, instructions: string, provider: ProviderKind,
+/**
+ * Which saved sign-in this agent uses; `None` is the harness's own.
+ */
+accountId?: string, model: string | null, expectedOutput: string, execution: AgentExecution, access: AgentAccess, maxParallelTasks: number, };

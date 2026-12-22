@@ -488,6 +488,7 @@ impl PersistedState {
             computer_use_allowed_apps: self.computer_use_allowed_apps.clone(),
             disabled_providers: self.disabled_providers.clone(),
             provider_binary_overrides: self.provider_binary_overrides.clone(),
+            harness_accounts: Vec::new(),
             extra: self.daemon_settings_extra.clone(),
         }
     }
@@ -1577,6 +1578,7 @@ fn session_skeleton(row: SessionColumns) -> Option<AgentSession> {
         provider: serde_json::from_value(serde_json::Value::String(provider)).ok()?,
         model,
         // Hydration replaces these; the list never reads them.
+        account_id: None,
         runtime_mode: RuntimeMode::default(),
         reasoning_effort: None,
         service_tier: None,

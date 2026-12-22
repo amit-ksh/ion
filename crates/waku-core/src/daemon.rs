@@ -55,6 +55,7 @@ pub struct WakuBackend {
     composer_drafts: ComposerDraftStore,
     attachments: AttachmentStore,
     usage_scan_cache: Mutex<crate::usage_history::ScanCache>,
+    account_sign_ins: crate::accounts::SignIns,
     checkpoint_capture_locks: Mutex<HashMap<(PathBuf, Uuid, usize), Arc<Mutex<()>>>>,
     usage_rates_dir: std::path::PathBuf,
     default_cwd: std::path::PathBuf,
@@ -127,6 +128,7 @@ impl WakuBackend {
             composer_drafts,
             attachments,
             usage_scan_cache: Mutex::new(HashMap::new()),
+            account_sign_ins: crate::accounts::SignIns::default(),
             checkpoint_capture_locks: Mutex::new(HashMap::new()),
             usage_rates_dir,
             default_cwd: std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from(".")),
@@ -921,6 +923,46 @@ impl Backend for WakuBackend {
                 self.team_runtime.wake();
                 Ok(ResponsePayload::Ack)
             }
+            Command::ListHarnessAccounts => Ok(self.harness_accounts()),
+            Command::SaveHarnessAccount {
+                id,
+                provider,
+                name,
+                directory,
+            } => {
+                let path = self.settings.path();
+                let root = path.parent().context("Settings folder is unavailable")?;
+                self.settings.update(|settings| {
+                    crate::accounts::save(settings, root, id, provider, &name, directory)
+                })?;
+                self.team_runtime.wake();
+                Ok(self.harness_accounts())
+            }
+            Command::RemoveHarnessAccount { id } => {
+                self.settings
+                    .update(|settings| crate::accounts::remove(settings, id))?;
+                Ok(self.harness_accounts())
+            }
+            Command::SignInHarnessAccount {
+                provider,
+                account_id,
+            } => {
+                let home = crate::accounts::home(&self.settings.get(), provider, account_id)?;
+                self.account_sign_ins.start(
+                    self.provider_binary(provider)?,
+                    provider,
+                    account_id,
+                    home,
+                )?;
+                Ok(self.harness_accounts())
+            }
+            Command::CancelHarnessSignIn {
+                provider,
+                account_id,
+            } => {
+                self.account_sign_ins.cancel(provider, account_id);
+                Ok(self.harness_accounts())
+            }
             Command::ProbeProvider {
                 provider,
                 binary_override,
@@ -951,13 +993,18 @@ impl Backend for WakuBackend {
                 provider,
                 binary_override,
                 cli_version,
+                account_id,
             } => {
+                let home = crate::accounts::home(&self.settings.get(), provider, account_id)?;
                 let usage = match provider {
-                    crate::model::ProviderKind::Claude => Some(
-                        crate::usage::fetch_claude_plan_usage(cli_version.as_deref())?,
-                    ),
+                    crate::model::ProviderKind::Claude => {
+                        Some(crate::usage::fetch_claude_plan_usage(
+                            home.as_deref(),
+                            cli_version.as_deref(),
+                        )?)
+                    }
                     crate::model::ProviderKind::Codex => {
-                        Some(crate::usage::fetch_codex_plan_usage()?)
+                        Some(crate::usage::fetch_codex_plan_usage(home.as_deref())?)
                     }
                     crate::model::ProviderKind::OpenCode => {
                         crate::usage::fetch_opencode_go_plan_usage()?
@@ -994,6 +1041,7 @@ impl Backend for WakuBackend {
                     &rates,
                     window,
                     &project_roots,
+                    &crate::usage_history::provider_roots(&self.settings.get()),
                 );
                 Ok(ResponsePayload::UsageHistory { history })
             }
@@ -1296,9 +1344,34 @@ impl Backend for WakuBackend {
                     ProviderKind::Amp => {
                         crate::amp_session::list_provider_sessions(&binary, limit)?
                     }
-                    ProviderKind::Claude => crate::claude_session::list_provider_sessions(limit)?,
-                    ProviderKind::Codex => {
-                        crate::codex_session::list_provider_sessions(&binary, limit)?
+                    // Each account keeps its own conversations, and a task
+                    // resumed from one has to run as that account.
+                    ProviderKind::Claude | ProviderKind::Codex => {
+                        let mut found = Vec::new();
+                        let own = std::iter::once((None, None));
+                        let saved = settings
+                            .harness_accounts
+                            .iter()
+                            .filter(|account| account.provider == provider)
+                            .map(|account| (Some(account.id), Some(account.directory.as_path())));
+                        for (id, home) in own.chain(saved) {
+                            let listed = if provider == ProviderKind::Claude {
+                                crate::claude_session::list_provider_sessions(home, limit)
+                            } else {
+                                crate::codex_session::list_provider_sessions(&binary, home, limit)
+                            };
+                            let listed = match listed {
+                                Ok(listed) => listed,
+                                // A new account has no history yet.
+                                Err(_) if id.is_some() => continue,
+                                Err(error) => return Err(error),
+                            };
+                            found.extend(listed.into_iter().map(|mut session| {
+                                session.account_id = id;
+                                session
+                            }));
+                        }
+                        found
                     }
                     ProviderKind::Cursor | ProviderKind::Fx => {
                         crate::acp_session::list_provider_sessions(provider, &binary, &[], limit)?
@@ -1339,7 +1412,11 @@ impl Backend for WakuBackend {
                 sessions.truncate(limit);
                 Ok(ResponsePayload::ProviderSessions { sessions })
             }
-            Command::LoadProviderSession { cursor, cwd } => {
+            Command::LoadProviderSession {
+                cursor,
+                cwd,
+                account_id,
+            } => {
                 // Preserve every native turn shell for exact provider turn
                 // numbering, but bound imported display text to recent turns.
                 const VISIBLE_TURN_LIMIT: usize = 100;
@@ -1366,8 +1443,14 @@ impl Backend for WakuBackend {
                     }
                     ProviderResumeCursor::Codex { thread_id } => {
                         let binary = self.provider_binary(ProviderKind::Codex)?;
+                        let home = crate::accounts::home(
+                            &self.settings.get(),
+                            ProviderKind::Codex,
+                            account_id,
+                        )?;
                         crate::codex_session::provider_session_history(
                             &binary,
+                            home.as_deref(),
                             thread_id,
                             VISIBLE_TURN_LIMIT,
                         )?
@@ -1575,6 +1658,9 @@ impl Backend for WakuBackend {
                     "Team tasks require the Teams execution adapter; solo launch is disabled"
                 );
                 let provider = decode_enum(&options.provider)?;
+                // Fail before stopping the previous process if the account is gone.
+                let account_home =
+                    crate::accounts::home(&self.settings.get(), provider, options.account_id)?;
                 let previous = self.sessions.lock().remove(&session_id);
                 drop(previous);
                 let options = DriverStartOptions {
@@ -1592,6 +1678,7 @@ impl Backend for WakuBackend {
                         .map(serde_json::from_value)
                         .transpose()
                         .context("daemon received an invalid provider cursor")?,
+                    account_home,
                 };
                 let (wake, _wake_events) = smol::channel::bounded(1);
                 let (event_sender, event_receiver) = driver::event_channel(wake);
@@ -2232,6 +2319,7 @@ impl WakuBackend {
                 agent_preset: source.agent_preset.clone(),
                 computer_use_enabled: false,
                 provider_cursor: source.provider_cursor.clone(),
+                account_home: self.account_home(source)?,
             },
             event_sender,
         )?;
@@ -2421,10 +2509,21 @@ impl WakuBackend {
                 agent_preset: source.agent_preset.clone(),
                 computer_use_enabled: false,
                 provider_cursor: source.provider_cursor.clone(),
+                account_home: self.account_home(source)?,
             },
             event_sender,
         )?;
         driver.rollback(rollback_turns)
+    }
+
+    fn account_home(&self, session: &AgentSession) -> anyhow::Result<Option<PathBuf>> {
+        crate::accounts::home(&self.settings.get(), session.provider, session.account_id)
+    }
+
+    fn harness_accounts(&self) -> ResponsePayload {
+        ResponsePayload::HarnessAccounts {
+            accounts: crate::accounts::list(&self.settings.get(), &self.account_sign_ins),
+        }
     }
 
     fn provider_binary(&self, provider: ProviderKind) -> anyhow::Result<PathBuf> {
@@ -2692,6 +2791,11 @@ fn handle_driver_command(
         | Command::Start { .. }
         | Command::GetSettings
         | Command::UpdateSettings { .. }
+        | Command::ListHarnessAccounts
+        | Command::SaveHarnessAccount { .. }
+        | Command::RemoveHarnessAccount { .. }
+        | Command::SignInHarnessAccount { .. }
+        | Command::CancelHarnessSignIn { .. }
         | Command::ProbeProvider { .. }
         | Command::FetchPlanUsage { .. }
         | Command::ProbeComputerPermissions { .. }

@@ -558,18 +558,28 @@ pub struct FileCacheEntry {
 
 pub type ScanCache = HashMap<PathBuf, FileCacheEntry>;
 
-/// The transcript root scanned for one provider.
-fn provider_root(provider: UsageProvider) -> Option<PathBuf> {
-    match provider {
-        UsageProvider::Claude => match std::env::var_os("CLAUDE_CONFIG_DIR") {
-            Some(dir) if !dir.is_empty() => Some(PathBuf::from(dir).join("projects")),
-            _ => dirs::home_dir().map(|home| home.join(".claude/projects")),
-        },
-        UsageProvider::Codex => match std::env::var_os("CODEX_HOME") {
-            Some(dir) if !dir.is_empty() => Some(PathBuf::from(dir).join("sessions")),
-            _ => dirs::home_dir().map(|home| home.join(".codex/sessions")),
-        },
+/// The transcript folders scanned for one provider, one for each account.
+pub fn provider_roots(
+    settings: &waku_protocol::settings::DaemonSettings,
+) -> Vec<(UsageProvider, PathBuf)> {
+    let mut roots = Vec::new();
+    for (usage, provider, folder) in [
+        (
+            UsageProvider::Claude,
+            crate::model::ProviderKind::Claude,
+            "projects",
+        ),
+        (
+            UsageProvider::Codex,
+            crate::model::ProviderKind::Codex,
+            "sessions",
+        ),
+    ] {
+        for home in crate::accounts::homes(settings, provider) {
+            roots.push((usage, home.join(folder)));
+        }
     }
+    roots
 }
 
 /// Lists `.jsonl` transcripts under `root` modified at or after `since_ms`.
@@ -837,6 +847,7 @@ pub fn scan(
     rates: &RateTable,
     window: UsageWindow,
     project_roots: &[PathBuf],
+    transcript_roots: &[(UsageProvider, PathBuf)],
 ) -> UsageHistory {
     let started = Instant::now();
     let (since_day, until_day) = window.bounds(Local::now().date_naive());
@@ -854,17 +865,15 @@ pub fn scan(
     let mut skipped_files = 0;
     let mut errors = Vec::new();
 
-    for provider in UsageProvider::ALL {
-        let Some(root) = provider_root(provider) else {
-            continue;
-        };
+    for (provider, root) in transcript_roots {
+        let provider = *provider;
         if !root.is_dir() {
             // Provider never used on this machine; zero usage, not an error.
             continue;
         }
         let mut files = Vec::new();
-        skipped_files += list_transcript_files(&root, mtime_cutoff_ms, &mut files);
-        if files.is_empty() && std::fs::read_dir(&root).is_err() {
+        skipped_files += list_transcript_files(root, mtime_cutoff_ms, &mut files);
+        if files.is_empty() && std::fs::read_dir(root).is_err() {
             errors.push(format!(
                 "{} transcripts at {} could not be read.",
                 provider.label(),

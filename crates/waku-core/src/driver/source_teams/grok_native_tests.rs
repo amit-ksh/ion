@@ -212,6 +212,7 @@ fn start(
             agent_preset: None,
             computer_use_enabled: false,
             provider_cursor: cursor,
+            account_home: None,
         },
         events,
         Some(f.context.clone()),

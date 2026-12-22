@@ -87,6 +87,7 @@ fn session_summary(session: &Value) -> Option<ProviderSessionSummary> {
         cwd,
         created_at,
         updated_at,
+        account_id: None,
     })
 }
 

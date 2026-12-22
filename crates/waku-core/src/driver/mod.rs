@@ -213,6 +213,8 @@ pub trait DriverControl: Send + Sync {
 
 pub struct DriverStartOptions {
     pub binary: PathBuf,
+    /// The chosen account's own folder; `None` is the harness's own login.
+    pub account_home: Option<PathBuf>,
     pub cwd: PathBuf,
     pub mode: RuntimeMode,
     pub model: Option<String>,

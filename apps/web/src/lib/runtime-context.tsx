@@ -461,7 +461,7 @@ export function RuntimeProvider({ children }: { children: ReactNode }) {
           entry.lastDriverError = event.event.payload
         } else if (event.event.kind === 'planUsageUpdated') {
           queryClient.setQueryData<PlanUsage>(
-            daemonKeys.planUsage(config.address, current.provider),
+            daemonKeys.planUsage(config.address, current.provider, current.account_id ?? null),
             event.event.payload as PlanUsage,
           )
         }
@@ -765,6 +765,7 @@ export function RuntimeProvider({ children }: { children: ReactNode }) {
                 agentPreset: session.agent_preset ?? null,
                 computerUseEnabled: false,
                 providerCursor: session.provider_cursor as never,
+                accountId: session.account_id ?? null,
               },
             },
             session.id,
@@ -990,6 +991,7 @@ export function RuntimeProvider({ children }: { children: ReactNode }) {
               agentPreset: session.agent_preset ?? null,
               computerUseEnabled: false,
               providerCursor: session.provider_cursor as never,
+              accountId: session.account_id ?? null,
             },
           },
           session.id,
@@ -1423,6 +1425,7 @@ function mergeSessionSummary(previous: AgentSession, next: AgentSession): AgentS
     project_id: next.project_id,
     workspace: next.workspace,
     provider: next.provider,
+    account_id: next.account_id,
     model: next.model,
     runtime_mode: next.runtime_mode,
     reasoning_effort: next.reasoning_effort,

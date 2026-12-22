@@ -243,6 +243,7 @@ mod tests {
                 .save(
                     0,
                     ControlRecord::Agent(AgentProfile {
+                        account_id: None,
                         id: agent,
                         name: "Lead".into(),
                         expertise: "Coding".into(),
@@ -554,7 +555,7 @@ mod tests {
         let temporary = temporary.to_owned();
         let system_root = std::env::var_os("SystemRoot");
         super::super::CodexDriver::start_configured(
-            DriverStartOptions{binary:native.to_owned(),cwd:work.to_owned(),mode:RuntimeMode::Ask,model:Some("gpt-5.4".into()),reasoning_effort:None,service_tier:None,context_window:None,agent_preset:None,computer_use_enabled:false,provider_cursor:cursor},
+            DriverStartOptions{ account_home: None,binary:native.to_owned(),cwd:work.to_owned(),mode:RuntimeMode::Ask,model:Some("gpt-5.4".into()),reasoning_effort:None,service_tier:None,context_window:None,agent_preset:None,computer_use_enabled:false,provider_cursor:cursor},
             events,Some(context),move |command| {
                 command.env_clear();
                 if let Some(root)=system_root {command.env("SystemRoot",root);}

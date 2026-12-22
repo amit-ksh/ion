@@ -3271,6 +3271,7 @@ impl Waku {
                     .text_color(theme.text_ghost)
                     .child(SharedString::from(caption)),
             )
+            .children(self.render_account_settings(kind, theme, cx))
     }
 
     fn toggle_provider_expanded(
@@ -3286,6 +3287,7 @@ impl Waku {
             self.expanded_provider_settings = None;
         } else {
             self.expanded_provider_settings = Some(provider);
+            self.open_account_settings(cx);
             let override_value = self
                 .state
                 .provider_binary_overrides

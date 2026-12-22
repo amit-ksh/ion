@@ -26,6 +26,28 @@ session that spans the whole conversation**:
 DeepSeek Harness has no dedicated section below yet; its driver's module
 comment is the current reference.
 
+## Several accounts for one harness
+
+Claude Code and Codex each keep a login in one folder, and both let you choose
+that folder (`CLAUDE_CONFIG_DIR` and `CODEX_HOME`). An Ion account is a name for
+such a folder. The code is in [accounts.rs](../crates/waku-core/src/accounts.rs).
+
+- Add accounts under Settings → Providers → Claude Code or Codex. Ion makes an
+  empty folder and opens the harness's own sign-in in the browser. It also offers
+  logins it finds beside the default one, such as `~/.claude-work`.
+- A task or agent stores an account id, not a path. The daemon turns it into a
+  folder when it starts the harness, so a removed account gives a clear error
+  instead of quietly using a different login.
+- With an account chosen, Ion removes API-key variables such as
+  `ANTHROPIC_API_KEY` for that process, because they would override the login.
+- A conversation is stored in the account's folder. The account is therefore
+  fixed after the first message. Resume, plan limits and CLI usage history read
+  every account's folder.
+- Ion never copies a login, and removing an account keeps its folder.
+
+On macOS, Claude Code keeps logins in the keychain. Tasks work with any account
+there, but the plan-limit meter reads only the default one.
+
 ## The driver contract
 
 `driver::start(provider, DriverStartOptions, Sender<DriverEvent>)` returns a
@@ -37,7 +59,7 @@ Inputs ([driver/mod.rs:67](../crates/waku-core/src/driver/mod.rs#L79)):
 
 ```rust
 pub struct DriverStartOptions {
-    binary, cwd, mode,
+    binary, account_home, cwd, mode,
     model, reasoning_effort, service_tier,
     computer_use_enabled, provider_cursor,
 }

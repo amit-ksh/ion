@@ -960,6 +960,7 @@ mod tests {
                 .save(
                     0,
                     ControlRecord::Agent(AgentProfile {
+                        account_id: None,
                         id: agent,
                         name: "Lead".into(),
                         expertise: "Coding".into(),
@@ -1747,7 +1748,7 @@ mod tests {
                     context_window: None,
                     agent_preset: None,
                     computer_use_enabled: false,
-                    provider_cursor: None,
+                    provider_cursor: None, account_home: None,
                 },
                 events,
                 Some(context),
@@ -2711,6 +2712,7 @@ mod tests {
                 agent_preset: None,
                 computer_use_enabled: false,
                 provider_cursor: cursor,
+                account_home: None,
             },
             events,
             Some(f.context.clone()),

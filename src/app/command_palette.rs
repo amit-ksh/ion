@@ -1426,6 +1426,7 @@ impl Waku {
         let has_history = !history.messages.is_empty() || !history.turns.is_empty();
         let mut session = AgentSession::new(project_id, provider);
         session.runtime_mode = self.state.last_runtime_mode;
+        session.account_id = summary.account_id;
         session.auto_title = Some(summary.title);
         session.provider_cursor = Some(summary.cursor);
         session.created_at = created_at;
@@ -1480,9 +1481,11 @@ impl Waku {
             .wrapping_add(1);
         let generation = self.command_palette.provider_session_generation;
         let cursor = summary.cursor.clone();
-        let fetch = self
-            .store
-            .provider_session_history(cursor.clone(), summary.cwd.clone());
+        let fetch = self.store.provider_session_history(
+            cursor.clone(),
+            summary.cwd.clone(),
+            summary.account_id,
+        );
         let window_handle = window.window_handle();
         cx.notify();
 

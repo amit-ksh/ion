@@ -407,6 +407,7 @@ impl OpenCode2Driver {
         service: Arc<Opencode2Service>,
     ) -> anyhow::Result<Self> {
         let DriverStartOptions {
+            account_home: _,
             binary: _,
             cwd,
             mode,
@@ -3076,6 +3077,7 @@ mod tests {
                 agent_preset: None,
                 computer_use_enabled: false,
                 provider_cursor: None,
+                account_home: None,
             },
             events,
         )
@@ -3141,6 +3143,7 @@ mod tests {
                     agent_preset: None,
                     computer_use_enabled: true,
                     provider_cursor: None,
+                    account_home: None,
                 },
                 events,
             )

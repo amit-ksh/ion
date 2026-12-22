@@ -47,8 +47,8 @@ pub fn execute(input: &[u8]) -> Result<Value> {
             let binary = crate::model::provider_probe(ProviderKind::Codex, None)
                 .path
                 .context("Codex worker executable missing")?;
-            driver::team_codex::ready(&binary, model)?;
-            let actual = driver::team_codex::allowance(model)?;
+            driver::team_codex::ready(&binary, None, model)?;
+            let actual = driver::team_codex::allowance(None, model)?;
             ensure!(
                 actual.max_input_tokens <= cap.input_cap
                     && actual.max_output_tokens <= cap.output_cap,
@@ -56,6 +56,7 @@ pub fn execute(input: &[u8]) -> Result<Value> {
             );
             driver::team_codex::completion(
                 &binary,
+                None,
                 model,
                 &request.system,
                 &request.messages,
@@ -67,7 +68,7 @@ pub fn execute(input: &[u8]) -> Result<Value> {
             let binary = crate::model::provider_probe(ProviderKind::Claude, None)
                 .path
                 .context("Claude worker executable missing")?;
-            driver::team_claude::ready(&binary)?;
+            driver::team_claude::ready(&binary, None)?;
             let actual = driver::team_claude::allowance(model)?;
             ensure!(
                 actual.max_input_tokens <= cap.input_cap
@@ -77,6 +78,7 @@ pub fn execute(input: &[u8]) -> Result<Value> {
             let cwd = driver::team_codex::EmptyDirectory::create("remote-claude")?;
             driver::team_claude::completion(
                 &binary,
+                None,
                 &cwd.0,
                 model,
                 &request.system,

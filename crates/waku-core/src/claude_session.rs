@@ -31,11 +31,11 @@ pub struct ClaudeSessionMetadata {
 }
 
 pub fn session_metadata(session_id: &str) -> anyhow::Result<ClaudeSessionMetadata> {
-    session_metadata_in(&projects_directory()?, session_id)
+    session_metadata_in(&projects_with(session_id)?, session_id)
 }
 
 pub fn message_id_for_turn(session_id: &str, provider_turn_count: usize) -> anyhow::Result<String> {
-    message_id_for_turn_in(&projects_directory()?, session_id, provider_turn_count)
+    message_id_for_turn_in(&projects_with(session_id)?, session_id, provider_turn_count)
 }
 
 pub fn fork_session_at(
@@ -43,7 +43,12 @@ pub fn fork_session_at(
     up_to_message_id: &str,
     title: &str,
 ) -> anyhow::Result<ForkedClaudeSession> {
-    fork_session_at_in(&projects_directory()?, session_id, up_to_message_id, title)
+    fork_session_at_in(
+        &projects_with(session_id)?,
+        session_id,
+        up_to_message_id,
+        title,
+    )
 }
 
 /// List Claude Code conversations that can be resumed by session ID.
@@ -51,8 +56,14 @@ pub fn fork_session_at(
 /// Claude keeps one JSONL file per top-level conversation directly beneath a
 /// project directory. Sub-agent transcripts live deeper and are deliberately
 /// excluded, matching the interactive `/resume` picker.
-pub fn list_provider_sessions(limit: usize) -> anyhow::Result<Vec<ProviderSessionSummary>> {
-    list_provider_sessions_in(&projects_directory()?, limit)
+pub fn list_provider_sessions(
+    home: Option<&Path>,
+    limit: usize,
+) -> anyhow::Result<Vec<ProviderSessionSummary>> {
+    match home {
+        Some(home) => list_provider_sessions_in(&home.join("projects"), limit),
+        None => list_provider_sessions_in(&projects_directory()?, limit),
+    }
 }
 
 /// Import the visible text of one Claude Code conversation. The native JSONL
@@ -62,16 +73,28 @@ pub fn provider_session_history(
     session_id: &str,
     turn_limit: usize,
 ) -> anyhow::Result<ProviderSessionHistory> {
-    provider_session_history_in(&projects_directory()?, session_id, turn_limit)
+    provider_session_history_in(&projects_with(session_id)?, session_id, turn_limit)
 }
 
 fn projects_directory() -> anyhow::Result<PathBuf> {
-    let config_directory = std::env::var_os("CLAUDE_CONFIG_DIR")
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| dirs::home_dir().map(|home| home.join(".claude")))
-        .ok_or_else(|| anyhow!("Claude's configuration directory could not be located"))?;
-    Ok(config_directory.join("projects"))
+    crate::accounts::default_home(crate::model::ProviderKind::Claude)
+        .map(|home| home.join("projects"))
+        .ok_or_else(|| anyhow!("Claude's configuration directory could not be located"))
+}
+
+/// The account folder that holds this conversation. Session ids are unique, so
+/// a match in one account cannot be another account's conversation.
+fn projects_with(session_id: &str) -> anyhow::Result<PathBuf> {
+    let default = projects_directory()?;
+    let extra = crate::accounts::claude_homes();
+    if extra.is_empty() || find_session_file(&default, session_id).is_ok() {
+        return Ok(default);
+    }
+    Ok(extra
+        .into_iter()
+        .map(|home| home.join("projects"))
+        .find(|projects| find_session_file(projects, session_id).is_ok())
+        .unwrap_or(default))
 }
 
 fn find_session_file(projects_directory: &Path, session_id: &str) -> anyhow::Result<PathBuf> {
@@ -330,6 +353,7 @@ fn session_summary_from_path(path: &Path) -> anyhow::Result<ProviderSessionSumma
         cwd,
         created_at,
         updated_at,
+        account_id: None,
     })
 }
 
@@ -468,6 +492,7 @@ fn list_provider_sessions_from_history(
                 cwd: indexed.cwd.clone(),
                 created_at: indexed.created_at,
                 updated_at: indexed.updated_at,
+                account_id: None,
             });
             summary.cwd = indexed.cwd;
             if indexed.created_at > 0 {

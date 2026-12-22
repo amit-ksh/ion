@@ -17,6 +17,7 @@ fn cursor_source_team_changed_callback_and_permission_revoke_pending_worker() {
             .save(
                 0,
                 ControlRecord::Agent(AgentProfile {
+                    account_id: None,
                     id: agent,
                     name: "Lead".into(),
                     expertise: "Coding".into(),

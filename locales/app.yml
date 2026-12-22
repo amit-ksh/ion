@@ -440,6 +440,40 @@ providers.binary_path:
   en: Binary path
 providers.binary_path_description:
   en: The executable ion launches for %{provider}. Press Return to apply; leave empty to detect from PATH
+accounts.title:
+  en: Accounts
+accounts.account:
+  en: Account
+accounts.description:
+  en: Add another %{provider} login and choose one for each task or agent. ion keeps only the folder; the login stays with %{provider}
+accounts.default:
+  en: Default
+accounts.removed:
+  en: Removed account
+accounts.name_placeholder:
+  en: Account name, such as Work
+accounts.add:
+  en: Add account
+accounts.rename:
+  en: Rename
+accounts.remove:
+  en: Remove
+accounts.sign_in:
+  en: Sign in
+accounts.signing_in:
+  en: Finish signing in from your browser
+accounts.signed_in:
+  en: Signed in
+accounts.signed_out:
+  en: Not signed in
+accounts.found:
+  en: "Found on this computer: %{name}"
+accounts.use_found:
+  en: Add
+accounts.fixed:
+  en: This conversation belongs to this account
+accounts.failed:
+  en: ion could not update the accounts. Try again
 providers.checked_just_now:
   en: Checked just now
 providers.checked_minutes_ago:

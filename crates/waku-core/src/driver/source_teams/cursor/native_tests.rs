@@ -42,6 +42,7 @@ impl Fixture {
             .save(
                 0,
                 ControlRecord::Agent(AgentProfile {
+                    account_id: None,
                     id: agent,
                     name: "Lead".into(),
                     expertise: "Coding".into(),
@@ -146,6 +147,7 @@ impl Fixture {
                 agent_preset: None,
                 computer_use_enabled: false,
                 provider_cursor: cursor,
+                account_home: None,
             },
             sender,
             Some(self.context.clone()),

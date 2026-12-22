@@ -61,6 +61,10 @@ pub struct AgentProfile {
     pub expertise: String,
     pub instructions: String,
     pub provider: ProviderKind,
+    /// Which saved sign-in this agent uses; `None` is the harness's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub account_id: Option<Uuid>,
     pub model: Option<String>,
     #[serde(default)]
     pub expected_output: String,

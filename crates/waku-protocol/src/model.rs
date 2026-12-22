@@ -901,6 +901,9 @@ impl ThreadGoalStatus {
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, TS)]
 pub struct ProviderSessionSummary {
     pub cursor: ProviderResumeCursor,
+    /// The saved sign-in that holds this conversation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_id: Option<Uuid>,
     pub title: String,
     pub cwd: PathBuf,
     pub created_at: u64,
@@ -997,6 +1000,10 @@ pub struct AgentSession {
     #[serde(default, skip_serializing_if = "SessionWorkspace::is_local")]
     pub workspace: SessionWorkspace,
     pub provider: ProviderKind,
+    /// Which saved sign-in runs this task; `None` is the harness's own. The
+    /// conversation lives in that account, so it is fixed once work starts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_id: Option<Uuid>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
     pub runtime_mode: RuntimeMode,
@@ -1082,6 +1089,7 @@ impl AgentSession {
             team_assignment_status: None,
             workspace: SessionWorkspace::Local,
             provider,
+            account_id: None,
             model: None,
             runtime_mode: RuntimeMode::FullAccess,
             reasoning_effort: None,
@@ -1121,6 +1129,7 @@ impl AgentSession {
             team_assignment_status: self.team_assignment_status,
             workspace: SessionWorkspace::Local,
             provider: self.provider,
+            account_id: self.account_id,
             model: self.model.clone(),
             runtime_mode: RuntimeMode::default(),
             reasoning_effort: None,

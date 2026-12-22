@@ -190,6 +190,7 @@ pub(super) struct ControlUi {
     interval: Entity<TextInput>,
     routine: routine_ui::RoutineUi,
     provider: ProviderKind,
+    account: Option<Uuid>,
     execution: AgentExecution,
     access: AgentAccess,
     expected_output: Entity<TextInput>,
@@ -422,6 +423,7 @@ impl ControlUi {
             interval: cx.new(|cx| TextInput::new(window, cx).placeholder("Interval in minutes")),
             routine: routine_ui::RoutineUi::new(window, cx),
             provider: ProviderKind::default(),
+            account: None,
             execution: AgentExecution::default(),
             access: AgentAccess::default(),
             expected_output: cx.new(|cx| {
@@ -1370,6 +1372,7 @@ impl Waku {
         self.control_ui.project = self.state.selected_project;
         let (provider, model) = self.default_team_agent();
         self.control_ui.provider = provider;
+        self.control_ui.account = None;
         self.control_ui.execution = AgentExecution::default();
         self.control_ui.access = AgentAccess::default();
         for input in [
@@ -1437,6 +1440,7 @@ impl Waku {
         match record {
             ControlRecord::Agent(v) => {
                 self.control_ui.provider = v.provider;
+                self.control_ui.account = v.account_id;
                 self.control_ui.execution = v.execution;
                 self.control_ui.access = v.access;
                 self.control_ui
@@ -1561,6 +1565,7 @@ impl Waku {
                     execution,
                     access: self.control_ui.access.clone(),
                     max_parallel_tasks,
+                    account_id: self.control_ui.account,
                 })
             }
             FormKind::Team => {
@@ -3552,6 +3557,7 @@ impl Waku {
                                             this.control_ui
                                                 .model
                                                 .update(cx, |input, cx| input.set_content("", cx));
+                                            this.control_ui.account = None;
                                         }
                                         this.control_ui.provider = kind;
                                         this.request_provider_model_discovery(kind);
@@ -3559,6 +3565,40 @@ impl Waku {
                                     });
                                 })
                                 .selected(kind == provider)
+                            })
+                            .collect()
+                    },
+                ));
+        }
+        let accounts = self.accounts_for(self.control_ui.provider);
+        if kind == FormKind::Agent && (accounts.len() > 1 || self.control_ui.account.is_some()) {
+            let selected = self.control_ui.account;
+            let weak = cx.entity().downgrade();
+            let menu = self.menu_handle("control-account-menu", cx);
+            let label = self.account_label(self.control_ui.provider, selected);
+            form = form
+                .child(div().text_size(sp(12.5)).child(tr!("accounts.account")))
+                .child(dropdown_menu(
+                    form_select("control-account", label, &theme),
+                    "control-account-menu",
+                    &menu,
+                    MenuAlign::BelowLeft,
+                    move |_| {
+                        accounts
+                            .iter()
+                            .map(|account| {
+                                let weak = weak.clone();
+                                let id = account.id;
+                                MenuItem::new(
+                                    super::accounts::account_choice(account),
+                                    move |_, cx| {
+                                        let _ = weak.update(cx, |this, cx| {
+                                            this.control_ui.account = id;
+                                            cx.notify();
+                                        });
+                                    },
+                                )
+                                .selected(id == selected)
                             })
                             .collect()
                     },

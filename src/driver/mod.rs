@@ -40,6 +40,7 @@ pub(crate) fn start_remote(
                 .provider_cursor
                 .map(serde_json::to_value)
                 .transpose()?,
+            account_id: options.account_id,
         },
     };
     let supports_steer = match client.request(session_id, runtime_id, command) {

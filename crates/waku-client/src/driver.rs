@@ -146,6 +146,8 @@ pub trait DriverControl: Send + Sync {
 
 pub struct DriverStartOptions {
     pub binary: PathBuf,
+    /// Which saved sign-in to use; `None` is the harness's own.
+    pub account_id: Option<uuid::Uuid>,
     pub cwd: PathBuf,
     pub mode: RuntimeMode,
     pub model: Option<String>,

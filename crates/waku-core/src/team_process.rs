@@ -18,7 +18,7 @@ pub(crate) fn bounded_process(
     cancelled: &AtomicBool,
     timeout: Duration,
 ) -> Result<Vec<u8>> {
-    process(command, input, cancelled, timeout, false, None)
+    process(command, input, cancelled, timeout, false, None, false)
 }
 
 pub(crate) fn bounded_process_with_stderr(
@@ -27,7 +27,7 @@ pub(crate) fn bounded_process_with_stderr(
     cancelled: &AtomicBool,
     timeout: Duration,
 ) -> Result<Vec<u8>> {
-    process(command, input, cancelled, timeout, true, None)
+    process(command, input, cancelled, timeout, true, None, false)
 }
 /// Read-only RPC probes keep stdin open until the addressed response arrives,
 /// then terminate and reap the complete process tree. No prompt is sent.
@@ -44,7 +44,18 @@ pub(crate) fn bounded_rpc(
         timeout,
         false,
         Some(reply_id),
+        true,
     )
+}
+/// A harness's own browser sign-in. Input stays open because some versions
+/// treat a closed terminal as giving up, and the output may hold a code, so it
+/// is dropped.
+pub(crate) fn sign_in_process(
+    command: &mut Command,
+    cancelled: &AtomicBool,
+    timeout: Duration,
+) -> Result<()> {
+    process(command, b"", cancelled, timeout, true, None, true).map(drop)
 }
 fn process(
     command: &mut Command,
@@ -53,6 +64,7 @@ fn process(
     timeout: Duration,
     include_stderr: bool,
     reply_id: Option<&str>,
+    hold: bool,
 ) -> Result<Vec<u8>> {
     ensure!(
         !cancelled.load(Ordering::Acquire),
@@ -128,7 +140,6 @@ fn process(
     );
     let mut stdin = child.stdin.take().context("Teams stdin missing")?;
     let input = input.to_vec();
-    let hold = reply_id.is_some();
     let writer_finished = finished.clone();
     let writer = thread::spawn(move || {
         stdin.write_all(&input)?;

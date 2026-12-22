@@ -128,6 +128,7 @@ export async function loadProviderSessionHistory(
 ): Promise<ProviderSessionHistory> {
   return expectResponse(await client.request({
     type: 'loadProviderSession', cursor: summary.cursor, cwd: summary.cwd,
+    accountId: summary.account_id ?? null,
   }), 'providerSessionHistory').history;
 }
 
