@@ -36,7 +36,6 @@ pub mod cloud_spending;
 pub mod command_resources;
 pub mod composer;
 pub mod computer_use;
-pub mod distribution;
 mod driver_wire;
 pub mod git;
 pub mod html_resources;

@@ -1,5 +1,7 @@
 # Milestone 6: optional NemoClaw execution adapter
 
+> **Removed.** Ion no longer includes this adapter. The page is kept as a record.
+
 The user authorized this milestone while the earlier live review checklists
 remain open. The native Nebius runtime and ion daemon still own the task,
 approvals, journal, and team state. NemoClaw supplies only a user-managed

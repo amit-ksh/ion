@@ -246,21 +246,12 @@ impl Waku {
         provider: ProviderKind,
         cx: &mut Context<Self>,
     ) {
-        let provider = if waku_protocol::distribution::ProviderPolicy::allows_new_task(provider) {
-            provider
-        } else {
-            self.default_harness()
-        };
         if let Some(draft_id) = self
             .state
             .sessions
             .iter()
             .find(|session| {
-                session.project_id == project_id
-                    && !session.has_started()
-                    && waku_protocol::distribution::ProviderPolicy::allows_new_task(
-                        session.provider,
-                    )
+                session.project_id == project_id && !session.has_started()
             })
             .map(|session| session.id)
         {

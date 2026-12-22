@@ -188,7 +188,7 @@ pub(super) fn execute(
         }
         "tokenfactory_exec" => {
             context.sandbox_enabled()?;
-            let argv = NemoClawAdapter::validate_args(args)?;
+            let argv = sandbox_command(args)?;
             let id = {
                 use sha2::{Digest, Sha256};
                 let digest =

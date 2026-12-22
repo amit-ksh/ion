@@ -1354,7 +1354,6 @@ impl Backend for WakuBackend {
                 Ok(ResponsePayload::SessionMessageMatches { matches })
             }
             Command::ListProviderSessions { provider, limit } => {
-                waku_protocol::distribution::ProviderPolicy::require_new_task(provider)?;
                 const MAX_PROVIDER_SESSIONS: usize = 500;
                 let limit = limit.min(MAX_PROVIDER_SESSIONS);
                 if limit == 0 {
@@ -1430,7 +1429,6 @@ impl Backend for WakuBackend {
                 Ok(ResponsePayload::ProviderSessions { sessions })
             }
             Command::LoadProviderSession { cursor, cwd } => {
-                waku_protocol::distribution::ProviderPolicy::require_new_task(cursor.provider())?;
                 // Preserve every native turn shell for exact provider turn
                 // numbering, but bound imported display text to recent turns.
                 const VISIBLE_TURN_LIMIT: usize = 100;
@@ -1584,7 +1582,6 @@ impl Backend for WakuBackend {
                 })
             }
             Command::ForkProviderSession { request } => {
-                waku_protocol::distribution::ProviderPolicy::require_new_task(request.provider())?;
                 Ok(ResponsePayload::ProviderSessionForked {
                     result: fork_provider_session(request)?,
                 })
@@ -1667,7 +1664,6 @@ impl Backend for WakuBackend {
                     "Team tasks require the Teams execution adapter; solo launch is disabled"
                 );
                 let provider = decode_enum(&options.provider)?;
-                waku_protocol::distribution::ProviderPolicy::require_new_task(provider)?;
                 let previous = self.sessions.lock().remove(&session_id);
                 drop(previous);
                 let options = DriverStartOptions {
@@ -1938,7 +1934,6 @@ impl WakuBackend {
             (source, cwd, fork_title)
         };
 
-        waku_protocol::distribution::ProviderPolicy::require_new_task(source.provider)?;
         validate_response_fork(&source, turn_count)?;
         let provider_turn_count = source
             .turns
@@ -2019,7 +2014,6 @@ impl WakuBackend {
             let cwd = source.workspace.path().unwrap_or(&project.path).to_owned();
             (source, cwd)
         };
-        waku_protocol::distribution::ProviderPolicy::require_new_task(source.provider)?;
         validate_message_rewind(&source, turn_count)?;
 
         // Resolve the executable before touching the worktree. Even native

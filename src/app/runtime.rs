@@ -1659,8 +1659,7 @@ impl Waku {
     /// Whether the provider can back a new session: installed and not switched
     /// off in the Providers settings.
     pub(super) fn provider_enabled(&self, provider: ProviderKind) -> bool {
-        waku_protocol::distribution::ProviderPolicy::allows_new_task(provider)
-            && !self.state.disabled_providers.contains(&provider)
+        !self.state.disabled_providers.contains(&provider)
             && self
                 .provider_probe(provider)
                 .is_some_and(|probe| probe.installed)

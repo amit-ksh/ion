@@ -1117,7 +1117,6 @@ impl TeamRuntime {
                 continue;
             }
             let ready = (|| {
-                waku_protocol::distribution::ProviderPolicy::require_new_task(profile.provider)?;
                 ensure!(
                     !self
                         .settings

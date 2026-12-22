@@ -1989,23 +1989,6 @@ impl Waku {
         let composer_drafts = composer_draft_store.load().unwrap_or_default();
         let mut state = store.load_or_fresh(cwd);
         state.sidebar_grouping = SidebarGrouping::Project;
-        if waku_protocol::distribution::DistributionProfile::current()
-            == waku_protocol::distribution::DistributionProfile::NebiusHackathon
-            && let Some(project_id) = state
-                .selected_session
-                .and_then(|id| state.sessions.iter().find(|session| session.id == id))
-                .filter(|session| {
-                    !session.has_started() && session.provider != ProviderKind::Nebius
-                })
-                .map(|session| session.project_id)
-        {
-            // Preserve the old draft for Full-profile restoration; open a new
-            // Nebius draft instead of silently rewriting its provider.
-            let mut draft = AgentSession::new(project_id, ProviderKind::Nebius);
-            draft.runtime_mode = state.last_runtime_mode;
-            state.selected_session = Some(draft.id);
-            state.sessions.push(draft);
-        }
         let home_directory = crate::projectless::home_directory();
         state.apply_daemon_settings(daemon.settings());
         let onboarding_progress = state.onboarding_progress();

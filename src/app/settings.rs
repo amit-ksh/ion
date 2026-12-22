@@ -100,22 +100,8 @@ pub(super) fn visible_settings_pages(
         .into_iter()
         .filter(|(page, ..)| page.is_visible_in_navigation())
         .filter_map(move |(page, label_key, icon, keywords_key)| {
-            let label = if page == SettingsPage::Providers
-                && waku_protocol::distribution::DistributionProfile::current()
-                    == waku_protocol::distribution::DistributionProfile::NebiusHackathon
-            {
-                "Models & Speech".to_owned()
-            } else {
-                crate::i18n::translate(label_key)
-            };
-            let keywords = if page == SettingsPage::Providers
-                && waku_protocol::distribution::DistributionProfile::current()
-                    == waku_protocol::distribution::DistributionProfile::NebiusHackathon
-            {
-                "models speech nebius nemotron api key byok credential catalog".to_owned()
-            } else {
-                crate::i18n::translate(keywords_key).to_lowercase()
-            };
+            let label = crate::i18n::translate(label_key);
+            let keywords = crate::i18n::translate(keywords_key).to_lowercase();
             (query.is_empty() || keywords.contains(query)).then_some((page, label, icon))
         })
 }
@@ -1730,15 +1716,7 @@ impl Waku {
                     .text_color(theme.text)
                     .child(match page {
                         SettingsPage::General => tr!("settings.general"),
-                        SettingsPage::Providers => {
-                            if waku_protocol::distribution::DistributionProfile::current()
-                                == waku_protocol::distribution::DistributionProfile::NebiusHackathon
-                            {
-                                "Models & Speech".to_owned()
-                            } else {
-                                tr!("settings.providers")
-                            }
-                        }
+                        SettingsPage::Providers => tr!("settings.providers"),
                         SettingsPage::Skills => tr!("settings.skills"),
                         SettingsPage::Usage => tr!("settings.usage"),
                         SettingsPage::Daemon => tr!("settings.daemon"),

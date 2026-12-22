@@ -912,10 +912,7 @@ impl Waku {
         let locked_provider = session
             .filter(|session| !session.messages.is_empty())
             .map(|session| session.provider);
-        let picker_enabled = session.is_some_and(|session| {
-            waku_protocol::distribution::ProviderPolicy::allows_new_task(provider)
-                && session.can_choose_model(provider)
-        });
+        let picker_enabled = session.is_some_and(|session| session.can_choose_model(provider));
 
         if !picker_enabled {
             return div()
@@ -1145,9 +1142,6 @@ impl Waku {
                 // Keyboard tab cycling still selects only runnable providers.
                 let rail_tabs = visible_picker_tabs(&probes, &disabled_providers, locked_provider);
                 for kind in ProviderKind::ALL {
-                    if !waku_protocol::distribution::ProviderPolicy::allows_new_task(kind) {
-                        continue;
-                    }
                     let usable = rail_tabs.contains(&ModelPickerTab::Provider(kind));
                     let selected = selected_tab == ModelPickerTab::Provider(kind) && !searching;
                     let tab_weak = weak.clone();
@@ -2282,12 +2276,6 @@ impl Waku {
         // provider is available — every send route lands here, so `enter`,
         // the button, and steering are all covered by this one check.
         if self.model_picker_has_no_providers() {
-            return None;
-        }
-        if self.selected_session().is_some_and(|session| {
-            !waku_protocol::distribution::ProviderPolicy::allows_new_task(session.provider)
-        }) {
-            self.show_toast("This provider is unavailable in this ion distribution");
             return None;
         }
         for attachment in &self.composer_attachments {
@@ -4233,7 +4221,7 @@ pub(super) fn picker_rail_shows_provider(
         .iter()
         .any(|probe| probe.provider == kind && probe.installed);
     let switched_off = disabled_providers.contains(&kind) && locked_provider != Some(kind);
-    waku_protocol::distribution::ProviderPolicy::allows_new_task(kind) && installed && !switched_off
+    installed && !switched_off
 }
 
 pub(super) fn model_picker_subtitle(provider: ProviderKind, sub_provider: Option<&str>) -> String {
@@ -4288,7 +4276,6 @@ pub(super) fn visible_picker_models(
                 .map(move |model| (probe.provider, model))
         })
         .filter(|(kind, _)| locked_provider.is_none() || locked_provider == Some(*kind))
-        .filter(|(kind, _)| waku_protocol::distribution::ProviderPolicy::allows_new_task(*kind))
         // Switched-off providers keep serving the session already locked to
         // them, but offer nothing to new work — including favorites.
         .filter(|(kind, _)| !disabled_providers.contains(kind) || locked_provider == Some(*kind))
