@@ -43,11 +43,6 @@ fn command_select() -> String {
         "SELECT 'remoteCommand',c.request_id,{IDENTITY},NULL,'nebiusSandbox',c.project,NULL,CAST(strftime('%s','now') AS INTEGER),c.state,NULL,NULL,0,json_extract(c.receipt,'$.elapsed_milliseconds'),NULL,NULL FROM ion_team_jobs c{JOINS} WHERE 1"
     )
 }
-fn gpu_select() -> String {
-    format!(
-        "SELECT 'gpuJob',c.request_id,{IDENTITY},NULL,'nebiusSandbox',c.project,NULL,CAST(strftime('%s','now') AS INTEGER),c.state,NULL,NULL,0,(SELECT json_extract(receipt,'$.elapsed_milliseconds') FROM ion_team_gpu_results WHERE request_id=c.request_id),NULL,json_object('currency',c.currency,'micros',c.reserved_micros) FROM ion_team_gpu_jobs c{JOINS} WHERE 1"
-    )
-}
 fn upsert(select: &str) -> String {
     format!(
         "INSERT INTO ion_usage_ledger({COLUMNS}) {select} ON CONFLICT(kind,source_id) DO UPDATE SET updated_at=excluded.updated_at,status=excluded.status,input_tokens=excluded.input_tokens,output_tokens=excluded.output_tokens,reserved_tokens=excluded.reserved_tokens,elapsed_ms=excluded.elapsed_ms WHERE ion_usage_ledger.status IS NOT excluded.status OR ion_usage_ledger.input_tokens IS NOT excluded.input_tokens OR ion_usage_ledger.output_tokens IS NOT excluded.output_tokens OR ion_usage_ledger.reserved_tokens IS NOT excluded.reserved_tokens OR ion_usage_ledger.elapsed_ms IS NOT excluded.elapsed_ms;"
@@ -58,7 +53,6 @@ pub(crate) fn install_teams(db: &Connection) -> Result<()> {
     for (name, table, key, select) in [
         ("models", "ion_team_model_calls", "id", model_select()),
         ("commands", "ion_team_jobs", "request_id", command_select()),
-        ("gpu", "ion_team_gpu_jobs", "request_id", gpu_select()),
     ] {
         let event = upsert(&format!("{select} AND c.{key}=NEW.{key}"));
         db.execute_batch(&format!("CREATE TRIGGER IF NOT EXISTS ion_usage_{name}_insert AFTER INSERT ON {table} BEGIN {event} END; CREATE TRIGGER IF NOT EXISTS ion_usage_{name}_update AFTER UPDATE ON {table} BEGIN {event} END;"))?;
@@ -70,8 +64,6 @@ pub(crate) fn install_teams(db: &Connection) -> Result<()> {
     }
     let event = upsert(&format!("{} AND c.id=NEW.call_id", model_select()));
     db.execute_batch(&format!("CREATE TRIGGER IF NOT EXISTS ion_usage_budget_insert AFTER INSERT ON ion_team_call_budgets BEGIN {event} END; CREATE TRIGGER IF NOT EXISTS ion_usage_budget_update AFTER UPDATE ON ion_team_call_budgets BEGIN {event} END;"))?;
-    let event = upsert(&format!("{} AND c.request_id=NEW.request_id", gpu_select()));
-    db.execute_batch(&format!("CREATE TRIGGER IF NOT EXISTS ion_usage_gpu_result AFTER INSERT ON ion_team_gpu_results BEGIN {event} END;"))?;
     Ok(())
 }
 fn tag(v: impl serde::Serialize) -> Result<String> {

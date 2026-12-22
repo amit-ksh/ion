@@ -77,7 +77,7 @@ fn unicode_inbox_transfer_bounds_whole_rows_without_losing_cursor_or_full_counts
 fn usage_transfer_keeps_unknown_costs_allowances_quality_and_totals_without_host_or_billing_references()
  {
     let id = Uuid::new_v4();
-    let page: UsageLedgerPage = serde_json::from_value(json!({"revision":20,"entries":[{"sequence":20,"kind":"gpuJob","sourceId":id,"projectId":id,"taskId":id,"runId":null,"assignmentId":null,"attemptId":null,"agentId":null,"agentName":null,"provider":"nebius","model":null,"environment":"nebiusSandbox","host":"/private/host","observedAt":1000,"startedAt":null,"updatedAt":1001,"status":"uncertain","inputTokens":null,"outputTokens":null,"reservedTokens":0,"elapsedMilliseconds":null,"cost":null,"spendingAllowance":{"currency":"USD","micros":1000000}}],"nextCursor":null,"summary":{"records":100,"modelCalls":99,"inputTokens":52,"outputTokens":12,"reservedTokens":128,"unknownCalls":5,"unknownCostRecords":100,"elapsedMilliseconds":16,"costs":[]}})).unwrap();
+    let page: UsageLedgerPage = serde_json::from_value(json!({"revision":20,"entries":[{"sequence":20,"kind":"remoteCommand","sourceId":id,"projectId":id,"taskId":id,"runId":null,"assignmentId":null,"attemptId":null,"agentId":null,"agentName":null,"provider":"nebius","model":null,"environment":"nebiusSandbox","host":"/private/host","observedAt":1000,"startedAt":null,"updatedAt":1001,"status":"uncertain","inputTokens":null,"outputTokens":null,"reservedTokens":0,"elapsedMilliseconds":null,"cost":null,"spendingAllowance":{"currency":"USD","micros":1000000}}],"nextCursor":null,"summary":{"records":100,"modelCalls":99,"inputTokens":52,"outputTokens":12,"reservedTokens":128,"unknownCalls":5,"unknownCostRecords":100,"elapsedMilliseconds":16,"costs":[]}})).unwrap();
     let mut with_cost = page.clone();
     with_cost.entries[0].cost=Some(serde_json::from_value(json!({"amount":{"currency":"USD","micros":5},"quality":"reported","finality":"provisional","origin":"private-billing-reference"})).unwrap());
     let result = usage_result(page, 1000).unwrap();
@@ -94,43 +94,5 @@ fn usage_transfer_keeps_unknown_costs_allowances_quality_and_totals_without_host
     assert_eq!(
         result["page"]["entries"][0]["cost"]["finality"],
         "provisional"
-    );
-}
-
-#[test]
-fn gpu_budget_gateway_projection_contains_totals_without_cloud_or_target_identity() {
-    use crate::cloud_spending::*;
-    let id = Uuid::new_v4();
-    let page = CloudBudgetPage {
-        budgets: vec![CloudBudgetStatus {
-            budget: CloudBudget {
-                id,
-                name: "Training".into(),
-                cloud_project: "private-project".into(),
-                targets: vec!["private-target".into()],
-                currency: "USD".into(),
-                limit_micros: 10_000,
-                paused: false,
-            },
-            held_micros: 2_000,
-            available_micros: 8_000,
-            requests: 1,
-        }],
-        next_cursor: None,
-        total: 1,
-    };
-    let result = cloud_budgets_result(page, 1000).unwrap();
-    let row = &result["page"]["budgets"][0];
-    assert_eq!(row["heldMicros"], 2000);
-    assert_eq!(row["availableMicros"], 8000);
-    assert_eq!(row.as_object().unwrap().len(), 8);
-    assert!(!result.to_string().contains("private-"));
-    assert!(
-        serde_json::from_value::<PortfolioQuery>(
-            json!({"kind":"cloudBudgets","query":{"after":null,"limit":32}})
-        )
-        .unwrap()
-        .validate()
-        .is_ok()
     );
 }

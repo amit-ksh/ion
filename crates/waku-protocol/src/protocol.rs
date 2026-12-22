@@ -19,7 +19,7 @@ use crate::usage::PlanUsage;
 use crate::usage_history::{UsageHistory, UsageWindow};
 use crate::workspace::{WorkspaceOperation, WorkspaceResult};
 
-pub const PROTOCOL_VERSION: u32 = 48;
+pub const PROTOCOL_VERSION: u32 = 49;
 pub const MAX_WIRE_MESSAGE_BYTES: usize = 48 * 1024 * 1024;
 pub const DAEMON_TOKEN_ENV: &str = "WAKU_DAEMON_TOKEN";
 pub const DAEMON_ADDRESS_ENV: &str = "WAKU_DAEMON_ADDRESS";
@@ -184,42 +184,11 @@ pub enum Command {
     LoadInboxNotifications {
         after: Option<u64>,
     },
-    LoadCloudBilling {
-        after: Option<Uuid>,
-        limit: u16,
-    },
-    SaveCloudBillingScope {
-        scope: crate::cloud_billing::CloudBillingScope,
-        expected_revision: Option<u64>,
-    },
-    DiscoverCloudBillingExports {
-        query: crate::cloud_billing::CloudBillingExportQuery,
-    },
-    SyncCloudBillingReport {
-        scope_id: Uuid,
-        expected_revision: u64,
-        export_id: String,
-    },
-    LoadCloudBillingReports {
-        scope_id: Uuid,
-        after: Option<String>,
-        limit: u16,
-    },
-    LoadCloudBillingCharges {
-        scope_id: Uuid,
-        export_id: String,
-        after: Option<u64>,
-        limit: u16,
-    },
     LoadCommandResourceUsage {
         project_id: Option<Uuid>,
     },
     ListRemoteExecutions {
         query: crate::remote_control::RemoteExecutionQuery,
-    },
-    LoadCloudBudgets {
-        after: Option<Uuid>,
-        limit: u16,
     },
     LoadUsageLedger {
         query: crate::usage_ledger::UsageLedgerQuery,
@@ -374,9 +343,6 @@ pub enum Command {
         #[serde(with = "base64_bytes")]
         #[ts(type = "string")]
         bytes: Vec<u8>,
-    },
-    LoadGpuCollectorUsage {
-        request_id: Uuid,
     },
     ListArtifactRetention {
         query: crate::artifact_retention::ArtifactRetentionQuery,
@@ -649,9 +615,6 @@ pub enum ResponsePayload {
     TeamAudit {
         events: Vec<crate::teams::TeamAuditEvent>,
     },
-    GpuCollectorUsage {
-        usage: crate::artifact_retention::GpuCollectorSnapshot,
-    },
     ArtifactRetention {
         page: crate::artifact_retention::ArtifactRetentionPage,
     },
@@ -693,32 +656,11 @@ pub enum ResponsePayload {
     InboxHistory {
         page: crate::inbox::InboxPage,
     },
-    CloudBilling {
-        page: crate::cloud_billing::CloudBillingPage,
-    },
-    CloudBillingScope {
-        status: crate::cloud_billing::CloudBillingScopeStatus,
-    },
-    CloudBillingExports {
-        page: crate::cloud_billing::CloudBillingExportPage,
-    },
-    CloudBillingReport {
-        report: crate::cloud_billing::CloudBillingReport,
-    },
-    CloudBillingReports {
-        page: crate::cloud_billing::CloudBillingReportPage,
-    },
-    CloudBillingCharges {
-        page: crate::cloud_billing::CloudBillingChargePage,
-    },
     CommandResourceUsage {
         usage: crate::command_resources::CommandResourceUsage,
     },
     RemoteExecutions {
         page: crate::remote_control::RemoteExecutionPage,
-    },
-    CloudBudgets {
-        page: crate::cloud_spending::CloudBudgetPage,
     },
     InboxWrite {
         receipt: crate::gateway_inbox::InboxWriteReceipt,

@@ -23,9 +23,6 @@ const entry: RemoteExecution = {
   state: "submitting",
   remoteProject: "project-a",
   operationId: null,
-  jobId: null,
-  cancellationOperationId: null,
-  cleanupState: null,
   stopRequested: false,
   settled: false,
 };
@@ -64,7 +61,7 @@ test("invalid route and cursor kind fail before transport", async () => {
     { ...query, projectId: "not-a-uuid" },
     {
       ...query,
-      kind: "gpu" as const,
+      kind: "model" as const,
       after: { kind: "command" as const, requestId: id },
     },
   ])
@@ -74,7 +71,7 @@ test("invalid route and cursor kind fail before transport", async () => {
 test("remote response fences project kind and unresolved filter", async () => {
   for (const [requested, row] of [
     [{ ...query, projectId: "00000000-0000-0000-0000-000000000002" }, entry],
-    [{ ...query, kind: "gpu" as const }, entry],
+    [{ ...query, kind: "model" as const }, entry],
     [query, { ...entry, settled: true }],
   ] as [RemoteExecutionQuery, RemoteExecution][])
     await expect(

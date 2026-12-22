@@ -26,7 +26,6 @@ const KINDS: [RemoteExecutionKind | null, string][] = [
   [null, "All types"],
   ["model", "Model calls"],
   ["command", "Commands"],
-  ["gpu", "GPU jobs"],
 ];
 export default function RemoteExecutionsScreen() {
   const theme = useTheme(),
@@ -115,8 +114,7 @@ export default function RemoteExecutionsScreen() {
               Remote executions
             </Text>
             <Text style={[styles.body, { color: theme.textSecondary }]}>
-              Saved sandbox and GPU records. Open the team task to manage work.
-              Terminal receipts do not settle billing.
+              Saved sandbox records. Open the team task to manage work.
             </Text>
             <AutomationRefresh
               refreshing={state.query.isFetching}
@@ -161,11 +159,9 @@ export default function RemoteExecutionsScreen() {
         renderItem={({ item }) => (
           <View style={[styles.row, { borderBottomColor: theme.border }]}>
             <Text style={[styles.heading, { color: theme.text }]}>
-              {item.kind === "gpu"
-                ? "GPU job"
-                : item.kind === "command"
-                  ? "Sandbox command"
-                  : "Sandbox model call"}{" "}
+              {item.kind === "command"
+                ? "Sandbox command"
+                : "Sandbox model call"}{" "}
               · {item.objective}
             </Text>
             <Text style={[styles.body, { color: theme.text }]}>
@@ -186,11 +182,6 @@ export default function RemoteExecutionsScreen() {
                 : !item.settled
                   ? " · Operation handle unavailable"
                   : ""}
-              {item.jobId ? ` · Job ${item.jobId}` : ""}
-              {item.cancellationOperationId
-                ? ` · Cancellation operation ${item.cancellationOperationId}`
-                : ""}
-              {item.cleanupState ? ` · Cleanup ${item.cleanupState}` : ""}
             </Text>
             <AutomationButton
               label="Open team task"

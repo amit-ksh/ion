@@ -33,9 +33,6 @@ const row = (
   objective: "Check a change",
   state: "submitting",
   operationAvailable: false,
-  jobAvailable: false,
-  cancellationAvailable: false,
-  cleanupState: null,
   stopRequested: true,
   settled: false,
   ...patch,
@@ -55,13 +52,13 @@ test("remote inventory is a typed bounded Usage read with no control/provider fi
     { ...query(), stop: true },
     query({ unresolvedOnly: "true" as any }),
     query({ limit: 33 }),
-    query({ kind: "gpu", after: { kind: "model", requestId: uuid(1) } }),
-    query({ after: { kind: "gpu", requestId: uuid(0) } }),
+    query({ kind: "command", after: { kind: "model", requestId: uuid(1) } }),
+    query({ after: { kind: "command", requestId: uuid(0) } }),
     { ...query(), query: { ...query().query, operationId: "provider" } },
   ])
     expect(() => validatePortfolioQuery(bad)).toThrow();
 });
-test("model command and GPU receipt states preserve unknown handles stop and cleanup distinctions", () => {
+test("model and command receipts keep unresolved and settled work apart", () => {
   const page = result([
     row(),
     row({
@@ -70,24 +67,15 @@ test("model command and GPU receipt states preserve unknown handles stop and cle
       state: "canceling",
       operationAvailable: true,
     }),
-    row({
-      kind: "gpu",
-      requestId: uuid(5),
-      state: "canceling",
-      jobAvailable: true,
-      cancellationAvailable: true,
-      cleanupState: "pending",
-    }),
   ]);
   validatePortfolioResult(page, query());
   expect(page.page.entries[0]!.settled).toBe(false);
-  expect(page.page.entries[2]!.cleanupState).toBe("pending");
+  expect(page.page.entries[1]!.operationAvailable).toBe(true);
   const settled = result([
     row({
-      kind: "gpu",
-      cleanupState: "verified",
+      kind: "command",
       settled: true,
-      state: "cleaned",
+      state: "settled",
     }),
   ]);
   validatePortfolioResult(settled, query({ unresolvedOnly: false }));
@@ -118,14 +106,14 @@ test("remote pages reject cross-project types duplicate or reordered identities 
     validatePortfolioResult(result(), query({ projectId: uuid(9) })),
   ).toThrow();
   expect(() =>
-    validatePortfolioResult(result(), query({ kind: "gpu" })),
+    validatePortfolioResult(result(), query({ kind: "command" })),
   ).toThrow();
   expect(() =>
     validatePortfolioResult(result([row(), row()]), query()),
   ).toThrow();
   expect(() =>
     validatePortfolioResult(
-      result([row({ kind: "gpu" }), row({ kind: "command" })]),
+      result([row({ kind: "command" }), row({ kind: "model" })]),
       query(),
     ),
   ).toThrow();

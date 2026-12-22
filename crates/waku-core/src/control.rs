@@ -208,8 +208,6 @@ impl ControlStore {
         artifact_library::schema(&db)?;
         artifact_retention::schema(&db)?;
         crate::usage_ledger::schema(&db)?;
-        crate::cloud_spending::schema(&db)?;
-        crate::cloud_billing::schema(&db)?;
         Ok(db)
     }
     pub(crate) fn read(db: &Connection) -> Result<ControlSnapshot> {
@@ -218,8 +216,10 @@ impl ControlStore {
             [],
             |row| row.get(0),
         )?;
-        let mut query =
-            db.prepare("SELECT body FROM ion_control_records ORDER BY kind,id LIMIT 1001")?;
+        // Shared GPU budgets are gone, but older installations may still hold their records.
+        let mut query = db.prepare(
+            "SELECT body FROM ion_control_records WHERE kind<>'cloudBudget' ORDER BY kind,id LIMIT 1001",
+        )?;
         let mut records = Vec::new();
         for body in query.query_map([], |row| row.get::<_, String>(0))? {
             records.push(serde_json::from_str(&body?)?);
@@ -426,7 +426,6 @@ impl ControlStore {
             );
         }
         crate::teams::validate_automation_definition(&record, &snapshot)?;
-        crate::cloud_spending::validate_change(&tx, &record)?;
         tx.execute("INSERT INTO ion_control_records VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body", params![record.id().to_string(),record.kind(),serde_json::to_string(&record)?])?;
         crate::teams::sync_automation_definition(&tx, &record)?;
         if let (ControlRecord::Routine(r), Some(scope)) = (&record, scope) {
@@ -478,7 +477,6 @@ impl ControlStore {
         );
         snapshot.records.retain(|record| record.id() != id);
         validate(&snapshot)?;
-        crate::cloud_spending::ensure_removable(&tx, id)?;
         crate::teams::remove_automation_definition(&tx, id)?;
         tx.execute(
             "DELETE FROM ion_control_records WHERE id=?",
@@ -565,23 +563,6 @@ pub fn validate(snapshot: &ControlSnapshot) -> Result<()> {
     ensure!(
         snapshot.records.len() <= 1000,
         "Keep the workspace library below 1000 records"
-    );
-    let mut budget_projects = HashSet::new();
-    for budget in snapshot.records.iter().filter_map(|r| {
-        if let ControlRecord::CloudBudget(b) = r {
-            Some(b)
-        } else {
-            None
-        }
-    }) {
-        ensure!(
-            budget_projects.insert(&budget.cloud_project),
-            "Only one shared GPU budget can authorize a Nebius project"
-        );
-    }
-    ensure!(
-        budget_projects.len() <= 64,
-        "Keep at most 64 shared GPU budgets"
     );
     let agents: HashSet<_> = snapshot
         .records
@@ -673,7 +654,6 @@ pub fn validate(snapshot: &ControlSnapshot) -> Result<()> {
                     calendar: routine.calendar.clone(),
                 })?;
             }
-            ControlRecord::CloudBudget(budget) => crate::cloud_spending::validate(budget)?,
             ControlRecord::Agent(agent) => {
                 ensure!(
                     !agent.instructions.trim().is_empty(),
@@ -762,6 +742,27 @@ pub fn generate_workflow(project_id: Uuid, prompt: String) -> Result<Workflow> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn saved_gpu_budgets_from_older_versions_do_not_block_the_library() {
+        let dir = std::env::temp_dir().join(format!("ion-old-budget-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = ControlStore::new(dir.join("state.sqlite3"));
+        let id = Uuid::new_v4().to_string();
+        store
+            .connect()
+            .unwrap()
+            .execute(
+                "INSERT INTO ion_control_records VALUES(?,'cloudBudget',?)",
+                [
+                    &id,
+                    &serde_json::json!({"kind":"cloudBudget","id":id,"name":"Training"})
+                        .to_string(),
+                ],
+            )
+            .unwrap();
+        assert!(store.load().unwrap().records.is_empty());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn workflow_generation_uses_only_a_live_catalog_model() {
         let ids = vec![

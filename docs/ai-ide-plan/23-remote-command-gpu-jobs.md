@@ -1,5 +1,7 @@
 # Remote command and GPU jobs
 
+> **GPU jobs were removed.** Remote sandbox commands are still available. The GPU parts of this page are kept as a record.
+
 Updated 2026-10-08. Worktree: `codex/ion-agent-teams`. This is an implementation
 checkpoint, not a claim that the full remote execution or release plan is done.
 

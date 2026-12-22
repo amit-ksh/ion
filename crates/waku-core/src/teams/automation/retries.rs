@@ -47,8 +47,8 @@ pub(super) fn advance(
             return Ok(None);
         }
         // A native before-effects claim cannot replay a previously started app,
-        // file, command/GPU action or child delegation from an earlier attempt.
-        let effect: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM ion_team_workspace_edits WHERE work_id=?1) OR EXISTS(SELECT 1 FROM ion_team_app_effects WHERE work_id=?1) OR EXISTS(SELECT 1 FROM ion_team_jobs WHERE work_id=?1) OR EXISTS(SELECT 1 FROM ion_team_gpu_jobs WHERE work_id=?1) OR EXISTS(SELECT 1 FROM ion_team_work WHERE run_id=?2 AND parent_id=?1) OR EXISTS(SELECT 1 FROM ion_team_remote_calls WHERE work_id=?1 AND state NOT IN ('SUCCESS','FAILED','CANCELLED','rejected'))", params![work.id.to_string(),team.id.to_string()], |r|r.get(0))?;
+        // file, command action or child delegation from an earlier attempt.
+        let effect: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM ion_team_workspace_edits WHERE work_id=?1) OR EXISTS(SELECT 1 FROM ion_team_app_effects WHERE work_id=?1) OR EXISTS(SELECT 1 FROM ion_team_jobs WHERE work_id=?1) OR EXISTS(SELECT 1 FROM ion_team_work WHERE run_id=?2 AND parent_id=?1) OR EXISTS(SELECT 1 FROM ion_team_remote_calls WHERE work_id=?1 AND state NOT IN ('SUCCESS','FAILED','CANCELLED','rejected'))", params![work.id.to_string(),team.id.to_string()], |r|r.get(0))?;
         ensure!(
             !effect,
             "Stage has prior effects or an unknown host; review its original task"

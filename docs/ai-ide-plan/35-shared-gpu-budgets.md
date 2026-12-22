@@ -1,5 +1,7 @@
 # Shared GPU budgets
 
+> **Removed.** Ion no longer includes this feature. The page is kept as a record.
+
 Updated 2026-10-11. Implemented in `codex/ion-agent-teams`; not integrated into `ion-prod`.
 
 ## Delivered

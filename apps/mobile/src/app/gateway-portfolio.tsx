@@ -375,30 +375,6 @@ export default function GatewayPortfolioScreen() {
                 })
               }
             />
-            <AutomationButton
-              label="Cloud billing"
-              disabled={
-                !state.ownerId || !state.pairing?.grants.includes("usageRead")
-              }
-              onPress={() =>
-                router.push({
-                  pathname: "/gateway-cloud-billing",
-                  params: { owner: state.ownerId },
-                })
-              }
-            />
-            <AutomationButton
-              label="GPU budgets"
-              disabled={
-                !state.ownerId || !state.pairing?.grants.includes("usageRead")
-              }
-              onPress={() =>
-                router.push({
-                  pathname: "/gateway-cloud-budgets",
-                  params: { owner: state.ownerId },
-                })
-              }
-            />
             <AutomationRefresh
               refreshing={state.loading}
               onRefresh={() => void state.refresh()}
@@ -548,7 +524,6 @@ export default function GatewayPortfolioScreen() {
                         option("modelCall", "Team model calls"),
                         option("soloModelCall", "Task model calls"),
                         option("remoteCommand", "Remote commands"),
-                        option("gpuJob", "GPU jobs"),
                       ]}
                       disabled={disabled}
                       onChange={(v) => {
@@ -806,11 +781,9 @@ export default function GatewayPortfolioScreen() {
             <View style={[styles.row, { borderBottomColor: theme.border }]}>
               <Text style={[styles.title, { color: theme.text }]}>
                 {item.entry.model ??
-                  (item.entry.kind === "gpuJob"
-                    ? "GPU job"
-                    : item.entry.kind === "remoteCommand"
-                      ? "Remote command"
-                      : "Model request")}
+                  (item.entry.kind === "remoteCommand"
+                    ? "Remote command"
+                    : "Model request")}
               </Text>
               <Text style={[styles.body, { color: theme.textSecondary }]}>
                 {names.get(item.entry.projectId) ??

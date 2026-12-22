@@ -1,5 +1,7 @@
 # Existing Nebius billing report discovery
 
+> **Removed.** Ion no longer includes this feature. The page is kept as a record.
+
 Updated 2026-10-12. Implemented independently in `codex/ion-billing-discovery`;
 merge and verification status is recorded below. No Nebius account was contacted.
 

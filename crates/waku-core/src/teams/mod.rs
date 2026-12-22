@@ -24,7 +24,6 @@ pub(crate) use documents::HtmlBundleArgs;
 pub use documents::{HtmlBundleSource, HtmlBundleSources};
 mod followups;
 mod gateway_pdf;
-pub(crate) mod gpu_jobs;
 mod inputs;
 pub(crate) mod jobs;
 mod materialize;
@@ -1255,14 +1254,10 @@ impl TeamCoordinator {
             })
             .cloned()
         {
-            let gpu_wait = gpu_jobs::waits::waiting(&tx, work.id)?.is_some();
-            let inactive = !gpu_wait
-                && matches!(
-                    work.status,
-                    AssignmentStatus::Queued
-                        | AssignmentStatus::Waiting
-                        | AssignmentStatus::InReview
-                );
+            let inactive = matches!(
+                work.status,
+                AssignmentStatus::Queued | AssignmentStatus::Waiting | AssignmentStatus::InReview
+            );
             work.status = if inactive {
                 AssignmentStatus::Blocked
             } else {
@@ -1271,8 +1266,6 @@ impl TeamCoordinator {
             work.reason = Some(
                 if inactive {
                     "Team deadline reached before dispatch or resume"
-                } else if gpu_wait {
-                    "Team deadline reached while waiting for GPU work; confirm original resources stopped"
                 } else {
                     "Worker lease expired; confirm host outcome before retry"
                 }
@@ -1551,11 +1544,7 @@ impl TeamCoordinator {
             })
             .cloned()
         {
-            work.status = if work.status == AssignmentStatus::Waiting
-                && gpu_jobs::waits::waiting(&tx, work.id)?.is_some()
-            {
-                AssignmentStatus::Uncertain
-            } else if work.status == AssignmentStatus::Running {
+            work.status = if work.status == AssignmentStatus::Running {
                 AssignmentStatus::Canceling
             } else {
                 AssignmentStatus::Canceled

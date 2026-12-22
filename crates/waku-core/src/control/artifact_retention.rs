@@ -170,17 +170,6 @@ fn protected(
             ));
         }
     }
-    if has_table(db, "ion_team_gpu_results")?
-        && db.query_row(
-            "SELECT EXISTS(SELECT 1 FROM ion_team_gpu_results WHERE artifact_id=?)",
-            [artifact.id.to_string()],
-            |r| r.get::<_, bool>(0),
-        )?
-    {
-        return Ok(Some(
-            "The GPU result receipt is retained for original job recovery".into(),
-        ));
-    }
     if has_table(db, "ion_team_runs")? && has_table(db, "ion_team_work")? {
         let task = artifact.task_id.unwrap().to_string();
         let active: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM ion_team_runs r LEFT JOIN ion_team_work w ON w.run_id=r.id WHERE (r.root_task_id=?1 OR w.task_id=?1) AND (r.status NOT IN ('completed','canceled') OR w.status NOT IN ('completed','superseded','failed','canceled')))", [&task], |r|r.get(0))?;
@@ -288,7 +277,6 @@ fn protected(
             "ion_team_recovery_waits",
             "ion_team_recovery_points",
             "ion_team_decision_waits",
-            "ion_team_gpu_waits",
         ] {
             if has_table(db,table)? && db.query_row(&format!("SELECT EXISTS(SELECT 1 FROM {table} WHERE work_id IN (SELECT id FROM ion_team_work WHERE run_id=? AND status NOT IN ('completed','superseded','failed','canceled')))"),[&run],|r|r.get::<_,bool>(0))? {
                 return Ok(Some("The original team run still has pending recovery or decision work".into()));

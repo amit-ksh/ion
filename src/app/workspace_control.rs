@@ -27,9 +27,6 @@ use waku_client::teams::{
 pub(super) mod app_icons;
 mod artifacts_ui;
 mod automation_ui;
-mod billing_ui;
-mod budget_ui;
-mod collector_ui;
 mod definition_ui;
 mod document_preview;
 mod hosting_ui;
@@ -167,10 +164,8 @@ enum FormKind {
 pub(super) struct ControlUi {
     artifacts: artifacts_ui::ArtifactsUi,
     hosting: hosting_ui::HostingUi,
-    billing: billing_ui::BillingUi,
     remote: remote_ui::RemoteUi,
     resources: resource_ui::ResourceUi,
-    collector: collector_ui::CollectorUi,
     preview: document_preview::DocumentPreview,
     pub page: Option<Page>,
     pub snapshot: ControlSnapshot,
@@ -183,7 +178,6 @@ pub(super) struct ControlUi {
     generating: bool,
     inbox: inbox::InboxUi,
     usage: usage_ui::UsageUi,
-    budgets: budget_ui::BudgetUi,
     generation: u64,
     editor_generation: u64,
     error: Option<String>,
@@ -397,10 +391,8 @@ impl ControlUi {
         Self {
             artifacts: artifacts_ui::ArtifactsUi::new(window, cx),
             hosting: hosting_ui::HostingUi::new(window, cx),
-            billing: billing_ui::BillingUi::new(window, cx),
             remote: remote_ui::RemoteUi::new(cx),
             resources: resource_ui::ResourceUi::new(cx),
-            collector: collector_ui::CollectorUi::new(cx),
             preview: document_preview::DocumentPreview::new(cx),
             page: None,
             snapshot: ControlSnapshot::default(),
@@ -412,7 +404,6 @@ impl ControlUi {
             generating: false,
             inbox: inbox::InboxUi::default(),
             usage: usage_ui::UsageUi::new(window, cx),
-            budgets: budget_ui::BudgetUi::new(window, cx),
             generation: 0,
             editor_generation: 0,
             error: None,
@@ -1209,12 +1200,9 @@ impl Waku {
         self.control_ui.hosting.open = false;
         self.control_ui.remote.close();
         self.control_ui.resources.close();
-        self.control_ui.collector.close();
         self.settings_page = None;
         self.control_ui.preview.clear(cx);
-        if self.control_ui.page != Some(page) {
-            self.control_ui.billing.close();
-        }
+        if self.control_ui.page != Some(page) {}
         if self.control_ui.page != Some(page) {
             self.control_ui.activity_generation += 1;
             self.control_ui.activity_busy = false;
@@ -1281,15 +1269,6 @@ impl Waku {
         let generation = self.control_ui.generation;
         let editor_generation = self.control_ui.editor_generation;
         let saving = matches!(&command, Rpc::SaveWorkspaceRecord { .. });
-        let saved_budget = if let Rpc::SaveWorkspaceRecord {
-            record: ControlRecord::CloudBudget(b),
-            ..
-        } = &command
-        {
-            Some(b.clone())
-        } else {
-            None
-        };
         let starting = if let Rpc::StartAutomation { id, .. } = &command {
             Some(*id)
         } else {
@@ -1334,10 +1313,6 @@ impl Waku {
                 match response {
                     Ok(ResponsePayload::WorkspaceControl { snapshot }) => {
                         this.install_control_snapshot(snapshot);
-                        if let Some(budget)=&saved_budget {
-                            if this.cloud_budget_draft(cx).ok().as_ref()==Some(budget) {this.control_ui.budgets.editing=false;}
-                            this.refresh_cloud_budgets(cx);
-                        }
                         if saving && this.control_ui.editor_generation==editor_generation {this.control_ui.form = None;}
                         if saving {this.attach_pending_report(cx);}
                         if saving && let Some(proposal) = this.control_ui.accepted_proposal.take() {
@@ -1449,10 +1424,6 @@ impl Waku {
             ControlRecord::Team(v) => (FormKind::Team, v.objective.clone()),
             ControlRecord::Workflow(v) => (FormKind::Workflow, v.prompt.clone()),
             ControlRecord::Routine(v) => (FormKind::Routine, v.instructions.clone()),
-            ControlRecord::CloudBudget(v) => {
-                self.begin_cloud_budget(Some(v.clone()), cx);
-                return;
-            }
             ControlRecord::Artifact(_) | ControlRecord::Action(_) => return,
         };
         self.begin_control_form(kind, cx);
@@ -1767,9 +1738,7 @@ impl Waku {
                 routine.instructions,
                 cx,
             ),
-            ControlRecord::Artifact(_)
-            | ControlRecord::Action(_)
-            | ControlRecord::CloudBudget(_) => {}
+            ControlRecord::Artifact(_) | ControlRecord::Action(_) => {}
         }
     }
     pub(super) fn render_workspace_nav(&self, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -3315,10 +3284,6 @@ impl Waku {
                         (detail, "icons/file.svg")
                     }
                     ControlRecord::Action(action) => (action.detail.clone(), "icons/check.svg"),
-                    ControlRecord::CloudBudget(b) => (
-                        format!("{} · {}", b.cloud_project, b.currency),
-                        "icons/chart-column.svg",
-                    ),
                 };
                 match &record {
                     ControlRecord::Agent(agent) => mark = Some(agent.provider),

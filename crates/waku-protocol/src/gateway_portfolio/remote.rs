@@ -8,15 +8,19 @@ pub fn result(page: RemoteExecutionPage, served_at: u64) -> Result<Value> {
         page.entries.len() <= 32,
         "Remote gateway page exceeds 32 rows"
     );
-    let entries: Vec<Value> = page.entries.into_iter().map(|row| json!({
-        "kind":row.kind,"requestId":row.request_id,"rootTaskId":row.root_task_id,
-        "projectId":row.project_id,"teamName":label(&row.team_name),
-        "objective":row.objective.chars().take(500).collect::<String>(),
-        "state":label(&row.state),"operationAvailable":row.operation_id.is_some(),
-        "jobAvailable":row.job_id.is_some(),"cancellationAvailable":row.cancellation_operation_id.is_some(),
-        "cleanupState":row.cleanup_state.as_deref().map(label),
-        "stopRequested":row.stop_requested,"settled":row.settled,
-    })).collect();
+    let entries: Vec<Value> = page
+        .entries
+        .into_iter()
+        .map(|row| {
+            json!({
+                "kind":row.kind,"requestId":row.request_id,"rootTaskId":row.root_task_id,
+                "projectId":row.project_id,"teamName":label(&row.team_name),
+                "objective":row.objective.chars().take(500).collect::<String>(),
+                "state":label(&row.state),"operationAvailable":row.operation_id.is_some(),
+                "stopRequested":row.stop_requested,"settled":row.settled,
+            })
+        })
+        .collect();
     let mut value = json!({"kind":"remoteExecutions","page":{"entries":entries,"nextCursor":page.next_cursor},"pageTruncated":false,"servedAt":served_at});
     while serde_json::to_vec(&value)?.len() > 60_000 {
         let rows = value["page"]["entries"].as_array_mut().unwrap();
@@ -37,7 +41,7 @@ mod tests {
     use crate::remote_control::{RemoteExecution, RemoteExecutionCursor, RemoteExecutionKind};
     fn entry() -> RemoteExecution {
         RemoteExecution {
-            kind: RemoteExecutionKind::Gpu,
+            kind: RemoteExecutionKind::Command,
             request_id: Uuid::new_v4(),
             run_id: Uuid::new_v4(),
             root_task_id: Uuid::new_v4(),
@@ -51,15 +55,12 @@ mod tests {
             state: "canceling".into(),
             remote_project: "private-cloud-project".into(),
             operation_id: Some("private-original-operation".into()),
-            job_id: Some("private-job".into()),
-            cancellation_operation_id: None,
-            cleanup_state: Some("pending".into()),
             stop_requested: true,
             settled: false,
         }
     }
     #[test]
-    fn remote_gateway_projection_omits_private_identity_and_preserves_stop_cleanup() {
+    fn remote_gateway_projection_omits_private_identity_and_preserves_stop_state() {
         let row = entry();
         let private = [
             row.run_id,
@@ -99,9 +100,6 @@ mod tests {
         assert_eq!(row["rootTaskId"], root.to_string());
         assert_eq!(row["projectId"], project.to_string());
         assert_eq!(row["operationAvailable"], true);
-        assert_eq!(row["jobAvailable"], true);
-        assert_eq!(row["cancellationAvailable"], false);
-        assert_eq!(row["cleanupState"], "pending");
         assert_eq!(row["stopRequested"], true);
         assert_eq!(row["settled"], false);
     }
@@ -130,7 +128,7 @@ mod tests {
         assert_eq!(value["pageTruncated"], true);
         assert_eq!(
             value["page"]["nextCursor"],
-            json!({"kind":"gpu","requestId":rows[kept.len()-1].request_id})
+            json!({"kind":"command","requestId":rows[kept.len()-1].request_id})
         );
         assert_eq!(kept[0]["teamName"].as_str().unwrap().chars().count(), 80);
         assert_eq!(kept[0]["objective"].as_str().unwrap().chars().count(), 500);
@@ -159,8 +157,6 @@ mod tests {
         assert!(empty["page"]["nextCursor"].is_null());
         let mut row = entry();
         row.operation_id = None;
-        row.job_id = None;
-        row.cleanup_state = None;
         let cursor = RemoteExecutionCursor {
             kind: row.kind,
             request_id: row.request_id,
@@ -175,9 +171,7 @@ mod tests {
         .unwrap();
         let row = &value["page"]["entries"][0];
         assert_eq!(row["operationAvailable"], false);
-        assert_eq!(row["jobAvailable"], false);
         assert_eq!(row["settled"], false);
-        assert!(row["cleanupState"].is_null());
         assert_eq!(
             value["page"]["nextCursor"],
             serde_json::to_value(cursor).unwrap()
@@ -202,7 +196,7 @@ mod tests {
         let query: PortfolioQuery = serde_json::from_value(bad).unwrap();
         assert!(query.validate().is_err());
         let mut bad = valid;
-        bad["query"]["kind"] = "gpu".into();
+        bad["query"]["kind"] = "command".into();
         bad["query"]["after"] = json!({"kind":"model","requestId":Uuid::new_v4()});
         let query: PortfolioQuery = serde_json::from_value(bad).unwrap();
         assert!(query.validate().is_err());

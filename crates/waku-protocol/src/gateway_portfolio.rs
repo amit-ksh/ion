@@ -25,18 +25,6 @@ pub enum PortfolioQuery {
     Projects {
         query: PortfolioProjectsQuery,
     },
-    CloudBudgets {
-        query: PortfolioProjectsQuery,
-    },
-    CloudBilling {
-        query: PortfolioProjectsQuery,
-    },
-    CloudBillingReports {
-        query: billing::BillingReportsQuery,
-    },
-    CloudBillingCharges {
-        query: billing::BillingChargesQuery,
-    },
     WorkflowHistory {
         query: history::WorkflowHistoryQuery,
     },
@@ -83,17 +71,7 @@ impl PortfolioQuery {
                 }
                 query.limit
             }
-            Self::Projects { query }
-            | Self::CloudBudgets { query }
-            | Self::CloudBilling { query } => query.limit,
-            Self::CloudBillingReports { query } => {
-                query.validate()?;
-                query.limit
-            }
-            Self::CloudBillingCharges { query } => {
-                query.validate()?;
-                query.limit
-            }
+            Self::Projects { query } => query.limit,
             Self::WorkflowHistory { query } => query.limit,
             Self::WorkflowEvidence { query } => query.limit,
             Self::WorkflowRun { .. } => 1,
@@ -236,7 +214,6 @@ pub fn projects_result(
         "projects",
     )
 }
-pub mod billing;
 pub mod history;
 pub mod pdf;
 
@@ -244,15 +221,3 @@ pub mod remote;
 
 #[cfg(test)]
 mod tests;
-
-/// Phone cost readers receive totals, not target aliases or cloud resource identities.
-pub fn cloud_budgets_result(
-    page: crate::cloud_spending::CloudBudgetPage,
-    served_at: u64,
-) -> Result<Value> {
-    let budgets:Vec<Value>=page.budgets.into_iter().map(|row|json!({"id":row.budget.id,"name":label(&row.budget.name),"currency":row.budget.currency,"limitMicros":row.budget.limit_micros,"paused":row.budget.paused,"heldMicros":row.held_micros,"availableMicros":row.available_micros,"requests":row.requests})).collect();
-    bounded(
-        json!({"kind":"cloudBudgets","page":{"budgets":budgets,"nextCursor":page.next_cursor,"total":page.total},"pageTruncated":false,"servedAt":served_at}),
-        "budgets",
-    )
-}

@@ -693,60 +693,6 @@ impl Backend for WakuBackend {
                     },
                 })
             }
-            Command::LoadCloudBilling { after, limit } => Ok(ResponsePayload::CloudBilling {
-                page: self.control.cloud_billing(after, limit)?,
-            }),
-            Command::SaveCloudBillingScope {
-                scope,
-                expected_revision,
-            } => Ok(ResponsePayload::CloudBillingScope {
-                status: self
-                    .control
-                    .save_cloud_billing_scope(scope, expected_revision)?,
-            }),
-            Command::DiscoverCloudBillingExports { query } => {
-                Ok(ResponsePayload::CloudBillingExports {
-                    page: self
-                        .control
-                        .discover_cloud_billing_exports(query, crate::model::unix_time())?,
-                })
-            }
-            Command::SyncCloudBillingReport {
-                scope_id,
-                expected_revision,
-                export_id,
-            } => Ok(ResponsePayload::CloudBillingReport {
-                report: self.control.sync_cloud_billing(
-                    scope_id,
-                    expected_revision,
-                    &export_id,
-                    std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)?
-                        .as_secs(),
-                )?,
-            }),
-            Command::LoadCloudBillingReports {
-                scope_id,
-                after,
-                limit,
-            } => Ok(ResponsePayload::CloudBillingReports {
-                page: self
-                    .control
-                    .cloud_billing_reports(scope_id, after.as_deref(), limit)?,
-            }),
-            Command::LoadCloudBillingCharges {
-                scope_id,
-                export_id,
-                after,
-                limit,
-            } => Ok(ResponsePayload::CloudBillingCharges {
-                page: self
-                    .control
-                    .cloud_billing_charges(scope_id, &export_id, after, limit)?,
-            }),
-            Command::LoadCloudBudgets { after, limit } => Ok(ResponsePayload::CloudBudgets {
-                page: self.control.cloud_budgets(after, limit)?,
-            }),
             Command::LoadInbox => Ok(ResponsePayload::Inbox {
                 snapshot: self.control.load_inbox()?,
             }),
@@ -895,41 +841,6 @@ impl Backend for WakuBackend {
             Command::ImportWorkspaceArtifact { .. } => bail!(
                 "Artifacts are published by agents. Ask a task or team to create the document."
             ),
-            Command::LoadGpuCollectorUsage { request_id } => {
-                use waku_protocol::artifact_retention::{GpuCollectorScope, GpuCollectorSnapshot};
-                let usage = self.teams.gpu_collector_for_request(request_id)?;
-                Ok(ResponsePayload::GpuCollectorUsage {
-                    usage: GpuCollectorSnapshot {
-                        request_id,
-                        bucket_name: usage.bucket_name,
-                        region: usage.region,
-                        prefix: usage.prefix,
-                        reserved_bytes: usage.reserved_bytes,
-                        reserved_receipts: usage.reserved_receipts,
-                        observed_bytes: usage.observed_bytes,
-                        observed_receipts: usage.observed_receipts,
-                        historical_unbounded_receipts: usage.historical_unbounded_receipts,
-                        bucket_reserved_bytes: usage.bucket_reserved_bytes,
-                        bucket_reserved_receipts: usage.bucket_reserved_receipts,
-                        admissible_receipts: usage.admissible_receipts,
-                        scopes: usage
-                            .scopes
-                            .into_iter()
-                            .map(|s| GpuCollectorScope {
-                                prefix: s.prefix,
-                                reserved_bytes: s.reserved_bytes,
-                                reserved_receipts: s.reserved_receipts,
-                                observed_bytes: s.observed_bytes,
-                                observed_receipts: s.observed_receipts,
-                                max_bytes: s.max_bytes,
-                                max_receipts: s.max_receipts,
-                                remaining_bytes: s.remaining_bytes,
-                                remaining_receipts: s.remaining_receipts,
-                            })
-                            .collect(),
-                    },
-                })
-            }
             Command::ListArtifactRetention { query } => {
                 let state = self.task_state.lock();
                 let sessions = self.sessions.lock();
@@ -2793,13 +2704,6 @@ fn handle_driver_command(
         | Command::LoadUsageLedger { .. }
         | Command::ListInboxHistory { .. }
         | Command::LoadInboxNotifications { .. }
-        | Command::LoadCloudBilling { .. }
-        | Command::SaveCloudBillingScope { .. }
-        | Command::DiscoverCloudBillingExports { .. }
-        | Command::SyncCloudBillingReport { .. }
-        | Command::LoadCloudBillingReports { .. }
-        | Command::LoadCloudBillingCharges { .. }
-        | Command::LoadCloudBudgets { .. }
         | Command::LoadInbox
         | Command::ApplyGatewayInbox { .. }
         | Command::UpdateInboxItem { .. }
@@ -2833,7 +2737,6 @@ fn handle_driver_command(
         | Command::PreviewRoutineSchedule { .. }
         | Command::GenerateWorkflow { .. }
         | Command::ImportWorkspaceArtifact { .. }
-        | Command::LoadGpuCollectorUsage { .. }
         | Command::ListArtifactRetention { .. }
         | Command::CleanupArtifact { .. }
         | Command::ListArtifactLibrary { .. }

@@ -5,7 +5,7 @@ export type RemoteExecution = { kind: RemoteExecutionKind, requestId: string, ru
 /**
  * Current local receipt state; absence of a handle never proves no resource exists.
  */
-state: string, remoteProject: string, operationId: string | null, jobId: string | null, cancellationOperationId: string | null, cleanupState: string | null, stopRequested: boolean,
+state: string, remoteProject: string, operationId: string | null, stopRequested: boolean,
 /**
  * A persisted terminal/cleanup observation, not invoice finality or budget release.
  */

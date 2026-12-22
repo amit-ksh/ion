@@ -48,36 +48,3 @@ pub struct ArtifactCleanupReceipt {
     pub bytes: u64,
     pub cleaned_at: u64,
 }
-
-/// Owner diagnostics for the original collector of a selected GPU request.
-/// Remote receipt deletion is unavailable; these reservations remain held.
-#[derive(Clone, Debug, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct GpuCollectorScope {
-    pub prefix: String,
-    pub reserved_bytes: u64,
-    pub reserved_receipts: u32,
-    pub observed_bytes: u64,
-    pub observed_receipts: u32,
-    pub max_bytes: Option<u64>,
-    pub max_receipts: Option<u32>,
-    pub remaining_bytes: Option<u64>,
-    pub remaining_receipts: Option<u32>,
-}
-#[derive(Clone, Debug, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct GpuCollectorSnapshot {
-    pub request_id: Uuid,
-    pub bucket_name: String,
-    pub region: String,
-    pub prefix: String,
-    pub reserved_bytes: u64,
-    pub reserved_receipts: u32,
-    pub observed_bytes: u64,
-    pub observed_receipts: u32,
-    pub historical_unbounded_receipts: u32,
-    pub bucket_reserved_bytes: u64,
-    pub bucket_reserved_receipts: u32,
-    pub admissible_receipts: Option<u32>,
-    pub scopes: Vec<GpuCollectorScope>,
-}

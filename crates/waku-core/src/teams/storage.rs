@@ -2,7 +2,6 @@
 use super::*;
 
 pub(super) fn schema(db: &Connection) -> Result<()> {
-    crate::cloud_spending::schema(db)?;
     db.execute_batch("PRAGMA foreign_keys=ON;
         CREATE TABLE IF NOT EXISTS ion_team_runs (
             id TEXT PRIMARY KEY, root_task_id TEXT NOT NULL UNIQUE, project_id TEXT NOT NULL,
@@ -114,40 +113,6 @@ pub(super) fn schema(db: &Connection) -> Result<()> {
             compute_released INTEGER NOT NULL DEFAULT 0 CHECK(compute_released IN (0,1)),
             layer_released INTEGER NOT NULL DEFAULT 0 CHECK(layer_released IN (0,1)));
         CREATE INDEX IF NOT EXISTS ion_team_job_admission_project ON ion_team_job_admission(project_id);
-        CREATE TABLE IF NOT EXISTS ion_team_gpu_jobs (
-            request_id TEXT PRIMARY KEY,run_id TEXT NOT NULL REFERENCES ion_team_runs(id),
-            work_id TEXT NOT NULL REFERENCES ion_team_work(id),attempt_id TEXT NOT NULL,
-            project TEXT NOT NULL,signature TEXT NOT NULL,body TEXT NOT NULL,policy TEXT NOT NULL,
-            reserved_micros INTEGER NOT NULL,currency TEXT NOT NULL,deadline_at INTEGER NOT NULL,
-            state TEXT NOT NULL,creation_operation TEXT,job_id TEXT,cancellation_operation TEXT,
-            cancel_requested INTEGER NOT NULL DEFAULT 0,cancellation_key TEXT,remote_state TEXT,
-            compute_ids TEXT NOT NULL,UNIQUE(work_id,request_id));
-        CREATE INDEX IF NOT EXISTS ion_team_gpu_attempt ON ion_team_gpu_jobs(attempt_id,state);
-        CREATE INDEX IF NOT EXISTS ion_team_gpu_project ON ion_team_gpu_jobs(project,state);
-        CREATE INDEX IF NOT EXISTS ion_team_gpu_run ON ion_team_gpu_jobs(run_id,request_id);
-        CREATE UNIQUE INDEX IF NOT EXISTS ion_team_gpu_resource ON ion_team_gpu_jobs(project,job_id) WHERE job_id IS NOT NULL;
-        CREATE UNIQUE INDEX IF NOT EXISTS ion_team_gpu_operation ON ion_team_gpu_jobs(project,creation_operation) WHERE creation_operation IS NOT NULL;
-        CREATE TABLE IF NOT EXISTS ion_team_gpu_preflight (
-            request_id TEXT PRIMARY KEY REFERENCES ion_team_gpu_jobs(request_id),body TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS ion_team_gpu_prices (
-            request_id TEXT PRIMARY KEY REFERENCES ion_team_gpu_jobs(request_id),body TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS ion_team_gpu_inventory (
-            request_id TEXT NOT NULL REFERENCES ion_team_gpu_jobs(request_id),compute_id TEXT NOT NULL,
-            body TEXT NOT NULL,PRIMARY KEY(request_id,compute_id));
-        CREATE TABLE IF NOT EXISTS ion_team_gpu_cleanup (
-            request_id TEXT PRIMARY KEY REFERENCES ion_team_gpu_jobs(request_id),body TEXT NOT NULL,state TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS ion_team_gpu_results (
-            request_id TEXT PRIMARY KEY REFERENCES ion_team_gpu_jobs(request_id),
-            receipt TEXT NOT NULL,artifact_id TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS ion_team_gpu_maintenance (
-            request_id TEXT PRIMARY KEY REFERENCES ion_team_gpu_jobs(request_id),
-            next_poll_at INTEGER NOT NULL DEFAULT 0,busy_until INTEGER NOT NULL DEFAULT 0,
-            token TEXT,failures INTEGER NOT NULL DEFAULT 0,done INTEGER NOT NULL DEFAULT 0);
-        CREATE INDEX IF NOT EXISTS ion_team_gpu_maintenance_due ON ion_team_gpu_maintenance(done,next_poll_at,busy_until);
-        CREATE INDEX IF NOT EXISTS ion_team_gpu_collection ON ion_team_gpu_jobs(state,work_id,request_id);
-        CREATE TABLE IF NOT EXISTS ion_team_gpu_waits (
-            work_id TEXT PRIMARY KEY REFERENCES ion_team_work(id),
-            request_id TEXT NOT NULL UNIQUE REFERENCES ion_team_gpu_jobs(request_id));
         CREATE TABLE IF NOT EXISTS ion_team_workspaces (
             run_id TEXT PRIMARY KEY REFERENCES ion_team_runs(id), state TEXT NOT NULL, body TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS ion_team_workspace_handoffs (

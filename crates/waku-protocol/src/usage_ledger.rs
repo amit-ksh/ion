@@ -8,7 +8,6 @@ use uuid::Uuid;
 pub enum UsageLedgerKind {
     ModelCall,
     RemoteCommand,
-    GpuJob,
     SoloModelCall,
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, TS)]

@@ -690,7 +690,7 @@ fn registered_owner_remote_inventory_read_has_no_effect_and_rejects_foreign_curs
     oversized["query"]["limit"] = 33.into();
     assert!(super::portfolio::read(&f.engine, oversized).is_err());
     let mut foreign = query;
-    foreign["query"]["after"] = serde_json::json!({"kind":"gpu","requestId":Uuid::new_v4()});
+    foreign["query"]["after"] = serde_json::json!({"kind":"command","requestId":Uuid::new_v4()});
     assert!(super::portfolio::read(&f.engine, foreign).is_err());
     assert_eq!(f.engine.control.load().unwrap().revision, before_revision);
     assert_eq!(f.engine.tasks.lock().sessions.len(), before_tasks);

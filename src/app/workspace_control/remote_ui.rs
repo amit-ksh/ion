@@ -61,7 +61,6 @@ fn label(kind: RemoteExecutionKind) -> &'static str {
     match kind {
         RemoteExecutionKind::Model => "Sandbox model call",
         RemoteExecutionKind::Command => "Sandbox command",
-        RemoteExecutionKind::Gpu => "GPU job",
     }
 }
 impl Waku {
@@ -149,15 +148,6 @@ impl Waku {
                                         handle.push_str(&format!(" · Operation {id}"));
                                     } else if !entry.settled {
                                         handle.push_str(" · Operation handle unavailable");
-                                    }
-                                    if let Some(id) = &entry.job_id {
-                                        handle.push_str(&format!(" · Job {id}"));
-                                    }
-                                    if let Some(id) = &entry.cancellation_operation_id {
-                                        handle.push_str(&format!(" · Cancellation operation {id}"));
-                                    }
-                                    if let Some(state) = &entry.cleanup_state {
-                                        handle.push_str(&format!(" · Cleanup {state}"));
                                     }
                                     Rc::new(RemoteRow {
                                         entry,
@@ -259,15 +249,6 @@ impl Waku {
                 cx,
                 move |this, _, cx| this.open_workspace_run(run, cx),
             ))
-            .when(row.entry.kind == RemoteExecutionKind::Gpu, |body| {
-                let request = row.entry.request_id;
-                body.child(self.control_button(
-                    format!("collector-{request}"),
-                    "Collector storage",
-                    cx,
-                    move |this, _, cx| this.open_gpu_collector(request, cx),
-                ))
-            })
             .into_any_element()
     }
     pub(super) fn render_remote_executions(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -341,7 +322,6 @@ impl Waku {
             ("all", "All types", None),
             ("model", "Model calls", Some(RemoteExecutionKind::Model)),
             ("command", "Commands", Some(RemoteExecutionKind::Command)),
-            ("gpu", "GPU jobs", Some(RemoteExecutionKind::Gpu)),
         ] {
             bar = bar.child(
                 self.control_button(format!("remote-kind-{id}"), name, cx, move |this, _, cx| {
@@ -366,7 +346,7 @@ impl Waku {
         ));
         let mut body=div().track_focus(&self.control_ui.focus).tab_group().flex_1().min_h_0().flex().flex_col().gap(px(12.0)).p_0().child(bar)
    .child(div().text_size(sp(18.0)).text_color(theme.text).child("Remote executions"))
-   .child(div().text_size(sp(13.0)).text_color(theme.text_secondary).child("Saved sandbox and GPU records. Open a run to stop work or verify its original operation. Terminal receipts do not settle billing."));
+   .child(div().text_size(sp(13.0)).text_color(theme.text_secondary).child("Saved sandbox records. Open a run to stop work or verify its original operation."));
         if ui.busy {
             body = body.child(
                 div()

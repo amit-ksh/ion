@@ -30,7 +30,6 @@ const kinds: [RemoteExecutionKind | null, string][] = [
   [null, "All types"],
   ["model", "Model calls"],
   ["command", "Commands"],
-  ["gpu", "GPU jobs"],
 ];
 const initial = () => ({
   projectId: null as string | null,
@@ -174,8 +173,8 @@ export default function GatewayRemoteExecutionsScreen() {
               }
             />
             <Text style={[styles.body, { color: theme.textSecondary }]}>
-              Saved remote receipts. Stop requests, provider termination and GPU
-              cleanup remain separate.
+              Saved remote receipts. A stop request does not confirm that the
+              work has stopped.
             </Text>
             {result && (
               <Text style={[styles.body, { color: theme.textSecondary }]}>
@@ -213,11 +212,7 @@ export default function GatewayRemoteExecutionsScreen() {
               style={[styles.heading, { color: theme.text }]}
             >
               {item.teamName} ·{" "}
-              {item.kind === "gpu"
-                ? "GPU job"
-                : item.kind === "command"
-                  ? "Command"
-                  : "Model call"}
+              {item.kind === "command" ? "Command" : "Model call"}
             </Text>
             <Text style={[styles.body, { color: theme.text }]}>
               {item.objective}
@@ -230,15 +225,9 @@ export default function GatewayRemoteExecutionsScreen() {
             <Text style={[styles.body, { color: theme.textSecondary }]}>
               {item.operationAvailable
                 ? "Original operation recorded"
-                : item.jobAvailable
-                  ? "Original job recorded"
-                  : item.settled
-                    ? "No active operation recorded"
-                    : "Original handle unavailable; outcome remains unresolved"}
-              {item.cancellationAvailable
-                ? " · Cancellation operation recorded"
-                : ""}
-              {item.cleanupState ? ` · Cleanup ${item.cleanupState}` : ""}
+                : item.settled
+                  ? "No active operation recorded"
+                  : "Original handle unavailable; outcome remains unresolved"}
             </Text>
             <AutomationButton
               label="Open team task"

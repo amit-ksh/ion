@@ -723,277 +723,6 @@ test("revocation rejects queued and uncertain Inbox writes before any owner noti
   }
 });
 
-test("GPU budget totals require Usage read and cannot carry budget writes or private identities", async () => {
-  const f = setup();
-  try {
-    const publisher = await f.pair(["publish"]),
-      reader = await f.pair(["usageRead"]),
-      other = await f.pair(["inboxRead"]);
-    await f.call("/v1/device/portfolio", "PUT", publisher, { version: 1 });
-    const input = {
-      publisherId: publisher.id,
-      idempotencyKey: randomUUID(),
-      query: { kind: "cloudBudgets", query: { after: null, limit: 32 } },
-    };
-    expect(
-      (await f.call("/v1/device/portfolio/queries", "POST", other, input))
-        .status,
-    ).toBe(401);
-    expect(
-      (
-        await f.call("/v1/device/portfolio/queries", "POST", reader, {
-          ...input,
-          query: {
-            ...input.query,
-            query: { after: null, limit: 32, paused: false },
-          },
-        })
-      ).status,
-    ).toBe(400);
-    const response = await f.call(
-      "/v1/device/portfolio/queries",
-      "POST",
-      reader,
-      input,
-    );
-    expect(response.status).toBe(201);
-    const job = (await response.json()) as { id: string };
-    const row = {
-      id: randomUUID(),
-      name: "Training",
-      currency: "USD",
-      limitMicros: 1000,
-      heldMicros: 400,
-      availableMicros: 600,
-      paused: false,
-      requests: 1,
-    };
-    const result = {
-      kind: "cloudBudgets",
-      page: { budgets: [row], nextCursor: null, total: 1 },
-      pageTruncated: false,
-      servedAt: Date.now(),
-    };
-    expect(
-      (
-        await f.call(
-          `/v1/device/portfolio/queries/${job.id}/complete`,
-          "POST",
-          publisher,
-          {
-            result: {
-              ...result,
-              page: {
-                ...result.page,
-                budgets: [{ ...row, targets: ["private-host"] }],
-              },
-            },
-          },
-        )
-      ).status,
-    ).toBe(400);
-    expect(
-      (
-        await f.call(
-          `/v1/device/portfolio/queries/${job.id}/complete`,
-          "POST",
-          publisher,
-          { result },
-        )
-      ).status,
-    ).toBe(200);
-    const receipt = await f.call(
-      `/v1/device/portfolio/queries?key=${input.idempotencyKey}`,
-      "GET",
-      reader,
-    );
-    expect(
-      ((await receipt.json()) as any).job.result.page.budgets[0].heldMicros,
-    ).toBe(400);
-  } finally {
-    await f.gateway.close();
-  }
-});
-
-test("billing gateway reads enforce usageRead account/export identity redaction and revocation at completion", async () => {
-  const f = setup();
-  try {
-    const publisher = await f.pair(["publish"]),
-      reader = await f.pair(["usageRead"]),
-      denied = await f.pair(["inboxRead"]),
-      wrongOwner = await f.pair(["publish"]);
-    await f.call("/v1/device/portfolio", "PUT", publisher, { version: 1 });
-    const scope = randomUUID();
-    const report = {
-      scopeId: scope,
-      exportId: "export-1",
-      period: "2026-09",
-      currency: "USD",
-      billedCost: "-0.000000000000000001",
-      effectiveCost: "1.2",
-      contractedCost: "0",
-      rows: 1,
-      unattributedResourceRows: 1,
-      createdAt: "2026-10-01T00:00:00Z",
-      fetchedAt: 1,
-      archiveSha256: "a".repeat(64),
-      csvSha256: "b".repeat(64),
-      current: true,
-    };
-    const charge = {
-      ordinal: 1,
-      resourceType: "gpu",
-      category: "Usage",
-      class: null,
-      chargePeriodStart: "2026-09-01T00:00:00Z",
-      chargePeriodEnd: "2026-10-01T00:00:00Z",
-      billedCost: report.billedCost,
-      effectiveCost: "1.2",
-      contractedCost: "0",
-    };
-    const queries = [
-      { kind: "cloudBilling", query: { after: null, limit: 32 } },
-      {
-        kind: "cloudBillingReports",
-        query: { scopeId: scope, after: null, limit: 16 },
-      },
-      {
-        kind: "cloudBillingCharges",
-        query: {
-          scopeId: scope,
-          exportId: report.exportId,
-          after: null,
-          limit: 32,
-        },
-      },
-    ];
-    const pages = [
-      {
-        scopes: [
-          {
-            id: scope,
-            name: "Cloud costs",
-            currency: "USD",
-            revision: 1,
-            reports: [report],
-          },
-        ],
-        nextCursor: null,
-        total: 1,
-      },
-      { scopeId: scope, reports: [report], nextCursor: null, total: 1 },
-      { report, charges: [charge], nextCursor: null },
-    ];
-    for (const [index, query] of queries.entries()) {
-      const input = {
-        publisherId: publisher.id,
-        idempotencyKey: randomUUID(),
-        query,
-      };
-      expect(
-        (await f.call("/v1/device/portfolio/queries", "POST", denied, input))
-          .status,
-      ).toBe(401);
-      const response = await f.call(
-        "/v1/device/portfolio/queries",
-        "POST",
-        reader,
-        input,
-      );
-      expect(response.status).toBe(201);
-      const job = (await response.json()) as { id: string };
-      const result = {
-        kind: query.kind,
-        page: pages[index],
-        pageTruncated: false,
-        servedAt: Date.now(),
-      };
-      expect(
-        (
-          await f.call(
-            `/v1/device/portfolio/queries/${job.id}/complete`,
-            "POST",
-            wrongOwner,
-            { result },
-          )
-        ).status,
-      ).toBe(404);
-      const privateResult = structuredClone(result) as any;
-      if (index === 0)
-        privateResult.page.scopes[0].contractId = "private-contract";
-      else if (index === 1) privateResult.page.scopeId = randomUUID();
-      else privateResult.page.charges[0].resourceId = "private-resource";
-      expect(
-        (
-          await f.call(
-            `/v1/device/portfolio/queries/${job.id}/complete`,
-            "POST",
-            publisher,
-            { result: privateResult },
-          )
-        ).status,
-      ).toBe(400);
-      expect(
-        (
-          await f.call(
-            `/v1/device/portfolio/queries/${job.id}/complete`,
-            "POST",
-            publisher,
-            { result },
-          )
-        ).status,
-      ).toBe(200);
-      const receipt = (await (
-        await f.call(
-          `/v1/device/portfolio/queries?key=${input.idempotencyKey}`,
-          "GET",
-          reader,
-        )
-      ).json()) as any;
-      expect(receipt.job.result).toEqual(result);
-      expect(JSON.stringify(receipt)).not.toContain("private-contract");
-      expect(JSON.stringify(receipt)).not.toContain("private-resource");
-    }
-    const input = {
-      publisherId: publisher.id,
-      idempotencyKey: randomUUID(),
-      query: queries[0],
-    };
-    const job = (await (
-      await f.call("/v1/device/portfolio/queries", "POST", reader, input)
-    ).json()) as { id: string };
-    await f.call(`/v1/owner/devices/${reader.id}/revoke`, "POST", f.owner, {});
-    const rejected = (await (
-      await f.call(
-        `/v1/device/portfolio/queries/${job.id}/complete`,
-        "POST",
-        publisher,
-        {
-          result: {
-            kind: "cloudBilling",
-            page: pages[0],
-            pageTruncated: false,
-            servedAt: Date.now(),
-          },
-        },
-      )
-    ).json()) as any;
-    expect(rejected.status).toBe("rejected");
-    expect(rejected.result).toBeNull();
-    expect(
-      (
-        await f.call(
-          `/v1/device/portfolio/queries?key=${input.idempotencyKey}`,
-          "GET",
-          reader,
-        )
-      ).status,
-    ).toBe(401);
-  } finally {
-    await f.gateway.close();
-  }
-});
-
 test("remote inventory reads require Usage grant and reject cross-filter private or stale cursor results", async () => {
   const f = setup();
   try {
@@ -1011,7 +740,7 @@ test("remote inventory reads require Usage grant and reject cross-filter private
         kind: "remoteExecutions",
         query: {
           projectId,
-          kind: "gpu",
+          kind: "command",
           unresolvedOnly: true,
           after: null,
           limit: 1,
@@ -1026,7 +755,7 @@ test("remote inventory reads require Usage grant and reject cross-filter private
       await f.call("/v1/device/portfolio/queries", "POST", reader, input)
     ).json()) as { id: string };
     const row = {
-      kind: "gpu",
+      kind: "command",
       requestId,
       rootTaskId,
       projectId,
@@ -1034,15 +763,12 @@ test("remote inventory reads require Usage grant and reject cross-filter private
       objective: "Train",
       state: "canceling",
       operationAvailable: false,
-      jobAvailable: true,
-      cancellationAvailable: true,
-      cleanupState: "pending",
       stopRequested: true,
       settled: false,
     };
     const result = {
       kind: "remoteExecutions",
-      page: { entries: [row], nextCursor: { kind: "gpu", requestId } },
+      page: { entries: [row], nextCursor: { kind: "command", requestId } },
       pageTruncated: false,
       servedAt: Date.now(),
     };
@@ -1051,7 +777,7 @@ test("remote inventory reads require Usage grant and reject cross-filter private
       { remoteProject: "private-project" },
       { projectId: randomUUID() },
       { settled: true },
-      { kind: "command" },
+      { kind: "model" },
     ])
       expect(
         (

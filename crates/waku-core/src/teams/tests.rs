@@ -4466,9 +4466,6 @@ fn remote_inventory_seed(
         Command => {
             db.execute("INSERT INTO ion_team_jobs(request_id,run_id,work_id,attempt_id,image,project,signature,request,state,operation) VALUES(?1,?2,?3,?4,'image','cloud-a','signature','private-command-and-environment',?5,NULL)",values).unwrap();
         }
-        Gpu => {
-            db.execute("INSERT INTO ion_team_gpu_jobs(request_id,run_id,work_id,attempt_id,project,signature,body,policy,reserved_micros,currency,deadline_at,state,compute_ids) VALUES(?1,?2,?3,?4,'cloud-gpu','signature','private-body','private-policy',999,'USD',1000,?5,'[]')",values).unwrap();
-        }
     }
 }
 #[test]
@@ -4476,7 +4473,7 @@ fn remote_inventory_pages_all_kinds_without_exposing_requests() {
     use waku_protocol::remote_control::RemoteExecutionKind::*;
     let f = Fixture::new();
     let run = f.run();
-    for (kind, n) in [(Model, 1), (Model, 2), (Command, 1), (Gpu, 1)] {
+    for (kind, n) in [(Model, 1), (Model, 2), (Command, 1), (Command, 2)] {
         remote_inventory_seed(&f, &run, kind, Uuid::from_u128(n), "submitting");
     }
     let mut query = remote_inventory_query();
@@ -4491,7 +4488,7 @@ fn remote_inventory_pages_all_kinds_without_exposing_requests() {
     let next = f.store.list_remote_executions(query).unwrap();
     assert_eq!(
         next.entries.iter().map(|e| e.kind).collect::<Vec<_>>(),
-        vec![Command, Gpu]
+        vec![Command, Command]
     );
     assert!(next.next_cursor.is_none());
     let serialized = serde_json::to_string(&next).unwrap();
@@ -4502,50 +4499,26 @@ fn remote_inventory_pages_all_kinds_without_exposing_requests() {
         && !e.settled));
 }
 #[test]
-fn remote_inventory_terminal_gpu_requires_cleanup() {
+fn remote_inventory_hides_settled_work_from_the_unresolved_list() {
     use waku_protocol::remote_control::RemoteExecutionKind::*;
     let f = Fixture::new();
     let run = f.run();
-    let gpu = Uuid::new_v4();
-    for (kind, state) in [(Model, "SUCCESS"), (Command, "settled"), (Gpu, "CANCELLED")] {
-        remote_inventory_seed(
-            &f,
-            &run,
-            kind,
-            if kind == Gpu { gpu } else { Uuid::new_v4() },
-            state,
-        );
+    for (kind, state) in [
+        (Model, "SUCCESS"),
+        (Command, "settled"),
+        (Command, "running"),
+    ] {
+        remote_inventory_seed(&f, &run, kind, Uuid::new_v4(), state);
     }
-    let page = f
-        .store
-        .list_remote_executions(remote_inventory_query())
-        .unwrap();
-    assert_eq!(page.entries.len(), 1);
-    assert_eq!(page.entries[0].request_id, gpu);
-    assert!(!page.entries[0].settled);
-    f.store.connect().unwrap().execute("INSERT INTO ion_team_gpu_cleanup(request_id,body,state) VALUES(?,'private-cleanup-body','verified')",[gpu.to_string()]).unwrap();
-    assert!(
-        f.store
-            .list_remote_executions(remote_inventory_query())
-            .unwrap()
-            .entries
-            .is_empty()
-    );
     let mut query = remote_inventory_query();
+    let open = f.store.list_remote_executions(query.clone()).unwrap();
+    assert_eq!(open.entries.len(), 1);
+    assert_eq!(open.entries[0].state, "running");
     query.unresolved_only = false;
     query.limit = 64;
-    let page = f.store.list_remote_executions(query).unwrap();
-    assert_eq!(page.entries.len(), 3);
-    assert!(page.entries.iter().all(|e| e.settled));
-    assert_eq!(
-        page.entries
-            .iter()
-            .find(|e| e.kind == Gpu)
-            .unwrap()
-            .cleanup_state
-            .as_deref(),
-        Some("verified")
-    );
+    let all = f.store.list_remote_executions(query).unwrap();
+    assert_eq!(all.entries.len(), 3);
+    assert_eq!(all.entries.iter().filter(|e| e.settled).count(), 2);
 }
 #[test]
 fn remote_inventory_filters_and_cursor_scope_fences() {
@@ -4559,7 +4532,7 @@ fn remote_inventory_filters_and_cursor_scope_fences() {
     f.claim(run.id, run.work[0].id);
     remote_inventory_seed(&f, &run, Model, Uuid::new_v4(), "PENDING");
     remote_inventory_seed(&f, &run, Command, id, "canceling");
-    remote_inventory_seed(&f, &other, Gpu, Uuid::new_v4(), "running");
+    remote_inventory_seed(&f, &other, Command, Uuid::new_v4(), "running");
     let mut query = remote_inventory_query();
     query.project_id = Some(run.project_id);
     query.kind = Some(Command);
@@ -4579,7 +4552,7 @@ fn remote_inventory_filters_and_cursor_scope_fences() {
         kind: Command,
         request_id: id,
     });
-    query.kind = Some(Gpu);
+    query.kind = Some(Model);
     assert!(f.store.list_remote_executions(query.clone()).is_err());
     query.kind = None;
     query.project_id = Some(Uuid::new_v4());

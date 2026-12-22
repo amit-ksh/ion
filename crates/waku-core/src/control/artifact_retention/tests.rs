@@ -411,19 +411,7 @@ fn malformed_original_team_references_are_protected() {
     assert!(f.clean(&f.request(&artifact), 100).is_err());
 }
 #[test]
-fn gpu_and_command_recovery_summaries_are_retained() {
-    let f = Fixture::new();
-    let artifact = f.add();
-    let db = f.store.connect().unwrap();
-    db.execute_batch("CREATE TABLE ion_team_gpu_results(request_id TEXT,artifact_id TEXT)")
-        .unwrap();
-    db.execute(
-        "INSERT INTO ion_team_gpu_results VALUES('gpu',?)",
-        [artifact.id.to_string()],
-    )
-    .unwrap();
-    assert_eq!(f.state(artifact.id), ArtifactRetentionState::Protected);
-    assert!(f.clean(&f.request(&artifact), 100).is_err());
+fn command_recovery_summaries_are_retained() {
     let f = Fixture::new();
     let artifact = f.add();
     let artifact = f.team(&artifact, "completed", "completed");

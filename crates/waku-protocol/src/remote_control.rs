@@ -7,7 +7,6 @@ use uuid::Uuid;
 pub enum RemoteExecutionKind {
     Model,
     Command,
-    Gpu,
 }
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -42,9 +41,6 @@ pub struct RemoteExecution {
     pub state: String,
     pub remote_project: String,
     pub operation_id: Option<String>,
-    pub job_id: Option<String>,
-    pub cancellation_operation_id: Option<String>,
-    pub cleanup_state: Option<String>,
     pub stop_requested: bool,
     /// A persisted terminal/cleanup observation, not invoice finality or budget release.
     pub settled: bool,

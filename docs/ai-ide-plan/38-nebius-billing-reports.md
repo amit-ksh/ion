@@ -1,5 +1,7 @@
 # Nebius billing reports
 
+> **Removed.** Ion no longer includes this feature. The page is kept as a record.
+
 Updated 2026-10-12. Implemented in the Teams worktree, `codex/ion-agent-teams`.
 Not merged into `ion-prod`; no live account/export has been read.
 

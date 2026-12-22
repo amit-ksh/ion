@@ -12,9 +12,6 @@ export interface GatewayRemoteExecution {
   objective: string;
   state: string;
   operationAvailable: boolean;
-  jobAvailable: boolean;
-  cancellationAvailable: boolean;
-  cleanupState: string | null;
   stopRequested: boolean;
   settled: boolean;
 }
@@ -31,7 +28,7 @@ export interface GatewayRemoteResult {
   pageTruncated: boolean;
   servedAt: number;
 }
-const kinds: RemoteExecutionKind[] = ["model", "command", "gpu"];
+const kinds: RemoteExecutionKind[] = ["model", "command"];
 const object = (v: unknown): v is Record<string, any> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 const exact = (v: unknown, fields: string): v is Record<string, any> =>
@@ -95,7 +92,7 @@ export function validateGatewayRemoteResult(
     if (
       !exact(
         row,
-        "kind,requestId,rootTaskId,projectId,teamName,objective,state,operationAvailable,jobAvailable,cancellationAvailable,cleanupState,stopRequested,settled",
+        "kind,requestId,rootTaskId,projectId,teamName,objective,state,operationAvailable,stopRequested,settled",
       ) ||
       !cursor({ kind: row.kind, requestId: row.requestId }) ||
       !uuid(row.rootTaskId) ||
@@ -104,15 +101,9 @@ export function validateGatewayRemoteResult(
       !label(row.objective, 1000) ||
       !label(row.state) ||
       !row.state.trim() ||
-      (row.cleanupState !== null &&
-        (!label(row.cleanupState) || !row.cleanupState.trim())) ||
-      ![
-        "operationAvailable",
-        "jobAvailable",
-        "cancellationAvailable",
-        "stopRequested",
-        "settled",
-      ].every((k) => typeof row[k] === "boolean")
+      !["operationAvailable", "stopRequested", "settled"].every(
+        (k) => typeof row[k] === "boolean",
+      )
     )
       throw new Error("Invalid redacted remote receipt");
     const current = key({ kind: row.kind, requestId: row.requestId });

@@ -49,7 +49,6 @@ const KINDS: [UsageLedgerKind | null, string][] = [
   ["modelCall", "Team model calls"],
   ["soloModelCall", "Task model calls"],
   ["remoteCommand", "Remote commands"],
-  ["gpuJob", "GPU jobs"],
 ];
 const ENVIRONMENTS: [ExecutionEnvironment | null, string][] = [
   [null, "All environments"],
@@ -215,14 +214,6 @@ export default function UsageScreen() {
             <AutomationButton
               label="Remote executions"
               onPress={() => router.push("/remote-executions")}
-            />
-            <AutomationButton
-              label="Cloud billing"
-              onPress={() => router.push("/cloud-billing")}
-            />
-            <AutomationButton
-              label="GPU budgets"
-              onPress={() => router.push("/cloud-budgets")}
             />
             <AutomationRefresh
               refreshing={query.isFetching}
@@ -394,11 +385,9 @@ export default function UsageScreen() {
           <View style={[styles.row, { borderBottomColor: theme.border }]}>
             <Text style={[styles.title, { color: theme.text }]}>
               {e.model ??
-                (e.kind === "gpuJob"
-                  ? "GPU job"
-                  : e.kind === "remoteCommand"
-                    ? "Remote command"
-                    : "Model request")}
+                (e.kind === "remoteCommand"
+                  ? "Remote command"
+                  : "Model request")}
             </Text>
             <Text style={[styles.body, { color: theme.textSecondary }]}>
               {projects.get(e.projectId) ??

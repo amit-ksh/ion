@@ -1,5 +1,7 @@
 # GPU collector retention and admission
 
+> **Removed.** Ion no longer includes this feature. The page is kept as a record.
+
 ## Owner choice
 
 Keep collector receipts until explicitly cleaned. New launches with result storage require an owner-approved allowance; there is no TTL, automatic cleanup, or agent cleanup authority. The allowance is separate from the dedicated workspace filesystem limit in [59](59-gpu-workspace-storage-limits.md) and from compute/spending settlement.

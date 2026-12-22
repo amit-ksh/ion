@@ -88,7 +88,6 @@ impl UsageRow {
         let title = entry.model.clone().unwrap_or_else(|| {
             match entry.kind {
                 UsageLedgerKind::RemoteCommand => "Remote command",
-                UsageLedgerKind::GpuJob => "GPU job",
                 _ => "Model request",
             }
             .into()
@@ -165,9 +164,6 @@ impl Waku {
                         if this.settings_page != Some(SettingsPage::Usage) {
                             this.control_ui.usage.polling = false;
                             return false;
-                        }
-                        if this.control_ui.budgets.open {
-                            this.refresh_cloud_budgets(cx);
                         }
                         if !this.control_ui.usage.history && !this.usage_resource_open() {
                             this.refresh_usage_ledger(cx);
@@ -262,19 +258,12 @@ impl Waku {
     }
 
     fn usage_resource_open(&self) -> bool {
-        self.control_ui.collector.request.is_some()
-            || self.control_ui.resources.open
-            || self.control_ui.remote.open
-            || self.control_ui.billing.open
-            || self.control_ui.budgets.open
+        self.control_ui.resources.open || self.control_ui.remote.open
     }
 
     fn close_usage_resources(&mut self) {
         self.control_ui.remote.close();
         self.control_ui.resources.close();
-        self.control_ui.collector.close();
-        self.control_ui.billing.close();
-        self.control_ui.budgets.open = false;
     }
 
     pub(in crate::app) fn render_usage_settings(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -312,48 +301,29 @@ impl Waku {
             &menu,
             MenuAlign::BelowRight,
             move |_| {
-                [
-                    "GPU budgets",
-                    "Remote executions",
-                    "Cloud billing",
-                    "Command resources",
-                ]
-                .into_iter()
-                .enumerate()
-                .map(|(index, label)| {
-                    let weak = weak.clone();
-                    MenuItem::new(label, move |_, cx| {
-                        let _ = weak.update(cx, |this, cx| {
-                            this.close_usage_resources();
-                            match index {
-                                0 => {
-                                    this.control_ui.budgets.open = true;
-                                    this.refresh_cloud_budgets(cx);
+                ["Remote executions", "Command resources"]
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, label)| {
+                        let weak = weak.clone();
+                        MenuItem::new(label, move |_, cx| {
+                            let _ = weak.update(cx, |this, cx| {
+                                this.close_usage_resources();
+                                match index {
+                                    0 => this.open_remote_executions(cx),
+                                    _ => this.open_command_resources(cx),
                                 }
-                                1 => this.open_remote_executions(cx),
-                                2 => {
-                                    this.control_ui.billing.open = true;
-                                    this.refresh_cloud_billing(cx);
-                                }
-                                _ => this.open_command_resources(cx),
-                            }
-                            cx.notify();
-                        });
+                                cx.notify();
+                            });
+                        })
                     })
-                })
-                .collect()
+                    .collect()
             },
         ));
-        let content = if self.control_ui.collector.request.is_some() {
-            self.render_gpu_collector(cx)
-        } else if self.control_ui.resources.open {
+        let content = if self.control_ui.resources.open {
             self.render_command_resources(cx)
         } else if self.control_ui.remote.open {
             self.render_remote_executions(cx)
-        } else if self.control_ui.billing.open {
-            self.render_cloud_billing(cx)
-        } else if self.control_ui.budgets.open {
-            self.render_cloud_budgets(cx)
         } else if self.control_ui.usage.history {
             self.render_usage_history_settings(cx)
         } else {

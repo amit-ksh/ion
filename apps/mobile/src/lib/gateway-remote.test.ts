@@ -31,7 +31,7 @@ const pairing: GatewayPairing = {
   grants: ["usageRead", "taskRead", "taskControl"],
 };
 const row: GatewayRemoteExecution = {
-  kind: "gpu",
+  kind: "command",
   requestId: randomUUID(),
   rootTaskId: taskId,
   projectId: project,
@@ -39,9 +39,6 @@ const row: GatewayRemoteExecution = {
   objective: "Train",
   state: "canceling",
   operationAvailable: false,
-  jobAvailable: true,
-  cancellationAvailable: true,
-  cleanupState: "pending",
   stopRequested: true,
   settled: false,
 };

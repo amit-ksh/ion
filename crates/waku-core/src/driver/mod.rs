@@ -24,11 +24,6 @@ mod team_completion;
 pub(crate) mod team_deepseek;
 pub(crate) mod team_fx;
 mod team_gate;
-#[expect(
-    dead_code,
-    reason = "GPU lifecycle is not exposed until durable waits, accounting and resource policies are integrated"
-)]
-pub(crate) mod team_gpu;
 pub(crate) mod team_grok;
 pub(crate) mod team_jobs;
 pub(crate) mod team_kimi;

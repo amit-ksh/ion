@@ -31,8 +31,6 @@ pub mod artifact_retention;
 pub mod attachments;
 pub mod blob;
 pub mod checkpoint;
-pub mod cloud_billing;
-pub mod cloud_spending;
 pub mod command_resources;
 pub mod composer;
 pub mod computer_use;

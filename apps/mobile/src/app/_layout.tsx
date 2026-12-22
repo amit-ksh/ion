@@ -197,12 +197,7 @@ function AppNavigator() {
           options={{ ...surfaceHeader, title: "Review" }}
         />
         <Stack.Protected guard={MOBILE_CLOUD_SERVICES}>
-        <Stack.Screen name="cloud-billing" options={{ title: 'Cloud billing' }} />
         <Stack.Screen name="cloud-deployments" options={{ title: 'Deployments' }} />
-        <Stack.Screen
-          name="cloud-budgets"
-          options={{ ...surfaceHeader, title: "GPU budgets" }}
-        />
         </Stack.Protected>
         <Stack.Screen
           name="inbox"
@@ -254,14 +249,6 @@ function AppNavigator() {
       <Stack.Screen
         name="gateway-remote-executions"
         options={{ title: "Remote executions" }}
-      />
-      <Stack.Screen
-        name="gateway-cloud-billing"
-        options={{ title: "Cloud billing" }}
-      />
-      <Stack.Screen
-        name="gateway-cloud-budgets"
-        options={{ title: "GPU budgets" }}
       />
       <Stack.Screen
         name="gateway-workflow-history"

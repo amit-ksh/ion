@@ -1,5 +1,7 @@
 # Gateway billing history
 
+> **Removed.** Ion no longer includes this feature. The page is kept as a record.
+
 ## Implemented
 
 The personal gateway exposes three bounded, read-only owner portfolio queries:

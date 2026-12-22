@@ -6,7 +6,7 @@ import type {
   RemoteExecutionKind,
 } from "@waku/client";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const kinds: RemoteExecutionKind[] = ["model", "command", "gpu"];
+const kinds: RemoteExecutionKind[] = ["model", "command"];
 const cursorValid = (cursor: RemoteExecutionCursor) =>
   kinds.includes(cursor.kind) && UUID.test(cursor.requestId);
 const key = (cursor: RemoteExecutionCursor) =>
