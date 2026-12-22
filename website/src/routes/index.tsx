@@ -423,7 +423,7 @@ function Loops() {
     <section id="loops" aria-labelledby="loops-title" className="border-b border-rule bg-canvas py-20 sm:py-28">
       <div className={container}>
         <SectionHead id="loops-title" title={<>Loops that end when it <B>works</B></>}>
-          Build, check, review, and go round again until it passes. A stage can be one agent, a whole team, or commands Ion runs itself.
+          Build, check, review, and go round again until it passes. A stage can be one agent, several side by side, a whole team, or commands Ion runs itself.
         </SectionHead>
         <ol className="mt-14 grid grid-cols-1 gap-3 md:grid-cols-4">
           {STAGES.map((stage) => {
