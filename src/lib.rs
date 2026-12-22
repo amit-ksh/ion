@@ -354,88 +354,87 @@ pub fn run() {
             })
             .detach();
 
-            let (window_bounds, display_id) = restored_window_placement(cx);
-            let window = cx
-                .open_window(
-                    WindowOptions {
-                        titlebar: Some(TitlebarOptions {
-                            title: Some(PUBLIC_NAME.into()),
-                            // Windows creates the window without `WS_CAPTION`
-                            // either way; asking for the transparent titlebar
-                            // is what extends the client area over the frame
-                            // so Waku's own header can host the caption
-                            // buttons and drag region.
-                            appears_transparent: cfg!(any(
-                                target_os = "macos",
-                                target_os = "windows"
-                            )),
-                            traffic_light_position: cfg!(target_os = "macos")
-                                .then(|| point(px(16.0), px(17.0))),
-                        }),
-                        // Waku moves its custom macOS titlebar explicitly. Keep
-                        // the NSWindow movable so native controls and Window-menu
-                        // tiling remain enabled.
-                        is_movable: true,
-                        app_owns_titlebar_drag: cfg!(target_os = "macos"),
-                        window_background: if cfg!(target_os = "macos") {
-                            WindowBackgroundAppearance::Blurred
-                        } else {
-                            WindowBackgroundAppearance::Opaque
-                        },
-                        app_id: Some(APP_ID.to_owned()),
-                        // GPUI defaults to compositor/server decorations. If a
-                        // Wayland compositor declines them, it reports the
-                        // client fallback and Waku renders that frame itself.
-                        #[cfg(target_os = "linux")]
-                        icon: crate::platform::linux_app_icon(),
-                        window_bounds: Some(window_bounds),
-                        display_id,
-                        window_min_size: Some(size(px(MIN_WINDOW_WIDTH), px(MIN_WINDOW_HEIGHT))),
-                        ..Default::default()
-                    },
-                    move |window, cx| {
-                        crate::platform::configure_main_window_close_behavior(window, cx);
-                        let waku = Waku::new(window, cx, daemon);
-                        let composer_focus = waku.read(cx).composer_focus(cx);
-                        window.focus(&composer_focus, cx);
-                        waku
-                    },
-                )
-                .expect("failed to open Ion window");
+            let opening = crate::app::Opening::load(daemon, None);
+            open_window(cx, opening).expect("failed to open Ion window");
 
-            cx.on_system_notification_response({
-                let window = window;
-                move |response, cx| {
-                    let Some(session_id) = crate::app::task_id_from_notification_tag(&response.tag)
-                    else {
-                        return;
-                    };
-                    window
-                        .update(cx, |waku, window, cx| {
-                            waku.open_task_from_notification(session_id, cx);
-                            window.activate_window();
-                            cx.activate(true);
-                        })
-                        .ok();
-                    cx.dismiss_system_notification(&response.tag);
-                }
+            cx.on_system_notification_response(move |response, cx| {
+                let Some(session_id) = crate::app::task_id_from_notification_tag(&response.tag)
+                else {
+                    return;
+                };
+                crate::app::open_notified_task(session_id, cx);
+                cx.dismiss_system_notification(&response.tag);
             });
-
-            window
-                .update(cx, |_, window, cx| {
-                    crate::platform::configure_sidebar_material(
-                        window,
-                        crate::theme::Theme::current(cx).is_dark,
-                    );
-                    cx.activate(true);
-                })
-                .ok();
 
             set_app_menus(cx, updater_available);
             // A Linux handoff retains the previous prefix until this freshly
             // relaunched build has successfully opened its main window.
             crate::updater::signal_relaunch_ready();
         });
+}
+
+/// Open the window of this computer, or of another one it is connected to.
+pub(crate) fn open_window(cx: &mut App, opening: crate::app::Opening) -> anyhow::Result<()> {
+    let computer = opening.remote.as_ref().map(|remote| remote.computer.id);
+    let title = match &opening.remote {
+        Some(remote) => format!("{} · {PUBLIC_NAME}", remote.computer.name),
+        None => PUBLIC_NAME.to_owned(),
+    };
+    let (window_bounds, display_id) = restored_window_placement(cx);
+    let window = cx.open_window(
+        WindowOptions {
+            titlebar: Some(TitlebarOptions {
+                title: Some(title.into()),
+                // Windows creates the window without `WS_CAPTION`
+                // either way; asking for the transparent titlebar
+                // is what extends the client area over the frame
+                // so Waku's own header can host the caption
+                // buttons and drag region.
+                appears_transparent: cfg!(any(target_os = "macos", target_os = "windows")),
+                traffic_light_position: cfg!(target_os = "macos")
+                    .then(|| point(px(16.0), px(17.0))),
+            }),
+            // Waku moves its custom macOS titlebar explicitly. Keep
+            // the NSWindow movable so native controls and Window-menu
+            // tiling remain enabled.
+            is_movable: true,
+            app_owns_titlebar_drag: cfg!(target_os = "macos"),
+            window_background: if cfg!(target_os = "macos") {
+                WindowBackgroundAppearance::Blurred
+            } else {
+                WindowBackgroundAppearance::Opaque
+            },
+            app_id: Some(APP_ID.to_owned()),
+            // GPUI defaults to compositor/server decorations. If a
+            // Wayland compositor declines them, it reports the
+            // client fallback and Waku renders that frame itself.
+            #[cfg(target_os = "linux")]
+            icon: crate::platform::linux_app_icon(),
+            window_bounds: Some(window_bounds),
+            display_id,
+            window_min_size: Some(size(px(MIN_WINDOW_WIDTH), px(MIN_WINDOW_HEIGHT))),
+            ..Default::default()
+        },
+        move |window, cx| {
+            if computer.is_none() {
+                crate::platform::configure_main_window_close_behavior(window, cx);
+            }
+            let waku = Waku::new(window, cx, opening);
+            let composer_focus = waku.read(cx).composer_focus(cx);
+            window.focus(&composer_focus, cx);
+            waku
+        },
+    )?;
+
+    crate::app::remember_window(computer, window.into(), cx);
+    window.update(cx, |_, window, cx| {
+        crate::platform::configure_sidebar_material(
+            window,
+            crate::theme::Theme::current(cx).is_dark,
+        );
+        cx.activate(true);
+    })?;
+    Ok(())
 }
 
 /// Rebuild the native menu bar in the active locale. GPUI menus own their

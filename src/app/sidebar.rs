@@ -1134,6 +1134,7 @@ impl Waku {
                         )
                     }),
             )
+            .children(self.render_computer_switcher(cx))
             .child(self.render_sidebar_footer(cx))
     }
 

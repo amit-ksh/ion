@@ -58,6 +58,7 @@ pub mod opencode_pool;
 pub mod opencode_session;
 pub mod persistence;
 pub mod pi_session;
+mod project_folder;
 pub mod projectless;
 pub mod settings;
 pub mod skills;

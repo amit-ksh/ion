@@ -225,6 +225,34 @@ handoff.continue_with: 別のエージェントで続ける…
 handoff.continued_from: "%{provider} からの続き"
 handoff.limit_reached: "%{provider} のプラン上限に達しました"
 handoff.limit_reached_account: "%{account} の %{provider} プラン上限に達しました"
+computers.title: "コンピューター"
+computers.description: "別のPCやレンタルサーバーでエージェントを動かせます。IonはあなたのSSH設定で接続し、このアプリを閉じても作業は続きます。"
+computers.this_computer: "このコンピューター"
+computers.add: "コンピューターを追加"
+computers.save: "追加"
+computers.open: "開く"
+computers.connecting: "接続中…"
+computers.installing: "インストール中…"
+computers.try_again: "再試行"
+computers.name: "名前（任意）"
+computers.name_placeholder: "ビルドサーバー"
+computers.address: "SSHアドレス、またはSSH設定にある名前"
+computers.port: "ポート（任意）"
+computers.port_invalid: "1〜65535のポートを入力してください"
+computers.key_hint: "LinuxとmacOSに対応。SSH鍵で接続できる必要があり、Ionはパスワードを尋ねません。エージェントはそのコンピューターのサインインを使い、あなたのものはコピーされません。"
+computers.trust: "初回接続です。次のフィンガープリントがあなたのコンピューターのものか確認してください："
+computers.trust_action: "信頼して続ける"
+computers.install: "このコンピューターにはまだIonがありません。そのホームフォルダーにインストールしますか？管理者権限は不要です。"
+computers.install_action: "インストール"
+computers.replace: "別のバージョンのIonが動いています。更新すると、そのコンピューターで進行中の作業は停止します。"
+computers.replace_action: "更新して再起動"
+computers.cores: "%{count}コア"
+computers.unreachable: "現在接続できません。作業は続いている可能性があり、復帰後にこのウィンドウへ反映されます。"
+computers.window_title: "%{name} で作業中"
+computers.window_description: "このウィンドウのタスク、ループ、エージェントは、そのコンピューターのファイルとサインインを使って実行されます。ウィンドウを閉じても続きます。"
+computers.project: "プロジェクトを追加：そこにあるフォルダー、またはクローンするGitアドレス"
+computers.project_adding: "追加中…"
+computers.project_failed: "プロジェクトを追加できませんでした"
 model_servers.title: 自分のコンピューターのモデル
 model_servers.description: Ion Agent は OpenAI 互換 API に対応したサーバーを使用できます。このコンピューター上のサーバーならキーは不要で、費用もかかりません。先に起動してから追加してください。
 model_servers.name: 名前
@@ -685,7 +713,6 @@ workspace.worktree: ワークツリー
 terminal.starting: ターミナルを起動中…
 
 project.add_project: プロジェクトを追加
-errors.remote_project_picker: デーモンホスト上のプロジェクトを追加するにはリモートパス選択が必要ですが、まだ利用できません
 
 session.stopped: 停止しました
 session.turn_completed: ターンが完了しました

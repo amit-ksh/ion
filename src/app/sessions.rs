@@ -1766,8 +1766,7 @@ impl Waku {
 
     pub(super) fn add_project(&mut self, cx: &mut Context<Self>) {
         if self.daemon.is_remote() {
-            self.show_toast(tr!("errors.remote_project_picker"));
-            cx.notify();
+            self.ask_remote_project(cx);
             return;
         }
         let receiver = cx.prompt_for_paths(PathPromptOptions {
@@ -1781,19 +1780,24 @@ impl Waku {
                 && let Some(path) = paths.into_iter().next()
             {
                 let _ = this.update(cx, |this, cx| {
-                    if let Some(existing) = this.state.projects.iter().find(|p| p.path == path) {
-                        this.select_project(existing.id, cx);
-                        return;
-                    }
-                    let project = Project::from_path(path);
-                    let project_id = project.id;
-                    this.state.projects.push(project);
-                    this.analytics.track(crate::analytics::Event::ProjectAdded);
-                    this.create_session_for(project_id, this.state.last_provider, cx);
+                    this.open_project_folder(path, cx);
                 });
             }
         })
         .detach();
+    }
+
+    /// Select the project at `path`, adding it first when it is new.
+    pub(super) fn open_project_folder(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        if let Some(existing) = self.state.projects.iter().find(|p| p.path == path) {
+            self.select_project(existing.id, cx);
+            return;
+        }
+        let project = Project::from_path(path);
+        let project_id = project.id;
+        self.state.projects.push(project);
+        self.analytics.track(crate::analytics::Event::ProjectAdded);
+        self.create_session_for(project_id, self.state.last_provider, cx);
     }
 
     pub(super) fn create_projectless_session(&mut self, cx: &mut Context<Self>) {

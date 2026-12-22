@@ -60,6 +60,7 @@ regex = "1"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
 rust-i18n = "4"
 rust-umami = "0.1.1"
+sha2 = "0.10"
 smol = "2"
 ropey = "=2.0.0-beta.1"
 futures-lite = "2"

@@ -52,6 +52,8 @@ tasks at no cost. Any OpenAI-compatible service works too, with your own key. Se
   [workflows](docs/workflows.md).
 - Use several Claude Code and Codex accounts, and carry a task on with another
   account or agent. See [providers](docs/providers.md).
+- Work on another PC or a rented server over SSH, and close the laptop while it continues.
+  See [other computers](docs/computers.md).
 - Set monthly budgets for agents and projects.
 - Keep projects and independent agent sessions in one native app.
 - Switch models, reasoning effort, and access modes from a shared interface.

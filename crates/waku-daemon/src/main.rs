@@ -77,7 +77,7 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn daemon_token() -> anyhow::Result<String> {
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     if let Some(path) = std::env::var_os("WAKU_DAEMON_TOKEN_FILE") {
         if std::env::var_os(DAEMON_TOKEN_ENV).is_some() {
             bail!("Set either WAKU_DAEMON_TOKEN_FILE or WAKU_DAEMON_TOKEN");

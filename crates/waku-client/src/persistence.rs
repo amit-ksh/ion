@@ -867,6 +867,8 @@ pub struct StateStore {
     app_state_path: PathBuf,
     app_settings_path: PathBuf,
     legacy_settings_paths: Vec<PathBuf>,
+    /// False for a window onto another computer.
+    owns_app_settings: bool,
     daemon: DaemonSupervisor,
     remote_default_cwd: Mutex<Option<PathBuf>>,
     /// A task snapshot may only be written after this client has successfully
@@ -898,10 +900,22 @@ impl StateStore {
             app_state_path: default_app_state_path(),
             app_settings_path: default_app_settings_path(),
             legacy_settings_paths: default_legacy_settings_paths(),
+            owns_app_settings: true,
             path: Self::default_path(),
             daemon,
             remote_default_cwd: Mutex::new(None),
             task_state_loaded: AtomicBool::new(false),
+        }
+    }
+
+    /// The same store for a window onto another computer. Look and language
+    /// are read from this computer's settings and never written from there,
+    /// and the window remembers its own selection and size.
+    pub fn for_computer(daemon: DaemonSupervisor, computer: Uuid) -> Self {
+        Self {
+            app_state_path: crate::computers::window_state_path(computer),
+            owns_app_settings: false,
+            ..Self::remote(daemon)
         }
     }
 
@@ -1132,6 +1146,9 @@ impl StateStore {
     }
 
     fn write_app_settings(&self, settings: &AppSettings) -> io::Result<()> {
+        if !self.owns_app_settings {
+            return Ok(());
+        }
         write_json_atomically(&self.app_settings_path, settings)
     }
 

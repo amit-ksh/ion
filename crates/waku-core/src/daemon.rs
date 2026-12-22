@@ -853,6 +853,9 @@ impl Backend for WakuBackend {
                 )?;
                 Ok(ResponsePayload::WorkflowDraft { workflow })
             }
+            Command::PrepareProject { source } => Ok(ResponsePayload::ProjectFolder {
+                path: crate::project_folder::prepare(&source)?,
+            }),
             Command::ListWorkflowFiles { project_id } => Ok(ResponsePayload::WorkflowFiles {
                 files: crate::workflow_library::files(&self.project_path(project_id)?)?,
             }),
@@ -3056,6 +3059,7 @@ fn handle_driver_command(
         | Command::SetRoutinePaused { .. }
         | Command::PreviewRoutineSchedule { .. }
         | Command::GenerateWorkflow { .. }
+        | Command::PrepareProject { .. }
         | Command::ListWorkflowFiles { .. }
         | Command::OpenWorkflow { .. }
         | Command::ExportWorkflow { .. }

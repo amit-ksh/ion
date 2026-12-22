@@ -4163,7 +4163,7 @@ impl Waku {
 }
 /// A dropdown trigger shaped like a comfortable text field, so a form's
 /// selects and inputs read as one set.
-fn form_select(
+pub(super) fn form_select(
     id: impl Into<SharedString>,
     value: impl Into<SharedString>,
     theme: &Theme,

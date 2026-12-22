@@ -19,7 +19,7 @@ use crate::usage::PlanUsage;
 use crate::usage_history::{UsageHistory, UsageWindow};
 use crate::workspace::{WorkspaceOperation, WorkspaceResult};
 
-pub const PROTOCOL_VERSION: u32 = 53;
+pub const PROTOCOL_VERSION: u32 = 54;
 pub const MAX_WIRE_MESSAGE_BYTES: usize = 48 * 1024 * 1024;
 pub const DAEMON_TOKEN_ENV: &str = "WAKU_DAEMON_TOKEN";
 pub const DAEMON_ADDRESS_ENV: &str = "WAKU_DAEMON_ADDRESS";
@@ -428,6 +428,11 @@ pub enum Command {
         model: Option<String>,
     },
     /// Workflow files in the project's `.ion/workflows` folder.
+    /// Find or clone a project folder on the daemon's computer. `source` is a
+    /// path there, or an `https` or `ssh` Git address.
+    PrepareProject {
+        source: String,
+    },
     ListWorkflowFiles {
         project_id: Uuid,
     },
@@ -826,6 +831,9 @@ pub enum ResponsePayload {
     },
     Board {
         board: crate::board::Board,
+    },
+    ProjectFolder {
+        path: PathBuf,
     },
     WorkflowFiles {
         files: Vec<crate::workflow_files::WorkflowFileEntry>,

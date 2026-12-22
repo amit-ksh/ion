@@ -21,6 +21,15 @@ use waku_protocol::{
 
 const READ_POLL_INTERVAL: Duration = Duration::from_millis(25);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
+/// The daemon answers these only after an agent or a download has finished, and
+/// it has a shorter limit of its own.
+const LONG_REQUEST_TIMEOUT: Duration = Duration::from_secs(900);
+fn patience(command: &Command) -> Duration {
+    match command {
+        Command::GenerateWorkflow { .. } | Command::PrepareProject { .. } => LONG_REQUEST_TIMEOUT,
+        _ => REQUEST_TIMEOUT,
+    }
+}
 const MAX_BUFFERED_EVENTS_PER_RUNTIME: usize = 4096;
 
 /// A completed daemon response rejecting a request, distinct from transport loss.
@@ -186,6 +195,7 @@ impl DaemonClient {
             bail!("Ion daemon is disconnected");
         }
         let request_id = Uuid::new_v4();
+        let patience = patience(&command);
         let (response, response_rx) = bounded(1);
         self.inner.pending.lock().insert(request_id, response);
         let message = ClientMessage::Request(Request {
@@ -203,7 +213,7 @@ impl DaemonClient {
             self.inner.pending.lock().remove(&request_id);
             bail!("Ion daemon connection is closed");
         }
-        match response_rx.recv_timeout(REQUEST_TIMEOUT) {
+        match response_rx.recv_timeout(patience) {
             Ok(Ok(payload)) => Ok(payload),
             Ok(Err(RequestFailure::Rejected(error))) => Err(anyhow::Error::new(DaemonRejection {
                 message: error.message,

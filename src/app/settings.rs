@@ -1736,7 +1736,12 @@ impl Waku {
                     .into_any_element(),
                 SettingsPage::Skills => self.render_skills_settings(cx),
                 SettingsPage::Usage => self.render_usage_settings(cx),
-                SettingsPage::Daemon => self.render_daemon_settings(cx),
+                SettingsPage::Daemon => div()
+                    .child(self.render_computers(cx))
+                    .when(self.remote.is_none(), |page| {
+                        page.child(self.render_daemon_settings(cx))
+                    })
+                    .into_any_element(),
                 SettingsPage::ComputerUse => self.render_computer_use_settings(cx),
                 SettingsPage::Appearance => self.render_appearance_settings(cx),
             });

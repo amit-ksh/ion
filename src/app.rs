@@ -1125,6 +1125,9 @@ pub struct Waku {
     provider_path_input: Entity<TextInput>,
     accounts: accounts::AccountsUi,
     model_servers: model_servers::ModelServersUi,
+    computers: computers::ComputersUi,
+    /// The other computer this window works on.
+    remote: Option<RemoteComputer>,
     credential_inputs: HashMap<crate::credentials::CredentialKind, Entity<TextInput>>,
     onboarding_ui: onboarding::OnboardingUi,
     gateway_url_input: Entity<TextInput>,
@@ -1653,6 +1656,7 @@ mod command_palette;
 mod commit_dialog;
 mod components;
 mod composer;
+mod computers;
 mod daemon_pairing;
 mod drafts;
 mod file_search;
@@ -1662,6 +1666,7 @@ mod home;
 mod home_overview;
 mod image_preview;
 mod model_servers;
+pub use computers::{Opening, RemoteComputer, open_notified_task, remember_window};
 mod onboarding;
 mod render;
 mod right_panel;
@@ -1983,26 +1988,27 @@ impl Waku {
         }
     }
 
-    pub fn new(
-        window: &mut Window,
-        cx: &mut App,
-        daemon: waku_client::DaemonSupervisor,
-    ) -> Entity<Self> {
-        let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-        let store = StateStore::remote(daemon.clone());
+    pub fn new(window: &mut Window, cx: &mut App, opening: Opening) -> Entity<Self> {
+        let Opening {
+            daemon,
+            remote,
+            store,
+            mut state,
+            draft_store: composer_draft_store,
+            drafts: composer_drafts,
+        } = opening;
         let daemon_hostname = crate::daemon::local_hostname().unwrap_or_else(|| "this-mac".into());
-        let composer_draft_store = ComposerDraftStore::remote(daemon.clone());
-        let composer_drafts = composer_draft_store.load().unwrap_or_default();
-        let mut state = store.load_or_fresh(cwd);
         state.sidebar_grouping = SidebarGrouping::Project;
         let home_directory = crate::projectless::home_directory();
         state.apply_daemon_settings(daemon.settings());
         let onboarding_progress = state.onboarding_progress();
-        let onboarding_open = waku_client::onboarding::should_show(
-            onboarding_progress.as_ref(),
-            state.window_state.is_some(),
-            state.sessions.iter().any(AgentSession::has_started),
-        );
+        // Setup belongs to this computer; another one is only visited.
+        let onboarding_open = remote.is_none()
+            && waku_client::onboarding::should_show(
+                onboarding_progress.as_ref(),
+                state.window_state.is_some(),
+                state.sessions.iter().any(AgentSession::has_started),
+            );
         let onboarding_step = onboarding_progress.map(|p| p.step).unwrap_or_default();
 
         if let Err(error) = daemon.update_settings(state.daemon_settings()) {
@@ -2019,18 +2025,20 @@ impl Waku {
             state.analytics_id,
             state.analytics_enabled,
         );
-        analytics.track(crate::analytics::Event::AppLaunched {
-            task_count: state
-                .sessions
-                .iter()
-                .filter(|session| session.has_started())
-                .count(),
-            project_count: state
-                .projects
-                .iter()
-                .filter(|project| !project.is_projectless())
-                .count(),
-        });
+        if remote.is_none() {
+            analytics.track(crate::analytics::Event::AppLaunched {
+                task_count: state
+                    .sessions
+                    .iter()
+                    .filter(|session| session.has_started())
+                    .count(),
+                project_count: state
+                    .projects
+                    .iter()
+                    .filter(|project| !project.is_projectless())
+                    .count(),
+            });
+        }
 
         let composer = cx.new(|cx| {
             let mut input = ComposerInput::new(window, cx).padding_x(px(14.0), cx);
@@ -2093,6 +2101,7 @@ impl Waku {
         });
         let accounts = accounts::AccountsUi::new(window, cx);
         let model_servers = model_servers::ModelServersUi::new(window, cx);
+        let computers = computers::ComputersUi::new(window, cx);
         let control_ui = workspace_control::ControlUi::new(window, cx);
         let credential_inputs = [
             (
@@ -2628,6 +2637,21 @@ impl Waku {
             })
             .detach();
 
+            // Another computer's window closes while the app goes on, so its
+            // size and drafts are saved then rather than at quit.
+            if remote.is_some() {
+                cx.on_release(|this, cx| {
+                    this.save();
+                    let store = this.composer_draft_store.clone();
+                    let drafts = this.composer_drafts.clone();
+                    let generation = this.composer_draft_save_generation.saturating_add(1);
+                    cx.background_executor()
+                        .spawn(async move { store.save(drafts, generation) })
+                        .detach();
+                })
+                .detach();
+            }
+
             // A changed query re-filters the picker rows and renumbers them,
             // so the drawn selection cannot carry over. While a filter is
             // active the cursor lands on the first match so `enter` has a
@@ -2880,7 +2904,12 @@ impl Waku {
                 })
             };
 
-            let gateway_bridge = crate::gateway_bridge::GatewayBridge::start(daemon.clone()).ok();
+            // One bridge speaks for this computer; its phone pairing is not
+            // shared with the others.
+            let gateway_bridge = remote
+                .is_none()
+                .then(|| crate::gateway_bridge::GatewayBridge::start(daemon.clone()).ok())
+                .flatten();
             cx.subscribe(
                 &control_ui.app_search,
                 |_: &mut Self, _, event: &InputEvent, cx| {
@@ -2959,6 +2988,8 @@ impl Waku {
                 provider_path_input,
                 accounts,
                 model_servers,
+                computers,
+                remote,
                 credential_inputs,
                 onboarding_ui: onboarding::OnboardingUi::new(onboarding_open, onboarding_step, cx),
                 gateway_url_input,
@@ -3241,6 +3272,8 @@ impl Waku {
         entity.update(cx, |this, cx| {
             this.start_account_refresh(cx);
             this.restart_task_state_sync();
+            this.load_computers(cx);
+            this.watch_computer(cx);
             this.start_mobile_device_watch(cx);
             this.initialize_onboarding(window, cx);
             for session_id in startup_live_session_ids {

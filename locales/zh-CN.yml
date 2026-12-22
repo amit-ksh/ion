@@ -217,6 +217,34 @@ handoff.continue_with: 使用其他代理继续…
 handoff.continued_from: 从 %{provider} 继续
 handoff.limit_reached: "%{provider} 套餐额度已用完"
 handoff.limit_reached_account: "%{account} 的 %{provider} 套餐额度已用完"
+computers.title: "电脑"
+computers.description: "在另一台电脑或租用的服务器上运行智能体。Ion 使用您自己的 SSH 设置连接，关闭本应用后那里的工作仍会继续。"
+computers.this_computer: "这台电脑"
+computers.add: "添加电脑"
+computers.save: "添加"
+computers.open: "打开"
+computers.connecting: "正在连接…"
+computers.installing: "正在安装…"
+computers.try_again: "重试"
+computers.name: "名称（可选）"
+computers.name_placeholder: "构建服务器"
+computers.address: "SSH 地址，或 SSH 配置中的名称"
+computers.port: "端口（可选）"
+computers.port_invalid: "请输入 1 到 65535 之间的端口"
+computers.key_hint: "支持 Linux 和 macOS。必须能用您的 SSH 密钥登录；Ion 从不询问密码。智能体使用那台电脑上的登录，您的登录绝不会被复制。"
+computers.trust: "首次连接。请确认这些指纹属于您的电脑："
+computers.trust_action: "信任并继续"
+computers.install: "这台电脑上还没有 Ion。要安装到那里的主文件夹吗？无需管理员权限。"
+computers.install_action: "安装"
+computers.replace: "那里正在运行另一个版本的 Ion。更新会停止那台电脑上正在进行的工作。"
+computers.replace_action: "更新并重启"
+computers.cores: "%{count} 核"
+computers.unreachable: "目前无法连接。那里的工作可能仍在运行；恢复连接后本窗口会同步。"
+computers.window_title: "正在 %{name} 上工作"
+computers.window_description: "本窗口中的任务、循环和智能体在那台电脑上运行，使用那里的文件和登录。关闭窗口后仍会继续。"
+computers.project: "添加项目：那里的文件夹，或要克隆的 Git 地址"
+computers.project_adding: "正在添加…"
+computers.project_failed: "无法添加项目"
 model_servers.title: 你自己电脑上的模型
 model_servers.description: Ion Agent 可以使用任何兼容 OpenAI API 的服务器。运行在本机的服务器无需密钥，也不产生费用。请先启动服务器，再在此添加。
 model_servers.name: 名称
@@ -652,7 +680,6 @@ workspace.workspace: 工作区
 workspace.worktree: 工作树
 terminal.starting: 正在启动终端…
 project.add_project: 添加项目
-errors.remote_project_picker: 添加守护进程主机上的项目需要远程路径选择器，但该功能尚不可用
 session.stopped: 已停止
 session.turn_completed: 本轮已完成
 session.turn_waiting_background: 正在等待后台任务

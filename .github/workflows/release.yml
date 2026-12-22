@@ -126,7 +126,7 @@ jobs:
       # release's bundles are still sitting in `target/release` when this one
       # starts. Cargo does not own them, so nothing else clears them.
       - name: Clear stale bundles
-        run: rm -f target/release/waku-*.tar.gz
+        run: rm -f target/release/waku-*.tar.gz target/release/ion-daemon-*
 
       - name: Install verified NeMo-Speech.cpp runtime
         run: |
@@ -138,7 +138,9 @@ jobs:
           NEMO_SPEECH_PREFIX: ${{ runner.temp }}/nemo-speech
           WAKU_ANALYTICS_ENDPOINT: ${{ secrets.WAKU_ANALYTICS_ENDPOINT }}
           WAKU_ANALYTICS_WEBSITE_ID: ${{ secrets.WAKU_ANALYTICS_WEBSITE_ID }}
-        run: ./scripts/bundle-linux.sh
+        run: |
+          ./scripts/bundle-linux.sh
+          ./scripts/package-daemon.sh
 
       - uses: actions/upload-artifact@v7
         with:
@@ -146,7 +148,10 @@ jobs:
           # Named exactly, not globbed: `if-no-files-found: error` is then a
           # real check that this version built, rather than something an older
           # bundle can satisfy.
-          path: target/release/waku-${{ needs.version.outputs.version }}-x86_64-unknown-linux-gnu.tar.gz
+          path: |
+            target/release/waku-${{ needs.version.outputs.version }}-x86_64-unknown-linux-gnu.tar.gz
+            target/release/ion-daemon-x86_64-unknown-linux-gnu.tar.gz
+            target/release/ion-daemon-x86_64-unknown-linux-gnu.tar.gz.sha256
           if-no-files-found: error
 
   linux-arm64:
@@ -207,7 +212,7 @@ jobs:
       # release's bundles are still sitting in `target/release` when this one
       # starts. Cargo does not own them, so nothing else clears them.
       - name: Clear stale bundles
-        run: rm -f target/release/waku-*.tar.gz
+        run: rm -f target/release/waku-*.tar.gz target/release/ion-daemon-*
 
       - name: Install verified NeMo-Speech.cpp runtime
         run: |
@@ -219,12 +224,17 @@ jobs:
           NEMO_SPEECH_PREFIX: ${{ runner.temp }}/nemo-speech
           WAKU_ANALYTICS_ENDPOINT: ${{ secrets.WAKU_ANALYTICS_ENDPOINT }}
           WAKU_ANALYTICS_WEBSITE_ID: ${{ secrets.WAKU_ANALYTICS_WEBSITE_ID }}
-        run: ./scripts/bundle-linux.sh
+        run: |
+          ./scripts/bundle-linux.sh
+          ./scripts/package-daemon.sh
 
       - uses: actions/upload-artifact@v7
         with:
           name: linux-arm64
-          path: target/release/waku-${{ needs.version.outputs.version }}-aarch64-unknown-linux-gnu.tar.gz
+          path: |
+            target/release/waku-${{ needs.version.outputs.version }}-aarch64-unknown-linux-gnu.tar.gz
+            target/release/ion-daemon-aarch64-unknown-linux-gnu.tar.gz
+            target/release/ion-daemon-aarch64-unknown-linux-gnu.tar.gz.sha256
           if-no-files-found: error
 
   windows-x86_64:
@@ -543,6 +553,7 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             artifacts/*.tar.gz
+            artifacts/ion-daemon-*.sha256
             artifacts/*.dmg
             artifacts/*.md
             artifacts/*.zip

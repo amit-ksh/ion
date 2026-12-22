@@ -750,10 +750,12 @@ function Local() {
             ))}
           </dl>
           <div className="rounded-[20px] bg-night-2 p-5 shadow-[var(--shadow-night)] sm:p-7 lg:col-span-5 lg:self-start">
-            <h3 className="text-[17px] font-semibold">Being built next</h3>
+            <h3 className="text-[17px] font-semibold">Also on your other computers</h3>
             <ul className="mt-5 space-y-4 text-[15px] leading-[1.6]">
               {[
-                ['Your other computers', 'Run work on another PC or a rented server over SSH, and close the laptop while it continues.'],
+                ['Over your own SSH', 'Open another PC or a rented Linux server in its own window. No port to open, nothing to sign up for.'],
+                ['Work goes on', 'Close the laptop and the agents there continue. The window catches up when you return.'],
+                ['Sign-ins stay put', 'Agents use the accounts on that computer. Yours are never copied.'],
               ].map(([title, text]) => (
                 <li key={title} className="border-t border-night-rule pt-4 first:border-t-0 first:pt-0">
                   <span className="font-medium text-night-text">{title}</span>
@@ -761,7 +763,6 @@ function Local() {
                 </li>
               ))}
             </ul>
-            <p className="mt-6 text-[13px] text-night-quiet">Not available yet.</p>
           </div>
         </div>
       </div>
@@ -790,7 +791,7 @@ function Downloads({ publishedCount }: { publishedCount: number }) {
         </SectionHead>
         {DESCRIBES_NEXT_RELEASE ? (
           <p className="mt-10 max-w-[72ch] rounded-[14px] bg-white p-5 text-[15px] leading-[1.6] text-ink-2 shadow-[var(--shadow-ticket)]">
-            <strong className="font-semibold text-ink">This page describes the next version.</strong> The builds below are older. They still ask for an Ion account, and they do not have the board, loops, several accounts, budgets or local models yet.
+            <strong className="font-semibold text-ink">This page describes the next version.</strong> The builds below are older. They still ask for an Ion account, and they do not have the board, loops, several accounts, budgets, local models or other computers yet.
           </p>
         ) : null}
         <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">

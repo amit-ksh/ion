@@ -448,6 +448,62 @@ handoff.limit_reached:
   en: Your %{provider} plan limit is used up
 handoff.limit_reached_account:
   en: The %{provider} plan limit for %{account} is used up
+computers.title:
+  en: "Computers"
+computers.description:
+  en: "Run agents on another PC or a rented server. Ion connects with your own SSH setup, and work there goes on when you close this app."
+computers.this_computer:
+  en: "This computer"
+computers.add:
+  en: "Add a computer"
+computers.save:
+  en: "Add"
+computers.open:
+  en: "Open"
+computers.connecting:
+  en: "Connecting…"
+computers.installing:
+  en: "Installing…"
+computers.try_again:
+  en: "Try again"
+computers.name:
+  en: "Name (optional)"
+computers.name_placeholder:
+  en: "Build server"
+computers.address:
+  en: "SSH address, or a name from your SSH config"
+computers.port:
+  en: "Port (optional)"
+computers.port_invalid:
+  en: "Enter a port between 1 and 65535"
+computers.key_hint:
+  en: "Linux and macOS. It must accept your SSH key; Ion never asks for a password. Agents use the sign-ins on that computer, and yours are never copied."
+computers.trust:
+  en: "First connection. Check that these fingerprints belong to your computer:"
+computers.trust_action:
+  en: "Trust and continue"
+computers.install:
+  en: "Ion is not on this computer yet. Install it in your home folder there? It needs no administrator rights."
+computers.install_action:
+  en: "Install"
+computers.replace:
+  en: "Another version of Ion is running there. Updating it stops any work in progress on that computer."
+computers.replace_action:
+  en: "Update and restart"
+computers.cores:
+  en: "%{count} cores"
+computers.unreachable:
+  en: "Not reachable right now. Its work may still be running; this window catches up when it is back."
+computers.window_title:
+  en: "Working on %{name}"
+computers.window_description:
+  en: "Tasks, loops and agents in this window run on that computer, with its own files and sign-ins. They go on when you close the window."
+computers.project:
+  en: "Add a project: a folder there, or a Git address to clone"
+computers.project_adding:
+  en: "Adding…"
+computers.project_failed:
+  en: "The project could not be added"
 model_servers.title:
   en: Models on your own computer
 model_servers.description:
@@ -1416,8 +1472,6 @@ terminal.starting:
 
 project.add_project:
   en: Add project
-errors.remote_project_picker:
-  en: Adding a daemon-host project needs a remote path picker, which is not available yet
 
 session.stopped:
   en: Stopped
