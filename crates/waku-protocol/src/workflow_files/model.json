@@ -1,0 +1,46 @@
+{
+  "name": "Improve a model or prompt",
+  "about": "Change one thing, measure it, and keep what helps.",
+  "goal": "Name the metric, the target and the script that measures it.",
+  "agents": [
+    {
+      "name": "Experimenter",
+      "expertise": "AI and machine learning",
+      "instructions": "Change one thing at a time. Write down the idea, the change and the measured result in experiments.md. Never tune on the test set, and never edit the measurement to improve a number.",
+      "result": "The change, its result, and the next best idea.",
+      "may": [
+        "write",
+        "commands"
+      ]
+    },
+    {
+      "name": "Skeptic",
+      "expertise": "Experiment review",
+      "instructions": "Look for leakage, noise mistaken for progress, unfair comparisons and changed measurements. Do not edit files.",
+      "result": "Whether the result is real, and why."
+    }
+  ],
+  "stages": [
+    {
+      "title": "Try one idea",
+      "agent": "Experimenter",
+      "instructions": "Pick the most promising next idea, make the change and record it."
+    },
+    {
+      "title": "Measure",
+      "check": [
+        "python evaluate.py"
+      ],
+      "minutes": 60,
+      "onFail": 0,
+      "maxRounds": 5
+    },
+    {
+      "title": "Is it real?",
+      "agent": "Skeptic",
+      "instructions": "Pass only if the target is met and the comparison is fair.",
+      "onFail": 0,
+      "maxRounds": 5
+    }
+  ]
+}

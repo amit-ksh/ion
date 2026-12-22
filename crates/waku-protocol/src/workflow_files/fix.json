@@ -1,0 +1,60 @@
+{
+  "name": "Fix a bug",
+  "about": "Reproduce it with a failing test first, then fix it.",
+  "goal": "Describe the bug: what happens, what should happen, and how to see it.",
+  "agents": [
+    {
+      "name": "Tester",
+      "expertise": "Testing",
+      "instructions": "Find what is untested and matters, then write tests that would fail if the behaviour broke. Do not change product code to make a test pass.",
+      "result": "The tests added and what each one protects.",
+      "may": [
+        "write",
+        "commands"
+      ]
+    },
+    {
+      "name": "Builder",
+      "expertise": "Implementation",
+      "instructions": "Read the surrounding code first and follow its conventions. Make the smallest change that fully does the job, and add tests for it.",
+      "result": "What changed, how it was checked, and anything still open.",
+      "may": [
+        "write",
+        "commands"
+      ]
+    },
+    {
+      "name": "Reviewer",
+      "expertise": "Code review",
+      "instructions": "Read the change as someone who has to maintain it. Look for wrong behaviour, missing cases, security problems and needless complexity. Report only what you can show in the code. Do not edit files.",
+      "result": "Findings with file and line, most serious first."
+    }
+  ],
+  "stages": [
+    {
+      "title": "Reproduce",
+      "agent": "Tester",
+      "instructions": "Write the smallest test that fails because of this bug. Run it and show the failure. Do not fix the bug."
+    },
+    {
+      "title": "Fix",
+      "agent": "Builder",
+      "instructions": "Find the cause and fix it there. Do not weaken or delete the failing test."
+    },
+    {
+      "title": "Check",
+      "check": [
+        "{test}"
+      ],
+      "onFail": 1,
+      "maxRounds": 4
+    },
+    {
+      "title": "Review",
+      "agent": "Reviewer",
+      "instructions": "Confirm that the cause is fixed, not only the symptom, and that nothing else changed.",
+      "onFail": 1,
+      "maxRounds": 2
+    }
+  ]
+}

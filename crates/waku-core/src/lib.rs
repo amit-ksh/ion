@@ -50,6 +50,7 @@ pub mod model;
 pub mod model_catalog;
 mod model_servers;
 pub mod native_team_hook;
+mod one_shot;
 pub mod opencode2_api;
 pub mod opencode2_service;
 pub mod opencode2_session;
@@ -70,6 +71,7 @@ pub mod theme;
 pub mod usage;
 pub mod usage_history;
 pub(crate) mod usage_ledger;
+mod workflow_library;
 pub mod workspace;
 pub mod worktree;
 

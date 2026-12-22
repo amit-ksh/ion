@@ -18,9 +18,9 @@ pub(super) struct StageJob {
     pub cancelled: Arc<AtomicBool>,
     thread: JoinHandle<()>,
 }
-struct StageResult {
-    passed: bool,
-    summary: String,
+pub(super) struct StageResult {
+    pub passed: bool,
+    pub summary: String,
 }
 
 impl TeamRuntime {
@@ -44,7 +44,12 @@ impl TeamRuntime {
             }
             // An agent may already have changed files before Ion restarted, so
             // the user decides. Commands were approved to run and can repeat.
-            if stage.launched && matches!(stage.action, StageAction::Agent { .. }) {
+            if stage.launched
+                && matches!(
+                    stage.action,
+                    StageAction::Agent { .. } | StageAction::Together { .. }
+                )
+            {
                 self.coordinator
                     .interrupt_stage(&stage, "Ion restarted while this agent was working")?;
                 self.publisher().tasks_changed();
@@ -88,6 +93,9 @@ impl TeamRuntime {
             match &stage.action {
                 StageAction::Agent { .. } => self.run_agent(stage, &worktree, cancelled),
                 StageAction::Check { commands } => run_checks(commands, &worktree, cancelled),
+                StageAction::Together { .. } => {
+                    self.run_together(stage, &stage.branches, &worktree, cancelled)
+                }
                 StageAction::Team => bail!("Team stages use the Teams dispatcher"),
             }
         });
@@ -131,9 +139,13 @@ impl TeamRuntime {
             .find(|project| project.id == stage.project_id)
             .map(|project| project.path.clone())
             .context("Workflow project is unavailable")?;
-        let created =
-            self.executor
-                .create_worktree(&project, stage.project_id, stage.run, &stage.name)?;
+        let created = self.executor.create_worktree(
+            &project,
+            stage.project_id,
+            stage.run,
+            &stage.name,
+            None,
+        )?;
         Ok(AutomationWorktree {
             path: created.path,
             branch: created.branch,

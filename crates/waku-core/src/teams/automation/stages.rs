@@ -33,6 +33,13 @@ pub(crate) struct OwnedStage {
     pub prompt: String,
     /// The agent decides the route, so its answer must carry a verdict.
     pub needs_verdict: bool,
+    /// Agents that share this stage, each with its own message.
+    pub branches: Vec<OwnedBranch>,
+}
+#[derive(Clone)]
+pub(crate) struct OwnedBranch {
+    pub agent: AgentProfile,
+    pub prompt: String,
 }
 
 fn command_key(command: &StageCommand) -> Result<String> {
@@ -357,21 +364,48 @@ impl TeamCoordinator {
                 continue;
             }
             let pinned: Pinned = serde_json::from_str(&pinned)?;
+            let find = |id: Uuid| {
+                pinned
+                    .definitions
+                    .records
+                    .iter()
+                    .find_map(|record| match record {
+                        ControlRecord::Agent(agent) if agent.id == id => Some(agent.clone()),
+                        _ => None,
+                    })
+            };
             let agent = match &stage.action {
-                StageAction::Agent { agent_id } => {
-                    pinned
-                        .definitions
-                        .records
-                        .iter()
-                        .find_map(|record| match record {
-                            ControlRecord::Agent(agent) if agent.id == *agent_id => {
-                                Some(agent.clone())
-                            }
-                            _ => None,
-                        })
-                }
+                StageAction::Agent { agent_id } => find(*agent_id),
                 _ => None,
             };
+            let mut branches = Vec::new();
+            if let StageAction::Together { branches: parts } = &stage.action {
+                // A missing agent leaves too few branches, and the runner says so.
+                let known: Vec<_> = parts
+                    .iter()
+                    .filter_map(|part| Some((find(part.agent_id)?, part)))
+                    .collect();
+                for (index, (agent, part)) in known.iter().enumerate() {
+                    let mut text = prompt(&db, &run, &pinned.workflow, Some(agent))?;
+                    text.push_str(&format!(
+                        "\n\nSeveral agents share this step, each in a separate copy of the files. Your part:\n{}\n\nThe other parts, done by others at the same time. Leave them alone, and touch shared files as little as you can:",
+                        part.instructions.trim()
+                    ));
+                    for (other, (agent, part)) in known.iter().enumerate() {
+                        if other != index {
+                            text.push_str(&format!(
+                                "\n- {}: {}",
+                                agent.name,
+                                part.instructions.trim()
+                            ));
+                        }
+                    }
+                    branches.push(OwnedBranch {
+                        agent: agent.clone(),
+                        prompt: text,
+                    });
+                }
+            }
             owned.push(OwnedStage {
                 run: run.id,
                 project_id: run.project_id,
@@ -386,6 +420,7 @@ impl TeamCoordinator {
                 prompt: prompt(&db, &run, &pinned.workflow, agent.as_ref())?,
                 agent,
                 needs_verdict: matches!(stage.transition, WorkflowTransition::OnResult { .. }),
+                branches,
             });
         }
         Ok(owned)

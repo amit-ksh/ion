@@ -19,7 +19,7 @@ use crate::usage::PlanUsage;
 use crate::usage_history::{UsageHistory, UsageWindow};
 use crate::workspace::{WorkspaceOperation, WorkspaceResult};
 
-pub const PROTOCOL_VERSION: u32 = 52;
+pub const PROTOCOL_VERSION: u32 = 53;
 pub const MAX_WIRE_MESSAGE_BYTES: usize = 48 * 1024 * 1024;
 pub const DAEMON_TOKEN_ENV: &str = "WAKU_DAEMON_TOKEN";
 pub const DAEMON_ADDRESS_ENV: &str = "WAKU_DAEMON_ADDRESS";
@@ -419,9 +419,30 @@ pub enum Command {
     PreviewRoutineSchedule {
         request: crate::control::RoutineScheduleRequest,
     },
+    /// Ask an installed harness for a draft. Nothing is saved.
     GenerateWorkflow {
         project_id: Uuid,
         prompt: String,
+        provider: ProviderKind,
+        account_id: Option<Uuid>,
+        model: Option<String>,
+    },
+    /// Workflow files in the project's `.ion/workflows` folder.
+    ListWorkflowFiles {
+        project_id: Uuid,
+    },
+    /// Open a file or a ready-made loop as an unsaved workflow. Agents it
+    /// describes that do not exist yet are saved with this harness.
+    OpenWorkflow {
+        project_id: Uuid,
+        origin: crate::workflow_files::WorkflowOrigin,
+        provider: ProviderKind,
+        account_id: Option<Uuid>,
+        model: Option<String>,
+    },
+    /// Write a saved workflow into its project, without personal choices.
+    ExportWorkflow {
+        id: Uuid,
     },
     ImportWorkspaceArtifact {
         expected_revision: u64,
@@ -805,6 +826,16 @@ pub enum ResponsePayload {
     },
     Board {
         board: crate::board::Board,
+    },
+    WorkflowFiles {
+        files: Vec<crate::workflow_files::WorkflowFileEntry>,
+    },
+    WorkflowOpened {
+        workflow: crate::control::Workflow,
+        snapshot: crate::control::ControlSnapshot,
+    },
+    WorkflowExported {
+        path: String,
     },
     ModelServers {
         servers: Vec<crate::model_servers::ModelServerStatus>,

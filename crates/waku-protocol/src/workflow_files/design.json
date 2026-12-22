@@ -1,0 +1,51 @@
+{
+  "name": "Design a screen",
+  "about": "Design, build and critique until it holds up.",
+  "goal": "Describe the screen, who uses it and what they need to get done.",
+  "agents": [
+    {
+      "name": "Designer",
+      "expertise": "Interface design",
+      "instructions": "Follow the project’s existing visual language. Cover empty, loading, error and small-screen states, keyboard use and contrast.",
+      "result": "The screens changed and the states they cover.",
+      "may": [
+        "write",
+        "commands"
+      ]
+    },
+    {
+      "name": "Design critic",
+      "expertise": "Design review",
+      "instructions": "Judge the result as a first-time user and as a designer. Check hierarchy, wording, spacing, states, keyboard use and contrast. Do not edit files.",
+      "result": "Problems in order of harm to the user."
+    }
+  ],
+  "stages": [
+    {
+      "title": "Design and build",
+      "agent": "Designer",
+      "instructions": "Build the screen in this project’s own components. If work came back, address each point."
+    },
+    {
+      "title": "Check",
+      "check": [
+        "{build}"
+      ],
+      "onFail": 0,
+      "maxRounds": 3
+    },
+    {
+      "title": "Critique",
+      "agent": "Design critic",
+      "instructions": "Critique the built screen against the goal. Pass it only if a first-time user would succeed.",
+      "onFail": 0,
+      "maxRounds": 3
+    },
+    {
+      "title": "Your look",
+      "agent": "Design critic",
+      "instructions": "Summarize the final screen, its states and any trade-off for a person to approve.",
+      "requiresDecision": true
+    }
+  ]
+}

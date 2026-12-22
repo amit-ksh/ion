@@ -30,6 +30,7 @@ mod projection;
 mod stages;
 #[cfg(test)]
 mod tests;
+mod together;
 
 // Actual worker adapters and scripted tests share the same trusted seam.
 trait Executor: Send + Sync {
@@ -64,8 +65,9 @@ trait Executor: Send + Sync {
         project_id: Uuid,
         run: Uuid,
         name: &str,
+        base: Option<&str>,
     ) -> Result<waku_protocol::git::CreatedWorktree> {
-        crate::worktree::create(project, project_id, run, name, None)
+        crate::worktree::create(project, project_id, run, name, base)
     }
 }
 /// Live harness sessions by task, shared with the daemon so that a client's

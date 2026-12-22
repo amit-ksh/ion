@@ -279,6 +279,7 @@ impl TeamRuntime {
             claimed.task.project_id,
             claimed.task.id,
             &claimed.task.title,
+            None,
         )?;
         Ok(WorkFolder {
             path: created.path,

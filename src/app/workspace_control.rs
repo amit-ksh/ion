@@ -174,6 +174,9 @@ pub(super) struct ControlUi {
     pub busy: bool,
     /// The in-flight request is a workflow draft, not a save.
     generating: bool,
+    workflow_files: Vec<waku_client::workflow_files::WorkflowFileEntry>,
+    /// The harness that writes drafts, once the user picks another one.
+    draft_harness: Option<ProviderKind>,
     notifications: notifications::NotificationUi,
     usage: usage_ui::UsageUi,
     generation: u64,
@@ -383,6 +386,8 @@ impl ControlUi {
             duplicate_team_names: HashSet::new(),
             busy: false,
             generating: false,
+            workflow_files: Vec::new(),
+            draft_harness: None,
             notifications: Default::default(),
             usage: usage_ui::UsageUi::new(window, cx),
             generation: 0,
@@ -1193,6 +1198,9 @@ impl Waku {
         if page == Page::Board {
             self.refresh_board(cx);
         }
+        if page == Page::Workflows {
+            self.refresh_workflow_files(cx);
+        }
         self.refresh_workspace_control(cx);
         if page == Page::Apps {
             self.refresh_composio_apps(cx);
@@ -1279,6 +1287,15 @@ impl Waku {
                         this.control_ui.activity_revision+=1;
                         this.refresh_team_activity(true,cx);
                     }
+                    Ok(ResponsePayload::WorkflowOpened { workflow, snapshot }) => {
+                        this.control_ui.show_templates = false;
+                        this.install_control_snapshot(snapshot);
+                        this.edit_control_record(ControlRecord::Workflow(workflow), cx);
+                    }
+                    Ok(ResponsePayload::WorkflowExported { path }) => {
+                        this.show_success_toast(format!("Saved to {path}"));
+                        this.refresh_workflow_files(cx);
+                    }
                     Ok(ResponsePayload::WorkflowDraft {mut workflow}) => {
                         if this.control_ui.editor_generation==editor_generation && this.control_ui.page==Some(Page::Workflows) && requested_prompt.as_deref().is_none_or(|prompt|this.control_ui.instructions.read(cx).content()==prompt) {
                             if let Some(id)=requested_edit {workflow.id=id;}
@@ -1286,7 +1303,7 @@ impl Waku {
                             // The model never sees team ids; edit_control_record clears the
                             // current stages, so pick the default from them first.
                             let team=workflow_ui::default_stage_team(&workflow.prompt,&this.control_ui.team_index,this.control_ui.stages.iter().map(|s|s.3));
-                            for stage in &mut workflow.stages {stage.team_id=team;}
+                            for stage in &mut workflow.stages {if stage.team_id.is_none() && stage.action.is_team() {stage.team_id=team;}}
                             this.edit_control_record(ControlRecord::Workflow(workflow), cx);
                         }else {this.control_ui.error=Some("Workflow editor changed. Generate again from the current instructions.".into());}
                     }
@@ -1301,6 +1318,108 @@ impl Waku {
         })
         .detach();
         cx.notify();
+    }
+    /// Draft stages with any installed harness, and share a saved workflow.
+    fn render_workflow_draft_controls(&self, cx: &mut Context<Self>) -> AnyElement {
+        let theme = Theme::workspace(cx);
+        let harness = self
+            .control_ui
+            .draft_harness
+            .filter(|kind| self.provider_enabled(*kind))
+            .unwrap_or_else(|| self.default_harness());
+        let available: Vec<ProviderKind> = ProviderKind::ALL
+            .into_iter()
+            .filter(|kind| self.provider_enabled(*kind))
+            .collect();
+        if available.is_empty() {
+            return div()
+                .text_size(sp(12.5))
+                .text_color(theme.text_secondary)
+                .child("Install an agent such as Claude Code or Codex, or add a model server in Settings, to draft stages from a description.")
+                .into_any_element();
+        }
+        let drafting = self.control_ui.busy && self.control_ui.generating;
+        let mut row =
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(8.0))
+                .child(self.control_button_icon(
+                    "generate-workflow",
+                    "icons/sparkle.svg",
+                    if drafting {
+                        format!("{} is drafting…", harness.short_name())
+                    } else {
+                        format!("Draft stages with {}", harness.short_name())
+                    },
+                    ControlTone::Secondary,
+                    cx,
+                    move |this, _, cx| {
+                        let Some(project_id) = this.control_ui.project else {
+                            this.control_ui.error = Some("Choose a project first.".into());
+                            cx.notify();
+                            return;
+                        };
+                        let prompt = this.control_ui.instructions.read(cx).content().to_owned();
+                        let account_id = this.recent_account(harness);
+                        // The harness knows its own best default for a short answer.
+                        this.control_request(
+                            Rpc::GenerateWorkflow {
+                                project_id,
+                                prompt,
+                                provider: harness,
+                                account_id,
+                                model: None,
+                            },
+                            cx,
+                        );
+                    },
+                ));
+        if available.len() > 1 {
+            let weak = cx.entity().downgrade();
+            let menu = self.menu_handle("draft-harness-menu", cx);
+            row = row.child(dropdown_menu(
+                self.control_button("draft-harness", "Use another", cx, |_, _, _| {})
+                    .child(icon("icons/chevron-down.svg", 12.0, theme.text_secondary)),
+                "draft-harness-menu",
+                &menu,
+                MenuAlign::BelowLeft,
+                move |_| {
+                    available
+                        .iter()
+                        .map(|kind| {
+                            let (weak, kind) = (weak.clone(), *kind);
+                            MenuItem::new(kind.display_name(), move |_, cx| {
+                                let _ = weak.update(cx, |this, cx| {
+                                    this.control_ui.draft_harness = Some(kind);
+                                    cx.notify();
+                                });
+                            })
+                            .selected(kind == harness)
+                        })
+                        .collect()
+                },
+            ));
+        }
+        let saved = self.control_ui.edit_id.filter(|id| {
+            self.control_ui
+                .snapshot
+                .records
+                .iter()
+                .any(|record| matches!(record, ControlRecord::Workflow(w) if w.id == *id))
+        });
+        if let Some(id) = saved {
+            row = row.child(
+                self.control_button("export-workflow", "Save to project file", cx, move |this, _, cx| {
+                    this.control_request(Rpc::ExportWorkflow { id }, cx)
+                })
+                .tooltip(Tooltip::text(
+                    "Writes the last saved version to .ion/workflows, without your accounts or models",
+                )),
+            );
+        }
+        row.into_any_element()
     }
     fn begin_control_form(&mut self, kind: FormKind, cx: &mut Context<Self>) {
         self.control_ui.editor_generation += 1;
@@ -3861,26 +3980,7 @@ impl Waku {
             }
         }
         if kind == FormKind::Workflow {
-            form = form.child(self.control_button_icon(
-                "generate-workflow",
-                "icons/sparkle.svg",
-                if self.control_ui.busy && self.control_ui.generating {
-                    "Generating with Nemotron…"
-                } else {
-                    "Generate stages with Nemotron"
-                },
-                ControlTone::Secondary,
-                cx,
-                |this, _, cx| {
-                    if let Some(project_id) = this.control_ui.project {
-                        let prompt = this.control_ui.instructions.read(cx).content().to_owned();
-                        this.control_request(Rpc::GenerateWorkflow { project_id, prompt }, cx);
-                    } else {
-                        this.control_ui.error = Some("Choose a project first.".into());
-                        cx.notify();
-                    }
-                },
-            ));
+            form = form.child(self.render_workflow_draft_controls(cx));
             form = form.child(self.render_team_limit_inputs(cx));
             for (i, (title, instructions, gate, ..)) in self.control_ui.stages.iter().enumerate() {
                 let gate = *gate;

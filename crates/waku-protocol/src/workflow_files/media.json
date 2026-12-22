@@ -1,0 +1,59 @@
+{
+  "name": "Make a video or audio piece",
+  "about": "Script it, render it, and check the result.",
+  "goal": "Describe the piece: audience, length, format and the point it should make.",
+  "agents": [
+    {
+      "name": "Producer",
+      "expertise": "Video and audio",
+      "instructions": "Work from a written script and shot list. Build the piece with tools already installed, such as ffmpeg or a render script in this project. Keep every source file.",
+      "result": "The rendered file, its length and format, and how to render it again.",
+      "may": [
+        "write",
+        "commands"
+      ]
+    },
+    {
+      "name": "Editor",
+      "expertise": "Editorial review",
+      "instructions": "Check the script and the rendered details against the goal: message, pace, length, spelling, captions and credits. Do not edit files.",
+      "result": "What to change, in order of importance."
+    }
+  ],
+  "stages": [
+    {
+      "title": "Write the script",
+      "agent": "Producer",
+      "instructions": "Write script.md with the shots, words and timing. Do not render yet."
+    },
+    {
+      "title": "Approve the script",
+      "agent": "Editor",
+      "instructions": "Pass only if the script makes its point in the planned length.",
+      "onFail": 0,
+      "maxRounds": 3
+    },
+    {
+      "title": "Render",
+      "agent": "Producer",
+      "instructions": "Create render.sh and use it to make the piece. If work came back, change only what was asked.",
+      "requiresDecision": true
+    },
+    {
+      "title": "Check the file",
+      "check": [
+        "sh render.sh"
+      ],
+      "minutes": 60,
+      "onFail": 2,
+      "maxRounds": 3
+    },
+    {
+      "title": "Final review",
+      "agent": "Editor",
+      "instructions": "Compare the result with the script and the goal.",
+      "onFail": 2,
+      "maxRounds": 2
+    }
+  ]
+}

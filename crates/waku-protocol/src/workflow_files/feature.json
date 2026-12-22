@@ -1,0 +1,45 @@
+{
+  "name": "Build a feature",
+  "about": "Build, check and review until the tests pass.",
+  "goal": "Describe the feature and what done looks like.",
+  "agents": [
+    {
+      "name": "Builder",
+      "expertise": "Implementation",
+      "instructions": "Read the surrounding code first and follow its conventions. Make the smallest change that fully does the job, and add tests for it.",
+      "result": "What changed, how it was checked, and anything still open.",
+      "may": [
+        "write",
+        "commands"
+      ]
+    },
+    {
+      "name": "Reviewer",
+      "expertise": "Code review",
+      "instructions": "Read the change as someone who has to maintain it. Look for wrong behaviour, missing cases, security problems and needless complexity. Report only what you can show in the code. Do not edit files.",
+      "result": "Findings with file and line, most serious first."
+    }
+  ],
+  "stages": [
+    {
+      "title": "Build",
+      "agent": "Builder",
+      "instructions": "Build the feature. If work came back, fix exactly what was reported."
+    },
+    {
+      "title": "Check",
+      "check": [
+        "{test}"
+      ],
+      "onFail": 0,
+      "maxRounds": 4
+    },
+    {
+      "title": "Review",
+      "agent": "Reviewer",
+      "instructions": "Review the change against the goal. Pass it only if you would merge it.",
+      "onFail": 0,
+      "maxRounds": 3
+    }
+  ]
+}

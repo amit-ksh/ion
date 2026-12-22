@@ -122,6 +122,18 @@ pub enum StageAction {
     /// Ion runs exact commands in the run's worktree. Every one must exit with
     /// 0, so a model can never claim a check passed.
     Check { commands: Vec<StageCommand> },
+    /// Several agents work at the same time, each in its own copy of the run's
+    /// files. Ion joins their changes when all of them have finished.
+    Together { branches: Vec<StageBranch> },
+}
+pub const MIN_BRANCHES: usize = 2;
+pub const MAX_BRANCHES: usize = 6;
+/// One agent's part of a stage that several share.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StageBranch {
+    pub agent_id: Uuid,
+    pub instructions: String,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -203,6 +215,20 @@ impl StageAction {
             Self::Team => Ok(()),
             Self::Agent { agent_id } if agent_id.is_nil() => Err("Choose an agent for this stage"),
             Self::Agent { .. } => Ok(()),
+            Self::Together { branches } => {
+                if !(MIN_BRANCHES..=MAX_BRANCHES).contains(&branches.len()) {
+                    return Err("Between 2 and 6 agents can work side by side");
+                }
+                if branches.iter().any(|branch| branch.agent_id.is_nil()) {
+                    return Err("Choose an agent for each part");
+                }
+                if branches.iter().any(|branch| {
+                    branch.instructions.trim().is_empty() || branch.instructions.len() > 16_000
+                }) {
+                    return Err("Say what each agent should do in its part");
+                }
+                Ok(())
+            }
             Self::Check { commands } => {
                 if commands.is_empty() || commands.len() > 8 {
                     return Err("A check stage runs 1–8 commands");
@@ -349,6 +375,13 @@ impl Workflow {
             {
                 return Err(
                     "Inherited code, retries and required documents apply to team stages only",
+                );
+            }
+            if matches!(stage.transition, WorkflowTransition::OnResult { .. })
+                && matches!(stage.action, StageAction::Together { .. })
+            {
+                return Err(
+                    "Add a check or a review after agents work side by side; that decides pass or fail",
                 );
             }
             match (&stage.transition, stage.action.is_team()) {
@@ -825,6 +858,30 @@ mod loop_tests {
         StageAction::Agent {
             agent_id: Uuid::new_v4(),
         }
+    }
+    #[test]
+    fn side_by_side_work_names_every_part_and_leaves_the_verdict_to_the_next_stage() {
+        let part = |instructions: &str| StageBranch {
+            agent_id: Uuid::new_v4(),
+            instructions: instructions.into(),
+        };
+        let mut workflow = build_loop();
+        workflow.stages[0].action = StageAction::Together {
+            branches: vec![part("API"), part("Page")],
+        };
+        assert!(workflow.validate_graph().is_ok());
+        for branches in [
+            vec![part("alone")],
+            vec![part("API"), part(" ")],
+            (0..7).map(|_| part("x")).collect(),
+        ] {
+            let mut invalid = workflow.clone();
+            invalid.stages[0].action = StageAction::Together { branches };
+            assert!(invalid.validate_graph().is_err());
+        }
+        // Agents that build side by side do not judge their own work.
+        workflow.stages[1].action = workflow.stages[0].action.clone();
+        assert!(workflow.validate_graph().is_err());
     }
     fn on_result(pass: WorkflowTarget, fail: u16) -> WorkflowTransition {
         WorkflowTransition::OnResult {

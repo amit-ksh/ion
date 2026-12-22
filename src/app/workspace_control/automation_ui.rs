@@ -343,7 +343,10 @@ impl Waku {
                 "Not started"
             };
             // Commands have a result but no task of their own.
-            if stage.started && !matches!(stage.action, StageAction::Check { .. }) {
+            // Agents side by side have a task each, listed under the run's name.
+            if stage.started
+                && matches!(stage.action, StageAction::Team | StageAction::Agent { .. })
+            {
                 let task = stage.task_id;
                 actions = actions.child(self.control_button(
                     format!("automation-task-{id}-{index}"),
@@ -370,6 +373,9 @@ impl Waku {
                         _ => None,
                     })
                     .unwrap_or_else(|| "Agent".into()),
+                StageAction::Together { branches } => {
+                    format!("{} agents side by side", branches.len())
+                }
                 StageAction::Check { commands } => commands
                     .iter()
                     .map(StageCommand::display)

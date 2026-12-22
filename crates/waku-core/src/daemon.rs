@@ -835,9 +835,71 @@ impl Backend for WakuBackend {
                     preview: crate::routine_schedule::preview(&request, crate::model::unix_time())?,
                 })
             }
-            Command::GenerateWorkflow { project_id, prompt } => {
-                Ok(ResponsePayload::WorkflowDraft {
-                    workflow: crate::control::generate_workflow(project_id, prompt)?,
+            Command::GenerateWorkflow {
+                project_id,
+                prompt,
+                provider,
+                account_id,
+                model,
+            } => {
+                let project = self.project_path(project_id)?;
+                let options = self.text_options(provider, account_id, model)?;
+                let workflow = crate::workflow_library::draft(
+                    &self.control.load()?,
+                    project_id,
+                    &project,
+                    prompt,
+                    |question| crate::workflow_library::ask(provider, options, question),
+                )?;
+                Ok(ResponsePayload::WorkflowDraft { workflow })
+            }
+            Command::ListWorkflowFiles { project_id } => Ok(ResponsePayload::WorkflowFiles {
+                files: crate::workflow_library::files(&self.project_path(project_id)?)?,
+            }),
+            Command::OpenWorkflow {
+                project_id,
+                origin,
+                provider,
+                account_id,
+                model,
+            } => {
+                let workflow = crate::workflow_library::open(
+                    &self.control,
+                    project_id,
+                    &self.project_path(project_id)?,
+                    &origin,
+                    &crate::workflow_library::AgentDefaults {
+                        provider,
+                        account_id,
+                        model,
+                    },
+                    pin_agent_model,
+                )?;
+                Ok(ResponsePayload::WorkflowOpened {
+                    workflow,
+                    snapshot: self.control.load()?,
+                })
+            }
+            Command::ExportWorkflow { id } => {
+                let snapshot = self.control.load()?;
+                let project = snapshot
+                    .records
+                    .iter()
+                    .find_map(|record| match record {
+                        waku_protocol::control::ControlRecord::Workflow(workflow)
+                            if workflow.id == id =>
+                        {
+                            Some(workflow.project_id)
+                        }
+                        _ => None,
+                    })
+                    .context("Save this workflow before exporting it")?;
+                Ok(ResponsePayload::WorkflowExported {
+                    path: crate::workflow_library::export(
+                        &self.project_path(project)?,
+                        &snapshot,
+                        id,
+                    )?,
                 })
             }
             Command::ImportWorkspaceArtifact { .. } => bail!(
@@ -2611,6 +2673,49 @@ impl WakuBackend {
         })
     }
 
+    fn project_path(&self, id: Uuid) -> anyhow::Result<PathBuf> {
+        self.task_state
+            .lock()
+            .projects
+            .iter()
+            .find(|project| project.id == id)
+            .map(|project| project.path.clone())
+            .context("Choose a project that is open in Ion")
+    }
+
+    /// One plain question to an installed harness: it may read, not act.
+    fn text_options(
+        &self,
+        provider: ProviderKind,
+        account_id: Option<Uuid>,
+        model: Option<String>,
+    ) -> anyhow::Result<DriverStartOptions> {
+        let settings = self.settings.get();
+        anyhow::ensure!(
+            !settings.disabled_providers.contains(&provider),
+            "{} is turned off in Settings. Choose another harness",
+            provider.display_name()
+        );
+        Ok(DriverStartOptions {
+            // Ion's own agent has no program to start.
+            binary: if provider == ProviderKind::Nebius {
+                PathBuf::new()
+            } else {
+                self.provider_binary(provider)?
+            },
+            account_home: crate::accounts::home(&settings, provider, account_id)?,
+            cwd: PathBuf::new(),
+            mode: crate::model::RuntimeMode::Ask,
+            model,
+            reasoning_effort: None,
+            service_tier: None,
+            context_window: None,
+            agent_preset: None,
+            computer_use_enabled: false,
+            provider_cursor: None,
+        })
+    }
+
     fn model_servers(&self) -> ResponsePayload {
         ResponsePayload::ModelServers {
             servers: crate::model_servers::statuses(&self.settings.get()),
@@ -2951,6 +3056,9 @@ fn handle_driver_command(
         | Command::SetRoutinePaused { .. }
         | Command::PreviewRoutineSchedule { .. }
         | Command::GenerateWorkflow { .. }
+        | Command::ListWorkflowFiles { .. }
+        | Command::OpenWorkflow { .. }
+        | Command::ExportWorkflow { .. }
         | Command::ImportWorkspaceArtifact { .. }
         | Command::ListArtifactRetention { .. }
         | Command::CleanupArtifact { .. }

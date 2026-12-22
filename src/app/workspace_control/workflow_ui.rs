@@ -14,6 +14,7 @@ const DEFAULT_ROUNDS: u8 = 3;
 enum ActionMode {
     Team,
     Agent,
+    Together,
     Check,
 }
 impl ActionMode {
@@ -21,6 +22,7 @@ impl ActionMode {
         match self {
             Self::Team => "Done by: a team",
             Self::Agent => "Done by: one agent, with its own tools",
+            Self::Together => "Done by: several agents side by side",
             Self::Check => "Done by: commands on this computer",
         }
     }
@@ -30,10 +32,33 @@ pub(super) struct ActionUi {
     mode: ActionMode,
     agent: Option<Uuid>,
     commands: Entity<TextInput>,
+    branches: Vec<(Option<Uuid>, Entity<TextInput>)>,
+}
+fn branch_input(text: String, window: &mut Window, cx: &mut App) -> Entity<TextInput> {
+    cx.new(|cx| {
+        let mut input = TextInput::new(window, cx)
+            .multi_line()
+            .auto_height_up_to(px(120.0))
+            .placeholder("This agent's part, such as the API");
+        input.set_content(text, cx);
+        input
+    })
 }
 impl ActionUi {
     pub(super) fn new(action: StageAction, window: &mut Window, cx: &mut App) -> Self {
+        let parts = match &action {
+            StageAction::Together { branches } => branches
+                .iter()
+                .map(|branch| (Some(branch.agent_id), branch.instructions.clone()))
+                .collect(),
+            _ => vec![(None, String::new()); 2],
+        };
+        let branches = parts
+            .into_iter()
+            .map(|(agent, text)| (agent, branch_input(text, window, cx)))
+            .collect();
         let (mode, agent, text) = match action {
+            StageAction::Together { .. } => (ActionMode::Together, None, String::new()),
             StageAction::Team => (ActionMode::Team, None, String::new()),
             StageAction::Agent { agent_id } => (ActionMode::Agent, Some(agent_id), String::new()),
             StageAction::Check { commands } => (
@@ -49,6 +74,7 @@ impl ActionUi {
         Self {
             mode,
             agent,
+            branches,
             commands: cx.new(|cx| {
                 let mut input = TextInput::new(window, cx).placeholder("npm run lint && npm test");
                 input.set_content(text, cx);
@@ -61,6 +87,18 @@ impl ActionUi {
             ActionMode::Team => StageAction::Team,
             ActionMode::Agent => StageAction::Agent {
                 agent_id: self.agent.ok_or("Choose an agent for each agent stage.")?,
+            },
+            ActionMode::Together => StageAction::Together {
+                branches: self
+                    .branches
+                    .iter()
+                    .map(|(agent, part)| {
+                        Ok(StageBranch {
+                            agent_id: agent.ok_or("Choose an agent for each part.")?,
+                            instructions: part.read(cx).content().trim().to_owned(),
+                        })
+                    })
+                    .collect::<Result<_, String>>()?,
             },
             ActionMode::Check => StageAction::Check {
                 commands: StageCommand::parse(
@@ -648,28 +686,34 @@ impl Waku {
             &menu,
             MenuAlign::BelowLeft,
             move |_| {
-                [ActionMode::Agent, ActionMode::Check, ActionMode::Team]
-                    .into_iter()
-                    .map(|value| {
-                        let weak = weak.clone();
-                        MenuItem::new(value.label(), move |_, cx| {
-                            let _ = weak.update(cx, |this, cx| {
-                                if let Some(stage) = this.control_ui.stages.get_mut(index) {
-                                    stage.8.mode = value;
-                                    // A route the new kind cannot follow falls back.
-                                    let team = value == ActionMode::Team;
-                                    if (team && stage.5.mode == RouteMode::Result)
-                                        || (!team && stage.5.mode == RouteMode::Condition)
-                                    {
-                                        stage.5.mode = RouteMode::Next;
-                                    }
+                [
+                    ActionMode::Agent,
+                    ActionMode::Together,
+                    ActionMode::Check,
+                    ActionMode::Team,
+                ]
+                .into_iter()
+                .map(|value| {
+                    let weak = weak.clone();
+                    MenuItem::new(value.label(), move |_, cx| {
+                        let _ = weak.update(cx, |this, cx| {
+                            if let Some(stage) = this.control_ui.stages.get_mut(index) {
+                                stage.8.mode = value;
+                                // A route the new kind cannot follow falls back.
+                                let team = value == ActionMode::Team;
+                                let judged = !team && value != ActionMode::Together;
+                                if (!judged && stage.5.mode == RouteMode::Result)
+                                    || (!team && stage.5.mode == RouteMode::Condition)
+                                {
+                                    stage.5.mode = RouteMode::Next;
                                 }
-                                cx.notify();
-                            });
-                        })
-                        .selected(value == mode)
+                            }
+                            cx.notify();
+                        });
                     })
-                    .collect()
+                    .selected(value == mode)
+                })
+                .collect()
             },
         ));
         match mode {
@@ -678,7 +722,8 @@ impl Waku {
                 .child(self.render_stage_documents(index, cx))
                 .child(self.render_workflow_retry(index, cx))
                 .child(self.render_workflow_workspace(index, cx)),
-            ActionMode::Agent => row.child(self.render_stage_agent(index, cx)).child(
+            ActionMode::Together => row.child(self.render_stage_branches(index, cx)),
+            ActionMode::Agent => row.child(self.render_stage_agent(index, None, cx)).child(
                 div()
                     .text_size(sp(12.5))
                     .text_color(theme.text_secondary)
@@ -698,7 +743,66 @@ impl Waku {
                 ),
         }
     }
-    fn render_stage_agent(&self, index: usize, cx: &mut Context<Self>) -> AnyElement {
+    /// Two to six agents, each with a part of its own.
+    fn render_stage_branches(&self, index: usize, cx: &mut Context<Self>) -> Div {
+        let theme = Theme::workspace(cx);
+        let branches = &self.control_ui.stages[index].8.branches;
+        let count = branches.len();
+        let mut list = div().flex().flex_col().gap(px(10.0));
+        for (part, (_, input)) in branches.iter().enumerate() {
+            list = list
+                .child(self.render_stage_agent(index, Some(part), cx))
+                .child(
+                    TextField::new(
+                        SharedString::from(format!("workflow-part-{index}-{part}")),
+                        input.clone(),
+                    )
+                    .w_full(),
+                )
+                .when(count > MIN_BRANCHES, |list| {
+                    list.child(self.control_button(
+                        format!("workflow-part-remove-{index}-{part}"),
+                        "Remove this part",
+                        cx,
+                        move |this, _, cx| {
+                            if let Some(stage) = this.control_ui.stages.get_mut(index)
+                                && part < stage.8.branches.len()
+                            {
+                                stage.8.branches.remove(part);
+                            }
+                            cx.notify();
+                        },
+                    ))
+                });
+        }
+        if count < MAX_BRANCHES {
+            list = list.child(self.control_button(
+                format!("workflow-part-add-{index}"),
+                "Add an agent",
+                cx,
+                move |this, window, cx| {
+                    let input = branch_input(String::new(), window, cx);
+                    if let Some(stage) = this.control_ui.stages.get_mut(index) {
+                        stage.8.branches.push((None, input));
+                    }
+                    cx.notify();
+                },
+            ));
+        }
+        list.child(
+            div()
+                .text_size(sp(12.5))
+                .text_color(theme.text_secondary)
+                .child("Each agent works in its own copy of the files. Ion joins the changes when all have finished, and asks you if two of them clash. Add a check after this stage."),
+        )
+    }
+    /// The agent of a stage, or of one part of a shared stage.
+    fn render_stage_agent(
+        &self,
+        index: usize,
+        part: Option<usize>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let agents: Vec<(Uuid, String)> = self
             .control_ui
             .snapshot
@@ -712,7 +816,8 @@ impl Waku {
                 _ => None,
             })
             .collect();
-        let selected = self.control_ui.stages[index].8.agent;
+        let action = &self.control_ui.stages[index].8;
+        let selected = part.map_or(action.agent, |part| action.branches[part].0);
         let label = agents
             .iter()
             .find(|(id, _)| Some(*id) == selected)
@@ -727,7 +832,10 @@ impl Waku {
                 |(_, name)| format!("Agent: {name}"),
             );
         let weak = cx.entity().downgrade();
-        let id = SharedString::from(format!("workflow-agent-{index}"));
+        let id = SharedString::from(match part {
+            Some(part) => format!("workflow-agent-{index}-{part}"),
+            None => format!("workflow-agent-{index}"),
+        });
         let menu = self.menu_handle(id.clone(), cx);
         dropdown_menu(
             form_select(id.clone(), label, &Theme::workspace(cx)),
@@ -742,7 +850,14 @@ impl Waku {
                         MenuItem::new(name.clone(), move |_, cx| {
                             let _ = weak.update(cx, |this, cx| {
                                 if let Some(stage) = this.control_ui.stages.get_mut(index) {
-                                    stage.8.agent = Some(id);
+                                    match part {
+                                        Some(part) => {
+                                            if let Some(branch) = stage.8.branches.get_mut(part) {
+                                                branch.0 = Some(id);
+                                            }
+                                        }
+                                        None => stage.8.agent = Some(id),
+                                    }
                                 }
                                 cx.notify();
                             });

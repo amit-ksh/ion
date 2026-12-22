@@ -98,6 +98,7 @@ impl Executor for Harnesses {
         _: Uuid,
         _: Uuid,
         _: &str,
+        _: Option<&str>,
     ) -> Result<waku_protocol::git::CreatedWorktree> {
         Ok(waku_protocol::git::CreatedWorktree {
             path: self.directory.join("worktree"),
@@ -460,4 +461,233 @@ fn a_verdict_is_the_last_exact_line() {
     assert_eq!(verdict("**VERDICT: FAIL**"), Some(false));
     assert_eq!(verdict("I would say VERDICT: PASS here"), None);
     assert_eq!(tail("héllo", 4), "llo");
+}
+
+/// Agents that write only their own part, in real Git worktrees.
+struct Parts {
+    root: PathBuf,
+    clash: bool,
+    folders: Mutex<Vec<PathBuf>>,
+}
+struct PartWriter {
+    folder: PathBuf,
+    events: DriverEventSender,
+    clash: bool,
+}
+impl DriverControl for PartWriter {
+    fn prompt(&self, prompt: String) {
+        assert!(prompt.contains("The other parts"));
+        let part = if prompt.contains("Your part:\nAPI") {
+            "api"
+        } else {
+            "page"
+        };
+        let file = if self.clash { "shared" } else { part };
+        std::fs::write(self.folder.join(file), part).unwrap();
+        for event in [
+            DriverEvent::TurnStarted,
+            DriverEvent::TextDelta(format!("Wrote the {part}")),
+            DriverEvent::TurnFinished {
+                success: true,
+                summary: None,
+            },
+        ] {
+            self.events.send(event).unwrap();
+        }
+    }
+    fn cancel(&self) {}
+    fn respond(&self, _: String, _: String) {}
+    fn rollback(&self, _: usize) -> Result<Option<ProviderResumeCursor>> {
+        Ok(None)
+    }
+}
+impl Executor for Parts {
+    fn ready(&self, _: &AgentProfile) -> Result<DispatchHost> {
+        Ok(DispatchHost::Local)
+    }
+    fn run(
+        &self,
+        _: &TeamCoordinator,
+        _: NativeTeamStart,
+        _: &Path,
+        _: &DriverEventSender,
+        _: &AtomicBool,
+    ) -> Result<NativeTeamExit> {
+        bail!("No team stage in this workflow")
+    }
+    fn start_harness(
+        &self,
+        _: ProviderKind,
+        options: driver::DriverStartOptions,
+        _: driver::WorkspaceContext,
+        events: DriverEventSender,
+    ) -> Result<driver::DriverHandle> {
+        self.folders.lock().push(options.cwd.clone());
+        Ok(driver::DriverHandle::from_control(Arc::new(PartWriter {
+            folder: options.cwd,
+            events,
+            clash: self.clash,
+        })))
+    }
+    fn create_worktree(
+        &self,
+        project: &Path,
+        project_id: Uuid,
+        run: Uuid,
+        name: &str,
+        base: Option<&str>,
+    ) -> Result<waku_protocol::git::CreatedWorktree> {
+        crate::worktree::create_in(
+            project,
+            &self.root.join("worktrees"),
+            project_id,
+            run,
+            name,
+            base,
+        )
+    }
+}
+/// Run one shared stage to its end or its question.
+fn side_by_side(clash: bool) -> (PathBuf, AutomationRun, Vec<PathBuf>, usize) {
+    let root = std::env::temp_dir().join(format!("ion-parts-test-{}", Uuid::new_v4()));
+    let project_path = root.join("project");
+    std::fs::create_dir_all(&project_path).unwrap();
+    std::fs::write(project_path.join("start"), "start").unwrap();
+    for arguments in [
+        &["init", "-q", "-b", "main"][..],
+        &["add", "-A"],
+        &[
+            "-c",
+            "user.name=Ion",
+            "-c",
+            "user.email=ion@localhost",
+            "commit",
+            "-qm",
+            "start",
+        ],
+    ] {
+        let status = std::process::Command::new("git")
+            .args(arguments)
+            .current_dir(&project_path)
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
+    let path = root.join("control.db");
+    let control = ControlStore::new(path.clone());
+    let project = Uuid::new_v4();
+    let agents = [Uuid::new_v4(), Uuid::new_v4()];
+    for (id, name) in agents.iter().zip(["Server", "Screen"]) {
+        let agent = serde_json::json!({"kind":"agent","id":id,"name":name,"expertise":"","instructions":"Work carefully","provider":"claude","model":null});
+        control
+            .save(
+                control.load().unwrap().revision,
+                serde_json::from_value(agent).unwrap(),
+            )
+            .unwrap();
+    }
+    let part = |agent, instructions: &str| StageBranch {
+        agent_id: agent,
+        instructions: instructions.into(),
+    };
+    let workflow = Workflow {
+        id: Uuid::new_v4(),
+        name: "Login".into(),
+        project_id: project,
+        prompt: "Make login work".into(),
+        limits: None,
+        stages: vec![WorkflowStage {
+            title: "Build".into(),
+            action: StageAction::Together {
+                branches: vec![part(agents[0], "API"), part(agents[1], "Page")],
+            },
+            ..Default::default()
+        }],
+    };
+    let definition = workflow.id;
+    let saved = control
+        .save(
+            control.load().unwrap().revision,
+            ControlRecord::Workflow(workflow),
+        )
+        .unwrap();
+    let coordinator = Arc::new(TeamCoordinator::new(path));
+    let id = Uuid::new_v4();
+    coordinator
+        .start_automation(id, definition, saved.revision, unix_time())
+        .unwrap();
+    let store = Arc::new(StateStore::new(root.join("tasks.db")));
+    let mut state = store.load().unwrap();
+    state.projects.push(Project {
+        id: project,
+        name: "Project".into(),
+        path: project_path,
+        created_at: unix_time(),
+    });
+    store.save(&mut state).unwrap();
+    let parts = Arc::new(Parts {
+        root: root.clone(),
+        clash,
+        folders: Default::default(),
+    });
+    let runtime = TeamRuntime::with_executor(
+        coordinator,
+        store,
+        Arc::new(Mutex::new(state)),
+        Arc::new(DaemonSettingsStore::open(root.join("settings.json")).unwrap()),
+        Default::default(),
+        parts.clone(),
+    );
+    *runtime.publisher.lock() = Some(RuntimePublisher::for_test());
+    let deadline = Instant::now() + Duration::from_secs(60);
+    let mut after = None;
+    let run = loop {
+        runtime.tick(&mut after).unwrap();
+        let run = runtime.coordinator.automation_run(id).unwrap();
+        if waiting(&run) || run.status == AutomationStatus::Completed {
+            break run;
+        }
+        assert!(Instant::now() < deadline, "Workflow stalled: {run:#?}");
+        thread::sleep(Duration::from_millis(50));
+    };
+    runtime.shutdown();
+    for (_, job) in runtime.stage_jobs.lock().drain().collect::<Vec<_>>() {
+        let _ = job.thread.join();
+    }
+    let sessions = runtime.state.lock().sessions.len();
+    let folders = parts.folders.lock().clone();
+    (root, run, folders, sessions)
+}
+
+#[test]
+fn agents_side_by_side_get_their_own_copies_and_their_work_is_joined() {
+    let (root, run, folders, sessions) = side_by_side(false);
+    assert_eq!(run.status, AutomationStatus::Completed, "{:?}", run.reason);
+    assert_eq!((folders.len(), sessions), (2, 2));
+    assert_ne!(folders[0], folders[1]);
+    let joined = run.worktree.unwrap().path;
+    assert!(!folders.contains(&joined));
+    assert_eq!(std::fs::read_to_string(joined.join("api")).unwrap(), "api");
+    assert_eq!(
+        std::fs::read_to_string(joined.join("page")).unwrap(),
+        "page"
+    );
+    let summary = &run.stages[0].outcome.as_ref().unwrap().summary;
+    assert!(summary.contains("Server:\nWrote the api") && summary.contains("Screen:\n"));
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn agents_side_by_side_that_clash_leave_the_run_unchanged_and_ask() {
+    let (root, run, folders, _) = side_by_side(true);
+    assert_eq!(run.stages[0].gate, Some(StageGate::RunAgain));
+    let reason = run.reason.unwrap();
+    assert!(
+        reason.contains("same lines") && reason.contains("shared"),
+        "{reason}"
+    );
+    assert!(!run.worktree.unwrap().path.join("shared").exists());
+    // Both agents' work is still there to look at.
+    assert!(folders.iter().all(|folder| folder.join("shared").exists()));
+    let _ = std::fs::remove_dir_all(root);
 }

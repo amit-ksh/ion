@@ -1,11 +1,12 @@
 # Workflows and loops
 
 A workflow is a saved list of stages for one project. A stage is done by one of
-three things:
+four things:
 
 | Done by | What happens | How it passes |
 | --- | --- | --- |
 | One agent | A saved agent works with its own harness, tools, skills and connected servers | It finishes; or, on a pass/fail route, it ends with `VERDICT: PASS` |
+| Several agents side by side | Two to six agents each do their own part at the same time | All of them finish and their changes fit together |
 | Commands | Ion runs exact commands on this computer | Every command exits with 0 |
 | A team | A lead delegates and reviews through Ion's own tools | Its report meets the stage's document requirements |
 
@@ -20,6 +21,41 @@ three things:
 
 A failed check or review sends its evidence back to the agent that fixes it.
 Every pass through the loop is kept in the run's history.
+
+## Ready-made loops
+
+Loops → templates has eight to start from: a feature, a bug fix, tests, a code
+review, a design, research, an AI model change and media work. Opening one fills
+in the editor; nothing is saved or run until you save it.
+
+You can also describe what you want and let any installed agent draft it. The
+draft uses that agent's own plan or model, and opens in the editor like a
+template does.
+
+## Loops as files
+
+**Save to project file** writes a workflow to `.ion/workflows/<name>.json` in its
+project. Commit it, and everyone who opens the project in Ion can use it from the
+templates page. A file names its agents; Ion matches them to yours by name.
+
+- A file never contains an account, a key or a connected app.
+- Opening a file only fills in the editor. Its commands still need your approval
+  before they run, like any other.
+- `{test}` and `{build}` in a template's commands are replaced by the project's
+  own commands.
+
+## Agents side by side
+
+Use this when the parts touch different files, such as an API and its page.
+
+- Each agent gets its own copy of the run's files, including earlier steps' work,
+  and is told what the others are doing.
+- Ion joins the changes when every agent has finished. Different edits to one file
+  are fine.
+- If two agents changed the same lines, or one of them failed, nothing is joined.
+  The run asks you, and all the work stays in the agents' own tasks.
+- The stage has no pass or fail route. Follow it with a check or a review.
+- Joining needs Git 2.38 or newer.
 
 ## Rules
 
@@ -38,7 +74,7 @@ Every pass through the loop is kept in the run's history.
 ## Where the work happens
 
 Agent and command stages share one Git worktree, made for the run, so your own
-checkout stays untouched. The project must be a Git repository. Each agent stage
+checkout stays untouched. Agents side by side work in copies of it. The project must be a Git repository. Each agent stage
 is an ordinary task: open it to watch, answer its questions or continue it.
 Review and merge the worktree as you would any other task's.
 

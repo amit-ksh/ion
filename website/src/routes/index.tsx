@@ -754,7 +754,6 @@ function Local() {
             <ul className="mt-5 space-y-4 text-[15px] leading-[1.6]">
               {[
                 ['Your other computers', 'Run work on another PC or a rented server over SSH, and close the laptop while it continues.'],
-                ['Loops as files', 'Keep loops in your project and share ready-made ones for design, testing, AI and media work.'],
               ].map(([title, text]) => (
                 <li key={title} className="border-t border-night-rule pt-4 first:border-t-0 first:pt-0">
                   <span className="font-medium text-night-text">{title}</span>
@@ -762,7 +761,7 @@ function Local() {
                 </li>
               ))}
             </ul>
-            <p className="mt-6 text-[13px] text-night-quiet">None of these are available yet.</p>
+            <p className="mt-6 text-[13px] text-night-quiet">Not available yet.</p>
           </div>
         </div>
       </div>

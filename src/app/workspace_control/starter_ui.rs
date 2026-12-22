@@ -5,19 +5,16 @@
 //! hierarchy, then wait there for the user.
 use super::*;
 use anyhow::Context as _;
+use waku_client::workflow_files::{WorkflowFile, WorkflowOrigin, templates};
 
 struct AgentSeed {
     name: &'static str,
     expertise: &'static str,
     instructions: &'static str,
     output: &'static str,
-}
-
-struct StageSeed {
-    title: &'static str,
-    instructions: &'static str,
-    /// Wait for a human decision when this stage completes.
-    gate: bool,
+    /// May change files in the team's own workspace. A team never does more
+    /// than its lead may, so a building team's lead needs this too.
+    writes: bool,
 }
 
 enum Schedule {
@@ -36,7 +33,6 @@ enum Blueprint {
         lead: AgentSeed,
         members: &'static [AgentSeed],
     },
-    Workflow(&'static [StageSeed]),
     Routine(Schedule),
 }
 
@@ -53,14 +49,6 @@ impl Starter {
     fn summary(&self) -> String {
         match &self.blueprint {
             Blueprint::Team { members, .. } => format!("Lead + {} agents", members.len()),
-            Blueprint::Workflow(stages) => {
-                let gates = stages.iter().filter(|stage| stage.gate).count();
-                match gates {
-                    0 => format!("{} stages", stages.len()),
-                    1 => format!("{} stages · 1 review gate", stages.len()),
-                    n => format!("{} stages · {n} review gates", stages.len()),
-                }
-            }
             Blueprint::Routine(schedule) => match schedule {
                 Schedule::Daily(h, m) => format!("Daily · {h:02}:{m:02}"),
                 Schedule::Weekdays(h, m) => format!("Weekdays · {h:02}:{m:02}"),
@@ -83,10 +71,53 @@ impl Starter {
             Blueprint::Team { lead, members } => std::iter::once(lead.name)
                 .chain(members.iter().map(|member| member.name))
                 .collect(),
-            Blueprint::Workflow(stages) => stages.iter().map(|stage| stage.title).collect(),
             Blueprint::Routine(_) => Vec::new(),
         }
     }
+}
+
+/// What a template card shows, whether it ships with Ion or is a project file.
+struct StarterCard {
+    title: String,
+    description: String,
+    icon: &'static str,
+    summary: String,
+    parts: Vec<String>,
+    origin: &'static str,
+    verb: &'static str,
+}
+#[derive(Clone)]
+enum StarterAction {
+    Starter(&'static Starter),
+    Workflow(WorkflowOrigin),
+    None,
+}
+impl From<&'static Starter> for StarterCard {
+    fn from(starter: &'static Starter) -> Self {
+        Self {
+            title: starter.title.into(),
+            description: starter.description.into(),
+            icon: starter.icon,
+            summary: starter.summary(),
+            parts: starter.parts().into_iter().map(str::to_owned).collect(),
+            origin: "Template",
+            verb: "Use template",
+        }
+    }
+}
+/// "4 stages · repeats", because a loop is what sets one apart from a list.
+fn workflow_summary(file: &WorkflowFile) -> String {
+    let loops = file.stages.iter().any(|stage| stage.on_fail.is_some());
+    let stages = file.stages.len();
+    format!(
+        "{stages} {}{}",
+        if stages == 1 { "stage" } else { "stages" },
+        if loops {
+            " · repeats until it passes"
+        } else {
+            ""
+        }
+    )
 }
 
 const ENGINEER_OUTPUT: &str =
@@ -108,6 +139,7 @@ static TEAMS: [Starter; 4] = [
                 expertise: "Planning, delegation and code review",
                 instructions: "Break the request into small, verifiable assignments. Delegate each one to the best-suited agent, review every submitted result against the acceptance criteria, and request rework with specific feedback when it falls short.",
                 output: "A delivery summary: what was built, who did what, review outcomes and remaining risks.",
+                writes: true,
             },
             members: &[
                 AgentSeed {
@@ -115,18 +147,21 @@ static TEAMS: [Starter; 4] = [
                     expertise: "Implementation and refactoring",
                     instructions: "Implement the assigned change in the smallest complete way. Follow the project's conventions and keep unrelated code untouched.",
                     output: ENGINEER_OUTPUT,
+                    writes: true,
                 },
                 AgentSeed {
                     name: "Test engineer",
                     expertise: "Tests and verification",
                     instructions: "Write or update tests that prove the assigned behavior, run the relevant suites and report exact results, including failures.",
                     output: ENGINEER_OUTPUT,
+                    writes: true,
                 },
                 AgentSeed {
                     name: "Reviewer",
                     expertise: "Code review and risk",
                     instructions: "Review the change for correctness, security and maintainability. Report concrete findings with evidence; do not rewrite the change yourself.",
                     output: REVIEW_OUTPUT,
+                    writes: false,
                 },
             ],
         },
@@ -142,6 +177,7 @@ static TEAMS: [Starter; 4] = [
                 expertise: "Review planning and synthesis",
                 instructions: "Scope the review, assign each focus area, check every finding for evidence and merge duplicates into one ranked report.",
                 output: REVIEW_OUTPUT,
+                writes: false,
             },
             members: &[
                 AgentSeed {
@@ -149,18 +185,21 @@ static TEAMS: [Starter; 4] = [
                     expertise: "Module boundaries and design",
                     instructions: "Review module boundaries, dependencies and data flow. Flag coupling, duplication and missing seams, with file references.",
                     output: REVIEW_OUTPUT,
+                    writes: false,
                 },
                 AgentSeed {
                     name: "Correctness reviewer",
                     expertise: "Bugs and edge cases",
                     instructions: "Hunt for logic errors, unhandled edge cases and unsafe assumptions. Describe each failure scenario with concrete inputs.",
                     output: REVIEW_OUTPUT,
+                    writes: false,
                 },
                 AgentSeed {
                     name: "Test reviewer",
                     expertise: "Test coverage and flakiness",
                     instructions: "Map risky code to its tests, find untested paths and flaky patterns, and propose the most valuable missing tests.",
                     output: REVIEW_OUTPUT,
+                    writes: false,
                 },
             ],
         },
@@ -176,6 +215,7 @@ static TEAMS: [Starter; 4] = [
                 expertise: "Question framing and synthesis",
                 instructions: "Split the topic into distinct questions, assign them, reject unsupported claims and assemble the final report.",
                 output: RESEARCH_OUTPUT,
+                writes: false,
             },
             members: &[
                 AgentSeed {
@@ -183,18 +223,21 @@ static TEAMS: [Starter; 4] = [
                     expertise: "Primary sources and documentation",
                     instructions: "Find primary sources for the assigned question: official docs, specifications, papers and source code. Quote the relevant passages with links.",
                     output: RESEARCH_OUTPUT,
+                    writes: false,
                 },
                 AgentSeed {
                     name: "Fact checker",
                     expertise: "Verification and contradictions",
                     instructions: "Check each claim against at least one independent source. Mark claims as confirmed, contradicted or unverified.",
                     output: RESEARCH_OUTPUT,
+                    writes: false,
                 },
                 AgentSeed {
                     name: "Report writer",
                     expertise: "Clear technical writing",
                     instructions: "Turn verified findings into a short, well-structured Markdown report for a busy reader. Keep every claim tied to its source.",
                     output: "A Markdown report with a summary, findings with sources and open questions.",
+                    writes: false,
                 },
             ],
         },
@@ -210,6 +253,7 @@ static TEAMS: [Starter; 4] = [
                 expertise: "Triage and verification",
                 instructions: "Confirm the report is reproducible, assign diagnosis and fix work, and accept a fix only with a passing reproduction as evidence.",
                 output: "The root cause, the fix, and the before and after evidence.",
+                writes: true,
             },
             members: &[
                 AgentSeed {
@@ -217,116 +261,24 @@ static TEAMS: [Starter; 4] = [
                     expertise: "Minimal reproductions",
                     instructions: "Reproduce the issue as closely to the user's experience as possible and reduce it to the smallest reliable repro.",
                     output: "Exact repro steps, environment and observed versus expected behavior.",
+                    writes: false,
                 },
                 AgentSeed {
                     name: "Debugger",
                     expertise: "Root cause analysis",
                     instructions: "Trace the repro to its root cause and propose the smallest fix that addresses the cause rather than the symptom.",
                     output: ENGINEER_OUTPUT,
+                    writes: true,
                 },
                 AgentSeed {
                     name: "Verifier",
                     expertise: "Regression tests",
                     instructions: "Add a regression test that fails before the fix and passes after it, then run the related suites.",
                     output: ENGINEER_OUTPUT,
+                    writes: true,
                 },
             ],
         },
-    },
-];
-
-static WORKFLOWS: [Starter; 4] = [
-    Starter {
-        title: "Release a project",
-        description: "Verify, write notes, approve, then package.",
-        icon: "icons/git-branch.svg",
-        instructions: "Prepare a release of this project: verify the build, draft release notes for approval, then package the release locally without publishing it.",
-        blueprint: Blueprint::Workflow(&[
-            StageSeed {
-                title: "Verify the build",
-                instructions: "Build the project and run its test suites. Report the exact commands and results. Stop and report if anything fails.",
-                gate: false,
-            },
-            StageSeed {
-                title: "Draft release notes",
-                instructions: "Summarize the changes since the last release into user-facing release notes, grouped by features, fixes and breaking changes.",
-                gate: true,
-            },
-            StageSeed {
-                title: "Package the release",
-                instructions: "Create the release artifacts locally and list the exact commands a person would run to publish them. Do not publish, push tags or contact external services.",
-                gate: false,
-            },
-        ]),
-    },
-    Starter {
-        title: "Review and test",
-        description: "Turn a change into a reviewed, tested result.",
-        icon: "icons/check.svg",
-        instructions: "Review the current change, run the relevant tests and summarize the result for a human decision before integration.",
-        blueprint: Blueprint::Workflow(&[
-            StageSeed {
-                title: "Review the change",
-                instructions: "Review the current change for correctness, security and maintainability. List findings with files and evidence.",
-                gate: false,
-            },
-            StageSeed {
-                title: "Run the tests",
-                instructions: "Run the test suites that cover the changed code and report exact results, including any failures and flaky tests.",
-                gate: false,
-            },
-            StageSeed {
-                title: "Summarize for approval",
-                instructions: "Write a short summary of the review findings and test results with a clear recommendation to integrate or rework.",
-                gate: true,
-            },
-        ]),
-    },
-    Starter {
-        title: "Ship a static site",
-        description: "Build locally, review, then prepare the export.",
-        icon: "icons/cloud-upload.svg",
-        instructions: "Build and export this project as a static site locally, review the HTML and assets, and prepare the export for publishing as an Ion artifact after approval. Do not add servers, cloud builds or secrets.",
-        blueprint: Blueprint::Workflow(&[
-            StageSeed {
-                title: "Build the export",
-                instructions: "Build the project locally into a static export and list the output folder, entry file and total size.",
-                gate: false,
-            },
-            StageSeed {
-                title: "Review the output",
-                instructions: "Check the exported HTML for broken links, missing assets and console errors. Report each problem with its file.",
-                gate: true,
-            },
-            StageSeed {
-                title: "Prepare to publish",
-                instructions: "Bundle the reviewed export as a single HTML artifact ready to deploy from Ion's Artifacts page. Do not deploy it.",
-                gate: false,
-            },
-        ]),
-    },
-    Starter {
-        title: "Research and summarize",
-        description: "Collect evidence, check it, write the report.",
-        icon: "icons/file.svg",
-        instructions: "Research the question with primary sources, check the evidence and produce a Markdown report with sources and open questions.",
-        blueprint: Blueprint::Workflow(&[
-            StageSeed {
-                title: "Collect sources",
-                instructions: "Find primary sources for the question and quote the relevant passages with links.",
-                gate: false,
-            },
-            StageSeed {
-                title: "Check the evidence",
-                instructions: "Verify each claim against an independent source and mark it confirmed, contradicted or unverified.",
-                gate: false,
-            },
-            StageSeed {
-                title: "Write the report",
-                instructions: "Write a concise Markdown report: summary, findings with sources, and open questions.",
-                gate: true,
-            },
-        ]),
     },
 ];
 
@@ -364,13 +316,133 @@ static ROUTINES: [Starter; 4] = [
 fn choices(page: Page) -> &'static [Starter] {
     match page {
         Page::Teams => &TEAMS,
-        Page::Workflows => &WORKFLOWS,
         Page::Routines => &ROUTINES,
         _ => &[],
     }
 }
 
 impl Waku {
+    fn workflow_project(&self) -> Option<Uuid> {
+        self.control_ui
+            .filter_project
+            .or(self.state.selected_project)
+            .or_else(|| self.state.projects.first().map(|project| project.id))
+    }
+    /// The project's own files first, then the loops that ship with Ion.
+    fn workflow_cards(&self) -> Vec<(StarterCard, StarterAction)> {
+        let icons = [
+            "icons/bot.svg",
+            "icons/changes.svg",
+            "icons/check.svg",
+            "icons/gauge.svg",
+            "icons/sparkle.svg",
+            "icons/chart-column.svg",
+            "icons/package.svg",
+            "icons/file.svg",
+        ];
+        let files = self.control_ui.workflow_files.iter().map(|entry| {
+            let broken = entry.error.is_some();
+            let card = StarterCard {
+                title: entry.name.clone(),
+                description: entry.error.clone().unwrap_or_else(|| {
+                    if entry.about.is_empty() {
+                        "A workflow shared in this project.".into()
+                    } else {
+                        entry.about.clone()
+                    }
+                }),
+                icon: if broken {
+                    "icons/alert.svg"
+                } else {
+                    "icons/git-branch.svg"
+                },
+                summary: entry.file.clone(),
+                parts: Vec::new(),
+                origin: "Project file",
+                verb: if broken { "Fix the file first" } else { "Open" },
+            };
+            let action = if broken {
+                StarterAction::None
+            } else {
+                StarterAction::Workflow(WorkflowOrigin::File {
+                    file: entry.file.clone(),
+                })
+            };
+            (card, action)
+        });
+        files
+            .chain(templates().into_iter().zip(icons).map(|(file, icon)| {
+                let card = StarterCard {
+                    title: file.name.clone(),
+                    description: file.about.clone(),
+                    icon,
+                    summary: workflow_summary(&file),
+                    parts: file
+                        .stages
+                        .iter()
+                        .map(|stage| stage.title.clone())
+                        .collect(),
+                    origin: "Loop",
+                    verb: "Use this loop",
+                };
+                (
+                    card,
+                    StarterAction::Workflow(WorkflowOrigin::Template { name: file.name }),
+                )
+            }))
+            .collect()
+    }
+    pub(super) fn refresh_workflow_files(&mut self, cx: &mut Context<Self>) {
+        let Some(project_id) = self.workflow_project() else {
+            return;
+        };
+        let client = self.daemon.client();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(async move {
+                    client.request(
+                        Uuid::nil(),
+                        Uuid::nil(),
+                        Rpc::ListWorkflowFiles { project_id },
+                    )
+                })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                // A project that cannot be read simply has no files to offer.
+                let files = match result {
+                    Ok(ResponsePayload::WorkflowFiles { files }) => files,
+                    _ => Vec::new(),
+                };
+                if this.workflow_project() == Some(project_id)
+                    && this.control_ui.workflow_files != files
+                {
+                    this.control_ui.workflow_files = files;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+    fn open_workflow(&mut self, origin: WorkflowOrigin, cx: &mut Context<Self>) {
+        let Some(project_id) = self.workflow_project() else {
+            self.control_ui.error = Some("Open a project first.".into());
+            cx.notify();
+            return;
+        };
+        let (provider, model) = self.default_team_agent();
+        let account_id = self.recent_account(provider);
+        self.control_request(
+            Rpc::OpenWorkflow {
+                project_id,
+                origin,
+                provider,
+                account_id,
+                model,
+            },
+            cx,
+        );
+    }
     fn apply_starter(
         &mut self,
         starter: &'static Starter,
@@ -387,7 +459,6 @@ impl Waku {
                 self.install_team_starter(starter, lead, members, cx);
                 return;
             }
-            Blueprint::Workflow(_) => FormKind::Workflow,
             Blueprint::Routine(_) => FormKind::Routine,
         };
         self.begin_control_form(kind, cx);
@@ -399,17 +470,6 @@ impl Waku {
             .instructions
             .update(cx, |input, cx| input.set_content(starter.instructions, cx));
         match &starter.blueprint {
-            Blueprint::Workflow(stages) => {
-                for stage in stages.iter() {
-                    self.add_control_stage(
-                        stage.title.to_owned(),
-                        stage.instructions.to_owned(),
-                        stage.gate,
-                        window,
-                        cx,
-                    );
-                }
-            }
             Blueprint::Routine(schedule) => {
                 let calendar = |hour, minute, recurrence| CalendarSchedule {
                     time_zone: "UTC".to_owned(),
@@ -470,7 +530,10 @@ impl Waku {
                 model: model.clone(),
                 expected_output: seed.output.to_owned(),
                 execution: AgentExecution::default(),
-                access: AgentAccess::default(),
+                access: AgentAccess {
+                    workspace_write: seed.writes,
+                    ..Default::default()
+                },
                 max_parallel_tasks: 1,
                 account_id: None,
             })
@@ -577,7 +640,7 @@ impl Waku {
             ),
             Page::Workflows => (
                 "Start with a workflow",
-                "Each template fills in its stages and review gates. Nothing is saved or run until you save it.",
+                "Each loop opens for editing with this project's own test command, and adds the agents it needs. Nothing runs until you save and start it.",
             ),
             _ => (
                 "Start with a routine",
@@ -614,11 +677,19 @@ impl Waku {
                     ),
             );
         let busy = self.control_ui.busy;
-        for (row_index, row) in choices(page).chunks(columns).enumerate() {
+        let mut cards: Vec<(StarterCard, StarterAction)> = choices(page)
+            .iter()
+            .map(|starter| (StarterCard::from(starter), StarterAction::Starter(starter)))
+            .collect();
+        if page == Page::Workflows {
+            cards.extend(self.workflow_cards());
+        }
+        for (row_index, row) in cards.chunks(columns).enumerate() {
             let mut line = div().w_full().flex().gap(px(14.0));
-            for (column, starter) in row.iter().enumerate() {
+            for (column, (card, action)) in row.iter().enumerate() {
                 line = line.child(self.render_starter_card(
-                    starter,
+                    card,
+                    action.clone(),
                     format!("workspace-starter-{row_index}-{column}"),
                     busy,
                     &theme,
@@ -645,14 +716,15 @@ impl Waku {
     /// names it and lists its parts, and the whole card is the action.
     fn render_starter_card(
         &self,
-        starter: &'static Starter,
+        starter: &StarterCard,
+        action: StarterAction,
         id: String,
         busy: bool,
         theme: &Theme,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = *theme;
-        let parts = starter.parts();
+        let parts = starter.parts.clone();
         let has_parts = !parts.is_empty();
         let mono = crate::md::render::MONO_FAMILY;
         let mut chips = div().flex().flex_wrap().gap(px(6.0));
@@ -702,14 +774,14 @@ impl Waku {
                             .font_family(mono)
                             .text_size(sp(11.5))
                             .text_color(theme.text_tertiary)
-                            .child(starter.summary()),
+                            .child(starter.summary.clone()),
                     )
                     .child(div().flex_1())
                     .child(
                         div()
                             .text_size(sp(11.5))
                             .text_color(theme.text_tertiary)
-                            .child("Template"),
+                            .child(starter.origin),
                     ),
             )
             .child(super::super::home::perforation(theme.border_strong))
@@ -741,14 +813,14 @@ impl Waku {
                                             .text_size(sp(14.5))
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(theme.text)
-                                            .child(starter.title),
+                                            .child(starter.title.clone()),
                                     )
                                     .child(
                                         div()
                                             .text_size(sp(13.0))
                                             .line_height(sp(19.0))
                                             .text_color(theme.text_secondary)
-                                            .child(starter.description),
+                                            .child(starter.description.clone()),
                                     ),
                             ),
                     )
@@ -763,13 +835,18 @@ impl Waku {
                             .text_size(sp(12.5))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.accent)
-                            .child("Use template")
+                            .child(starter.verb)
                             .child(icon("icons/arrow-right.svg", 13.0, theme.accent)),
                     ),
             )
             .on_activation(cx, move |this, window, cx| {
-                if !this.control_ui.busy {
-                    this.apply_starter(starter, window, cx);
+                if this.control_ui.busy {
+                    return;
+                }
+                match &action {
+                    StarterAction::Starter(starter) => this.apply_starter(starter, window, cx),
+                    StarterAction::Workflow(origin) => this.open_workflow(origin.clone(), cx),
+                    StarterAction::None => {}
                 }
             })
             .into_any_element()
@@ -784,7 +861,7 @@ mod tests {
     /// an editor that refuses to save.
     #[test]
     fn every_template_is_a_saveable_definition() {
-        for page in [Page::Teams, Page::Workflows, Page::Routines] {
+        for page in [Page::Teams, Page::Routines] {
             let starters = choices(page);
             assert_eq!(starters.len(), 4, "each page offers four templates");
             for starter in starters {
@@ -793,16 +870,15 @@ mod tests {
                 match &starter.blueprint {
                     Blueprint::Team { lead, members } => {
                         assert!(members.len() < 32, "a team holds at most 32 agents");
+                        assert!(
+                            lead.writes || members.iter().all(|agent| !agent.writes),
+                            "a lead that only reads would keep its team from writing"
+                        );
                         for agent in std::iter::once(lead).chain(members.iter()) {
                             assert!(!agent.name.trim().is_empty() && agent.name.len() <= 160);
                             assert!(!agent.instructions.trim().is_empty());
                             assert!(agent.output.len() <= 16_000);
                         }
-                    }
-                    Blueprint::Workflow(stages) => {
-                        assert!((1..=24).contains(&stages.len()));
-                        assert!(stages.iter().all(|stage| !stage.title.trim().is_empty()
-                            && !stage.instructions.trim().is_empty()));
                     }
                     Blueprint::Routine(schedule) => match schedule {
                         Schedule::Daily(h, m) | Schedule::Weekdays(h, m) => {
@@ -819,7 +895,10 @@ mod tests {
     #[test]
     fn template_stubs_say_what_they_contain() {
         assert_eq!(TEAMS[0].summary(), "Lead + 3 agents");
-        assert_eq!(WORKFLOWS[0].summary(), "3 stages · 1 review gate");
+        assert_eq!(
+            workflow_summary(&templates()[0]),
+            "3 stages · repeats until it passes"
+        );
         assert_eq!(ROUTINES[0].summary(), "Daily · 09:00");
         assert_eq!(ROUTINES[2].summary(), "Fri · 17:00");
         assert_eq!(ROUTINES[3].summary(), "Every 6 hours");

@@ -1,0 +1,50 @@
+{
+  "name": "Review and improve",
+  "about": "Review the current branch and fix what the review finds.",
+  "goal": "Review the changes on this branch compared with the main branch.",
+  "agents": [
+    {
+      "name": "Reviewer",
+      "expertise": "Code review",
+      "instructions": "Read the change as someone who has to maintain it. Look for wrong behaviour, missing cases, security problems and needless complexity. Report only what you can show in the code. Do not edit files.",
+      "result": "Findings with file and line, most serious first."
+    },
+    {
+      "name": "Builder",
+      "expertise": "Implementation",
+      "instructions": "Read the surrounding code first and follow its conventions. Make the smallest change that fully does the job, and add tests for it.",
+      "result": "What changed, how it was checked, and anything still open.",
+      "may": [
+        "write",
+        "commands"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "title": "Find problems",
+      "agent": "Reviewer",
+      "instructions": "Review the whole change. List each real problem with file, line and how to see it."
+    },
+    {
+      "title": "Fix them",
+      "agent": "Builder",
+      "instructions": "Fix the reported problems. If one is not a problem, say why instead of changing code."
+    },
+    {
+      "title": "Check",
+      "check": [
+        "{test}"
+      ],
+      "onFail": 1,
+      "maxRounds": 3
+    },
+    {
+      "title": "Review again",
+      "agent": "Reviewer",
+      "instructions": "Check every earlier finding. Pass only if none of them is left.",
+      "onFail": 1,
+      "maxRounds": 3
+    }
+  ]
+}

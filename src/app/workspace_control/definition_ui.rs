@@ -178,6 +178,9 @@ impl Waku {
                         _ => None,
                     })
                     .unwrap_or_else(|| "No agent yet".to_owned()),
+                StageAction::Together { branches } => {
+                    format!("{} agents side by side", branches.len())
+                }
                 StageAction::Check { commands } => commands
                     .iter()
                     .map(StageCommand::display)

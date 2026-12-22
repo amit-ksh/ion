@@ -1,0 +1,40 @@
+{
+  "name": "Research a question",
+  "about": "Collect sources, write it up, and check every claim.",
+  "goal": "Write the question and what the answer is for.",
+  "agents": [
+    {
+      "name": "Researcher",
+      "expertise": "Research",
+      "instructions": "Prefer primary sources. Give a link for every claim, and say what is still unknown.",
+      "result": "report.md with the answer first, then the evidence.",
+      "may": [
+        "write",
+        "network"
+      ]
+    },
+    {
+      "name": "Fact checker",
+      "expertise": "Verification",
+      "instructions": "Open each source and compare it with the claim. Mark claims as supported, contradicted or unsupported. Do not edit files.",
+      "result": "Each claim that does not hold, with the reason.",
+      "may": [
+        "network"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "title": "Research",
+      "agent": "Researcher",
+      "instructions": "Answer the question in report.md. If claims came back, correct or remove them."
+    },
+    {
+      "title": "Check every claim",
+      "agent": "Fact checker",
+      "instructions": "Pass only if every important claim is supported by its source.",
+      "onFail": 0,
+      "maxRounds": 3
+    }
+  ]
+}

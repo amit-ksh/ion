@@ -155,7 +155,7 @@ test('mobile automation checks target profiles before starting or enabling, whil
   expect(calls.map(command => command.type)).toEqual(['loadWorkspaceControl']);
   await expect(requestMobileAutomation(transport, { type: 'setRoutinePaused', id: 'routine', expectedRevision: 7, paused: false })).rejects.toThrow('Team agent unavailable');
   expect(calls.map(command => command.type)).toEqual(['loadWorkspaceControl', 'loadWorkspaceControl']);
-  await expect(requestMobileAutomation(transport, { type: 'generateWorkflow', projectId: ID, prompt: 'Build' })).rejects.toThrow('desktop');
+  await expect(requestMobileAutomation(transport, { type: 'generateWorkflow', projectId: ID, prompt: 'Build', provider: 'claude', accountId: null, model: null })).rejects.toThrow('desktop');
   await expect(requestMobileAutomation(transport, { type: 'resolveAutomationGate', id: ID, stage: 0, expectedRevision: 1, approved: true })).rejects.toThrow('pinned execution');
   await requestMobileAutomation(transport, { type: 'stopAutomation', id: ID, expectedRevision: 1 });
   await requestMobileAutomation(transport, { type: 'resolveAutomationGate', id: ID, stage: 0, expectedRevision: 1, approved: false });

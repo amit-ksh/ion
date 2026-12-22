@@ -157,6 +157,14 @@ pub(crate) fn validate_definition(
                     StageAction::Agent { agent_id } => {
                         ensure!(agent_exists(*agent_id), "Workflow agent no longer exists")
                     }
+                    StageAction::Together { branches } => {
+                        for branch in branches {
+                            ensure!(
+                                agent_exists(branch.agent_id),
+                                "Workflow agent no longer exists"
+                            );
+                        }
+                    }
                     StageAction::Check { .. } => {}
                 }
             }
@@ -239,7 +247,14 @@ fn pin(mut definitions: ControlSnapshot, definition_id: Uuid) -> Result<Pinned> 
         .flatten()
         .collect();
     for stage in &workflow.stages {
-        if let StageAction::Agent { agent_id } = &stage.action {
+        let workers = match &stage.action {
+            StageAction::Agent { agent_id } => vec![agent_id],
+            StageAction::Together { branches } => {
+                branches.iter().map(|branch| &branch.agent_id).collect()
+            }
+            StageAction::Team | StageAction::Check { .. } => vec![],
+        };
+        for agent_id in workers {
             ensure!(
                 definitions
                     .records

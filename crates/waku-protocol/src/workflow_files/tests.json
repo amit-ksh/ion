@@ -1,0 +1,45 @@
+{
+  "name": "Strengthen the tests",
+  "about": "Find untested behaviour and cover it.",
+  "goal": "Name the area to protect, such as sign-in or billing.",
+  "agents": [
+    {
+      "name": "Tester",
+      "expertise": "Testing",
+      "instructions": "Find what is untested and matters, then write tests that would fail if the behaviour broke. Do not change product code to make a test pass.",
+      "result": "The tests added and what each one protects.",
+      "may": [
+        "write",
+        "commands"
+      ]
+    },
+    {
+      "name": "Reviewer",
+      "expertise": "Code review",
+      "instructions": "Read the change as someone who has to maintain it. Look for wrong behaviour, missing cases, security problems and needless complexity. Report only what you can show in the code. Do not edit files.",
+      "result": "Findings with file and line, most serious first."
+    }
+  ],
+  "stages": [
+    {
+      "title": "Write tests",
+      "agent": "Tester",
+      "instructions": "Cover the most valuable untested behaviour in this area."
+    },
+    {
+      "title": "Check",
+      "check": [
+        "{test}"
+      ],
+      "onFail": 0,
+      "maxRounds": 4
+    },
+    {
+      "title": "Review the tests",
+      "agent": "Reviewer",
+      "instructions": "For each new test, say what would have to break for it to fail. Fail the review if a test would pass with the behaviour removed.",
+      "onFail": 0,
+      "maxRounds": 3
+    }
+  ]
+}

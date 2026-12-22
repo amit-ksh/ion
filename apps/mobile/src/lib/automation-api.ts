@@ -155,6 +155,7 @@ export function commandText(command: StageCommand): string {
 /** Who does a stage, or null for a team stage, which names its team itself. */
 export function stageWorker(action?: StageAction): string | null {
   if (!action || action.type === 'team') return null;
+  if (action.type === 'together') return `${action.branches.length} agents side by side`;
   return action.type === 'agent' ? 'One agent, with its own tools' : action.commands.map(commandText).join(' && ');
 }
 /** What the two answers do, in the words of the question being asked. */
