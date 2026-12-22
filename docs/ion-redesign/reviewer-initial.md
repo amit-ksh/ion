@@ -12,7 +12,7 @@ line references below describe the source at the initial review.
 
 The finish-reviewer contract requires fresh captures before its five-section
 visual review. `.impeccable/review/` has no fresh native captures. Historical
-`docs/qa/2026-10-18-ion` images cannot prove this build. Required evidence is
+`docs/qa/2026-10-18-ion` images (in Git history at `15a0f1a2`) cannot prove this build. Required evidence is
 the freshly rebuilt desktop application and Android phone, plus expanded
 Android/tablet if shipped, in light/dark and with the requested compact/large
 text checks. The parent reports no current Ion window available yet, no

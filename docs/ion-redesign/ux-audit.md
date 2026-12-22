@@ -87,7 +87,7 @@ to another session and no emulator is installed; neither was taken over.
 This capture comes from the worktree's rebuilt `native-target/debug/waku.exe` at
 1382 × 864. It proves the Teams crash path opens and records that dark empty
 surface. It does not prove other themes, phone/tablet behavior or populated states.
-Historical images under `docs/qa/2026-10-18-ion` belong to the inherited build and
+Historical images under `docs/qa/2026-10-18-ion` (in Git history at `15a0f1a2`) belong to the inherited build and
 were not relabelled as redesign evidence.
 
 ## Performance and accessibility boundaries

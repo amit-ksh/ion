@@ -33,7 +33,7 @@ Ion keeps its own identity. The supplied visual references and restrained Nebius
 
 ## Evidence on Hand
 
-Seven user-supplied reference images in the task brief; existing source; inherited native and Android QA captures under `docs/qa/2026-10-18-ion`. Existing QA images document the previous build, not acceptance of this redesign.
+Seven user-supplied reference images in the task brief; existing source; inherited native and Android QA captures in Git history (`docs/qa/2026-10-18-ion` at commit `15a0f1a2`). Existing QA images document the previous build, not acceptance of this redesign.
 
 Mobile cannot approve future workflow stages until their pinned execution
 profiles can be verified through the public daemon API. Those approvals and
