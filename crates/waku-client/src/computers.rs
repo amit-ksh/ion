@@ -786,6 +786,21 @@ mod tests {
             ask(&supervisor).unwrap(),
             ResponsePayload::TaskState { .. }
         ));
+        // Saving an agent reads the keyring, which a server may not have.
+        let agent = serde_json::json!({"kind":"agent","id":Uuid::new_v4(),"name":"Builder",
+            "expertise":"","instructions":"Work carefully","provider":"claude","model":null});
+        let saved = supervisor.client().request(
+            Uuid::nil(),
+            Uuid::nil(),
+            Rpc::SaveWorkspaceRecord {
+                expected_revision: 0,
+                record: serde_json::from_value(agent).unwrap(),
+            },
+        );
+        assert!(matches!(
+            saved.unwrap(),
+            ResponsePayload::WorkspaceControl { .. }
+        ));
         let running = || match inspect(&computer, &build).unwrap() {
             Found::Ready(machine) => machine.running,
             Found::UnknownHost(_) => None,

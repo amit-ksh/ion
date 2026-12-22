@@ -19,6 +19,9 @@ window, so several can work at the same time.
 It needs Linux (x86_64 or arm64) or a Mac with Apple silicon. Install the agents you want to use
 there, and sign in to them there.
 
+A server usually has no keyring, and Ion works without one. Only saving a key in
+Ion there, such as one for a model service, needs it: install `libsecret-tools`.
+
 ## What stays where
 
 | | |

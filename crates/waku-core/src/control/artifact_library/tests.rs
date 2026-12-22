@@ -344,6 +344,7 @@ fn changed_publisher_provenance_invalidates_the_cursor_even_with_same_public_met
     assert!(fixture.store.list_artifacts(&query).is_err());
 }
 
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 fn pdf_fixture() -> Vec<u8> {
     let bodies = [
         "<< /Type /Catalog /Pages 2 0 R >>",

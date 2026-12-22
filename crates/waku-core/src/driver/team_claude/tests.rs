@@ -1,5 +1,4 @@
 use super::*;
-use std::time::Instant;
 fn tools() -> Value {
     json!([{"function":{"name":"save_document"}},{"function":{"name":"report_result"}},{"function":{"name":"request_decision"}}])
 }
@@ -170,7 +169,7 @@ fn team_claude_process_reaps_timeout_cancel_and_bounded_pipes() {
         "-Command",
         "Start-Sleep -Seconds 10",
     ]);
-    let started = Instant::now();
+    let started = std::time::Instant::now();
     assert!(bounded_process(&mut command, b"", &cancellation, Duration::from_millis(150)).is_err());
     assert!(started.elapsed() < Duration::from_secs(5));
     let mut command = crate::command_env::plain_command("powershell.exe");
