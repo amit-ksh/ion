@@ -38,7 +38,11 @@ workspace?: SessionWorkspace, provider: ProviderKind,
  * Which saved sign-in runs this task; `None` is the harness's own. The
  * conversation lives in that account, so it is fixed once work starts.
  */
-account_id?: string | null, model?: string | null, runtime_mode: RuntimeMode, reasoning_effort?: string | null, service_tier?: string | null,
+account_id?: string | null,
+/**
+ * The task this one carries on, in another harness or account.
+ */
+continued_from?: string | null, model?: string | null, runtime_mode: RuntimeMode, reasoning_effort?: string | null, service_tier?: string | null,
 /**
  * Selected context window, when the provider exposes more than one.
  */

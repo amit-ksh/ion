@@ -133,7 +133,8 @@ impl Waku {
         let list = &self.accounts.list.accounts;
         for session in &mut self.state.sessions {
             if session.account_id.is_some()
-                && !session.has_started()
+                && session.detail_loaded
+                && session.messages.is_empty()
                 && !list.iter().any(|account| account.id == session.account_id)
             {
                 session.account_id = None;
@@ -182,7 +183,7 @@ impl Waku {
         let Some(session) = self.selected_session_mut() else {
             return;
         };
-        if session.has_started() || session.is_busy() || session.account_id == account {
+        if !session.messages.is_empty() || session.is_busy() || session.account_id == account {
             return;
         }
         session.account_id = account;
@@ -209,7 +210,7 @@ impl Waku {
         }
         let theme = Theme::current(cx);
         let label = self.account_label(provider, selected);
-        if session.has_started() || session.is_busy() {
+        if !session.messages.is_empty() || !session.detail_loaded || session.is_busy() {
             return Some(
                 div()
                     .id("composer-account")

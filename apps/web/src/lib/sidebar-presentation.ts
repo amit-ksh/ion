@@ -98,7 +98,8 @@ export function sessionHasStarted(session: AgentSession): boolean {
     session.turns.length
       || session.messages.length
       || session.provider_cursor
-      || session.last_reply_at,
+      || session.last_reply_at
+      || session.continued_from,
   )
 }
 

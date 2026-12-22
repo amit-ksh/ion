@@ -213,6 +213,10 @@ providers.detected_as: 已检测到 %{command}
 providers.searches_path: ion 未在 PATH 中找到 %{command}
 providers.binary_path: 可执行文件路径
 providers.binary_path_description: ion 用于启动 %{provider} 的可执行文件。按 Return 应用；留空则从 PATH 自动检测
+handoff.continue_with: 使用其他代理继续…
+handoff.continued_from: 从 %{provider} 继续
+handoff.limit_reached: "%{provider} 套餐额度已用完"
+handoff.limit_reached_account: "%{account} 的 %{provider} 套餐额度已用完"
 accounts.title: 账户
 accounts.account: 账户
 accounts.description: 添加其他 %{provider} 登录，并为每个任务或代理选择一个。ion 只保存文件夹位置，登录信息由 %{provider} 保管

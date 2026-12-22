@@ -2027,6 +2027,9 @@ impl Waku {
         let agent_preset_label = session
             .filter(|session| session.provider == ProviderKind::DeepSeek && session.has_started())
             .and_then(|session| self.agent_preset_label_for_session(session));
+        let continued_from = (self.control_ui.page.is_none())
+            .then(|| self.render_continued_from(cx))
+            .flatten();
         let left_window_controls = (!self.sidebar_visible)
             .then(|| {
                 self.render_client_window_controls(
@@ -2123,6 +2126,7 @@ impl Waku {
                                 .text_color(theme.text)
                                 .child(SharedString::from(title)),
                         )
+                        .children(continued_from)
                         .children(agent_preset_label.map(|label| {
                             div()
                                 .h(px(22.0))

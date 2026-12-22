@@ -1004,6 +1004,9 @@ pub struct AgentSession {
     /// conversation lives in that account, so it is fixed once work starts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account_id: Option<Uuid>,
+    /// The task this one carries on, in another harness or account.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub continued_from: Option<Uuid>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
     pub runtime_mode: RuntimeMode,
@@ -1090,6 +1093,7 @@ impl AgentSession {
             workspace: SessionWorkspace::Local,
             provider,
             account_id: None,
+            continued_from: None,
             model: None,
             runtime_mode: RuntimeMode::FullAccess,
             reasoning_effort: None,
@@ -1130,6 +1134,7 @@ impl AgentSession {
             workspace: SessionWorkspace::Local,
             provider: self.provider,
             account_id: self.account_id,
+            continued_from: self.continued_from,
             model: self.model.clone(),
             runtime_mode: RuntimeMode::default(),
             reasoning_effort: None,
@@ -1179,6 +1184,8 @@ impl AgentSession {
             || !self.turns.is_empty()
             || !self.messages.is_empty()
             || self.provider_cursor.is_some()
+            // Carries on another task, so it is listed and saved from the start.
+            || self.continued_from.is_some()
     }
 
     /// Drops the loaded transcript so the session returns to its skeleton

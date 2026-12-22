@@ -1579,6 +1579,7 @@ fn session_skeleton(row: SessionColumns) -> Option<AgentSession> {
         model,
         // Hydration replaces these; the list never reads them.
         account_id: None,
+        continued_from: None,
         runtime_mode: RuntimeMode::default(),
         reasoning_effort: None,
         service_tier: None,

@@ -221,6 +221,10 @@ providers.detected_as: "%{command} として検出されました"
 providers.searches_path: ion は PATH で %{command} を検出できませんでした
 providers.binary_path: 実行ファイルのパス
 providers.binary_path_description: ion が %{provider} の起動に使用する実行ファイルです。Return キーで適用します。空欄にすると PATH から自動検出します
+handoff.continue_with: 別のエージェントで続ける…
+handoff.continued_from: "%{provider} からの続き"
+handoff.limit_reached: "%{provider} のプラン上限に達しました"
+handoff.limit_reached_account: "%{account} の %{provider} プラン上限に達しました"
 accounts.title: アカウント
 accounts.account: アカウント
 accounts.description: "%{provider} のログインを追加し、タスクやエージェントごとに選択できます。ion が保存するのはフォルダーの場所だけで、ログイン情報は %{provider} が管理します"

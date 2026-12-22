@@ -1656,6 +1656,7 @@ mod daemon_pairing;
 mod drafts;
 mod file_search;
 mod goal_dialog;
+mod handoff;
 mod home;
 mod image_preview;
 mod onboarding;

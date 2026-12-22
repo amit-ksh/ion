@@ -440,6 +440,14 @@ providers.binary_path:
   en: Binary path
 providers.binary_path_description:
   en: The executable ion launches for %{provider}. Press Return to apply; leave empty to detect from PATH
+handoff.continue_with:
+  en: Continue with…
+handoff.continued_from:
+  en: Continued from %{provider}
+handoff.limit_reached:
+  en: Your %{provider} plan limit is used up
+handoff.limit_reached_account:
+  en: The %{provider} plan limit for %{account} is used up
 accounts.title:
   en: Accounts
 accounts.account:

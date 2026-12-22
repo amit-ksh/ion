@@ -2916,6 +2916,7 @@ impl Waku {
                         }))
                 })
                 .children(autocomplete)
+                .children(self.render_limit_notice(cx))
                 .when(!self.composer_attachments.is_empty(), |card| {
                     card.child(self.render_composer_attachments(cx))
                 })
@@ -2971,6 +2972,7 @@ impl Waku {
                         .line_height(sp(14.0))
                         .child(self.render_provider_model_control(cx))
                         .children(self.render_account_control(cx))
+                        .children(self.render_continue_control(cx))
                         .children(self.render_model_traits_control(cx))
                         .children(self.render_agent_preset_control(cx))
                         .child(self.render_access_control(cx))

@@ -37,6 +37,7 @@ pub mod composer;
 pub mod computer_use;
 mod driver_wire;
 pub mod git;
+pub mod handoff;
 pub mod html_resources;
 pub mod i18n;
 pub mod identity;
