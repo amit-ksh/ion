@@ -16,7 +16,7 @@ window, so several can work at the same time.
 5. In the new window, add a project: a folder on that computer, or a Git address
    to clone into `~/ion-projects`.
 
-It needs Linux (x86_64 or arm64) or macOS. Install the agents you want to use
+It needs Linux (x86_64 or arm64) or a Mac with Apple silicon. Install the agents you want to use
 there, and sign in to them there.
 
 ## What stays where

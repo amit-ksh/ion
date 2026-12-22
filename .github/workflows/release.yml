@@ -458,7 +458,11 @@ jobs:
           WAKU_ANALYTICS_ENDPOINT: ${{ secrets.WAKU_ANALYTICS_ENDPOINT }}
           WAKU_ANALYTICS_WEBSITE_ID: ${{ secrets.WAKU_ANALYTICS_WEBSITE_ID }}
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-        run: bun run release --local
+        run: |
+          bun run release --local
+          # For Macs that Ion reaches over SSH; built above for this runner.
+          cargo build --locked --release --package waku-daemon --bin waku-daemon
+          ./scripts/package-daemon.sh aarch64-apple-darwin "${CARGO_TARGET_DIR:-target}/release/waku-daemon" dist
 
       - uses: actions/upload-artifact@v7
         with:
@@ -468,6 +472,8 @@ jobs:
             dist/ion-${{ needs.version.outputs.version }}.md
             dist/ion-${{ needs.version.outputs.version }}.zip
             dist/appcast.xml
+            dist/ion-daemon-aarch64-apple-darwin.tar.gz
+            dist/ion-daemon-aarch64-apple-darwin.tar.gz.sha256
           if-no-files-found: error
 
   draft-release:
