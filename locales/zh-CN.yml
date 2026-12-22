@@ -1064,3 +1064,23 @@ usage_error.curl_did_not_finish: curl 未能完成请求
 usage_error.curl_failed: "curl 失败：%{error}"
 usage_error.unknown_error: 未知错误
 usage_error.curl_no_status: curl 未返回 HTTP 状态行
+daemon.pair_mobile: 与手机配对
+daemon.show_pairing_qr: 显示配对二维码
+daemon.hide_pairing_qr: 隐藏配对二维码
+daemon.pairing_qr_description: "在手机上打开“配对桌面端”→“扫码配对”，核对详细信息后点按“添加”。"
+daemon.pairing_qr_apply_first: 创建配对码前，请先应用监听设置的更改。
+daemon.pairing_qr_preparing: 正在准备配对码…
+daemon.pairing_qr_private: 请让两台设备处于同一私有网络。此二维码包含您的完全访问令牌，请仅向自己的手机出示。
+daemon.pairing_qr_failed: 无法创建配对码。您仍可手动复制地址和令牌。
+settings.connection_setup: 连接设置
+settings.connection_setup_description: 在一份引导清单中设置编码代理、Nebius Token Factory 和已连接的应用
+settings.on_this_computer: 此电脑
+home.rail_title: 进行中的工作
+home.rail_title_recent: 最近的工作
+home.rail_empty: 您启动的每个任务都会以工单形式显示在这里，注明由谁处理以及需要您做什么。
+home.all_tasks: 所有任务
+home.ticket_needs_you: 需要您处理
+home.ticket_working: 正在工作
+home.ticket_background: 后台
+home.ticket_failed: 失败
+home.ticket_ready: 就绪

@@ -16,7 +16,7 @@ On Ubuntu and Debian, install the Linux compiler and GPUI runtime
 prerequisites with:
 
 ```sh
-sudo apt install build-essential clang cmake pkg-config libfontconfig-dev \
+sudo apt install build-essential clang cmake pkg-config libasound2-dev libfontconfig-dev \
   libwayland-dev libx11-xcb-dev libxkbcommon-x11-dev libvulkan1 \
   xdg-desktop-portal
 ```

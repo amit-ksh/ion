@@ -1441,12 +1441,22 @@ impl Waku {
                 theme.success,
             )
         } else if self.onboarding_ui.saved_nebius_project.is_some() {
-            ("Not prepared in your project yet.".into(), theme.text_secondary)
+            (
+                "Not prepared in your project yet.".into(),
+                theme.text_secondary,
+            )
         } else {
-            ("Save your Token Factory key and AI project above to prepare it.".into(), theme.text_secondary)
+            (
+                "Save your Token Factory key and AI project above to prepare it.".into(),
+                theme.text_secondary,
+            )
         };
         let can_prepare = preparing.is_none() && self.onboarding_ui.saved_nebius_project.is_some();
-        let prepare_label = if self.cloud_ui.personal_sandbox.is_some() { "Rebuild" } else { "Prepare sandbox" };
+        let prepare_label = if self.cloud_ui.personal_sandbox.is_some() {
+            "Rebuild"
+        } else {
+            "Prepare sandbox"
+        };
         content = content.child(div().p(px(18.0)).rounded(px(12.0)).bg(theme.raised)
             .flex().flex_col().gap(px(14.0))
             .child(div().flex().items_center().gap(px(16.0))

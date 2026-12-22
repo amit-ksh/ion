@@ -1010,7 +1010,13 @@ fn blank_assistant_parts_leave_no_gap_between_tool_groups() {
         session.transcript_blocks.push(TranscriptBlock {
             after_message: anchor,
             turn_id: Some(turn_id),
-            activities: vec![ActivityItem::new(None, ActivityKind::Tool, tool, None, true)],
+            activities: vec![ActivityItem::new(
+                None,
+                ActivityKind::Tool,
+                tool,
+                None,
+                true,
+            )],
         });
     }
     session.finish_active_turn(TurnStatus::Completed);
@@ -1181,7 +1187,6 @@ fn changed_files_remain_visible_when_an_interrupted_turn_has_no_answer() {
             Message(0),
             TurnFold(turn_id),
             TurnBlock(0),
-            Message(1),
             ChangedFiles(turn_id),
         ]
     );
@@ -1498,7 +1503,8 @@ fn a_turn_without_an_answer_folds_completely() {
             true,
         )],
     });
-    // The streaming placeholder never received any text.
+    // The streaming placeholder never received any text, so it stays hidden
+    // even when the turn is expanded.
     session.push_message(MessageRole::Assistant, "");
     session.finish_active_turn(TurnStatus::Interrupted);
 
@@ -1508,7 +1514,7 @@ fn a_turn_without_an_answer_folds_completely() {
     );
     assert_eq!(
         folded_transcript_row_kinds(&session, &HashSet::from([turn_id])),
-        vec![Message(0), TurnFold(turn_id), TurnBlock(0), Message(1)]
+        vec![Message(0), TurnFold(turn_id), TurnBlock(0)]
     );
 }
 

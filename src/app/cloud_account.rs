@@ -277,11 +277,9 @@ impl Waku {
         cx.spawn(async move |this, cx| {
             let (sender, receiver) = smol::channel::unbounded::<String>();
             let work = cx.background_executor().spawn(async move {
-                crate::credentials::CredentialService::global().prepare_personal_sandbox(
-                    &|step| {
-                        let _ = sender.try_send(step.to_owned());
-                    },
-                )
+                crate::credentials::CredentialService::global().prepare_personal_sandbox(&|step| {
+                    let _ = sender.try_send(step.to_owned());
+                })
             });
             while let Ok(step) = receiver.recv().await {
                 let _ = this.update(cx, |this, cx| {
@@ -294,12 +292,16 @@ impl Waku {
                 this.cloud_ui.personal_sandbox_progress = None;
                 match result {
                     Ok(target) => {
-                        this.cloud_ui
-                            .sandbox_targets
-                            .retain(|(id, _, _)| Some(id) != this.cloud_ui.personal_sandbox.as_ref());
+                        this.cloud_ui.sandbox_targets.retain(|(id, _, _)| {
+                            Some(id) != this.cloud_ui.personal_sandbox.as_ref()
+                        });
                         this.cloud_ui.sandbox_targets.insert(
                             0,
-                            (target.clone(), "Your Ion sandbox".into(), vec![ProviderKind::Nebius]),
+                            (
+                                target.clone(),
+                                "Your Ion sandbox".into(),
+                                vec![ProviderKind::Nebius],
+                            ),
                         );
                         this.cloud_ui.personal_sandbox = Some(target);
                         if !this.state.nebius_sandbox_enabled() {

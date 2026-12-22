@@ -101,6 +101,7 @@ jobs:
           sudo apt-get install --yes \
             clang \
             cmake \
+            libasound2-dev \
             libfontconfig-dev \
             libvulkan1 \
             libwayland-dev \
@@ -181,6 +182,7 @@ jobs:
           sudo apt-get install --yes \
             clang \
             cmake \
+            libasound2-dev \
             libfontconfig-dev \
             libvulkan1 \
             libwayland-dev \

@@ -1466,11 +1466,17 @@ impl Waku {
                 self.control_ui.concurrency.update(cx, |input, cx| {
                     input.set_content(v.max_parallel_tasks.to_string(), cx)
                 });
-                let target = self.control_ui.execution.sandbox_target.clone().or_else(|| {
-                    (self.control_ui.execution.environment == ExecutionEnvironment::NebiusSandbox)
-                        .then(|| self.cloud_ui.personal_sandbox.clone())
-                        .flatten()
-                });
+                let target = self
+                    .control_ui
+                    .execution
+                    .sandbox_target
+                    .clone()
+                    .or_else(|| {
+                        (self.control_ui.execution.environment
+                            == ExecutionEnvironment::NebiusSandbox)
+                            .then(|| self.cloud_ui.personal_sandbox.clone())
+                            .flatten()
+                    });
                 self.control_ui.sandbox_target.update(cx, |input, cx| {
                     input.set_content(target.unwrap_or_default(), cx)
                 });
@@ -3660,12 +3666,21 @@ impl Waku {
                                     this.control_ui.execution.environment = value;
                                     // Default to the image Ion built in the user's project.
                                     if value == ExecutionEnvironment::NebiusSandbox
-                                        && this.control_ui.sandbox_target.read(cx).content().trim().is_empty()
+                                        && this
+                                            .control_ui
+                                            .sandbox_target
+                                            .read(cx)
+                                            .content()
+                                            .trim()
+                                            .is_empty()
                                     {
-                                        if let Some(target) = this.cloud_ui.personal_sandbox.clone() {
+                                        if let Some(target) = this.cloud_ui.personal_sandbox.clone()
+                                        {
                                             this.control_ui
                                                 .sandbox_target
-                                                .update(cx, |input, cx| input.set_content(target, cx));
+                                                .update(cx, |input, cx| {
+                                                    input.set_content(target, cx)
+                                                });
                                         }
                                     }
                                     cx.notify();

@@ -8964,6 +8964,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "image",
+ "objc2-core-foundation",
  "objc2-core-graphics",
  "windows 0.61.3",
  "windows-future 0.2.1",

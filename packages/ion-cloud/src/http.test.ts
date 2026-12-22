@@ -100,6 +100,7 @@ describe("managed gateway account boundary", () => {
         portfolioRelay: 1,
         inboxControl: 1,
         inboxNotifications: 1,
+        ownerSync: 1,
       },
     });
     expect((await call(handler, root + "/owner", jwt)).status).toBe(404);

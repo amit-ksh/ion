@@ -1116,3 +1116,23 @@ usage_error.curl_did_not_finish: curl がリクエストを完了しませんで
 usage_error.curl_failed: "curl に失敗しました：%{error}"
 usage_error.unknown_error: 不明なエラー
 usage_error.curl_no_status: curl から HTTP ステータス行が返されませんでした
+daemon.pair_mobile: モバイルとペアリング
+daemon.show_pairing_qr: ペアリング QR を表示
+daemon.hide_pairing_qr: ペアリング QR を非表示
+daemon.pairing_qr_description: "スマートフォンで「デスクトップをペアリング」→「スキャンしてペアリング」を開き、内容を確認して「追加」をタップしてください。"
+daemon.pairing_qr_apply_first: ペアリングコードを作成する前に、リスナーの変更を適用してください。
+daemon.pairing_qr_preparing: ペアリングコードを準備しています…
+daemon.pairing_qr_private: 両方のデバイスを同じプライベートネットワークに接続してください。このコードにはフルアクセストークンが含まれるため、自分のスマートフォン以外には表示しないでください。
+daemon.pairing_qr_failed: ペアリングコードを作成できませんでした。アドレスとトークンは手動でコピーできます。
+settings.connection_setup: 接続の設定
+settings.connection_setup_description: コーディングエージェント、Nebius Token Factory、連携アプリをまとめて設定できるチェックリスト
+settings.on_this_computer: このコンピューター
+home.rail_title: 進行中の作業
+home.rail_title_recent: 最近の作業
+home.rail_empty: 開始したタスクはチケットとしてここに表示され、担当と確認が必要な内容がわかります。
+home.all_tasks: すべてのタスク
+home.ticket_needs_you: 要対応
+home.ticket_working: 作業中
+home.ticket_background: バックグラウンド
+home.ticket_failed: 失敗
+home.ticket_ready: 完了

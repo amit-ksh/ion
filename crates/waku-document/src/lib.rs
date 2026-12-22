@@ -249,11 +249,12 @@ fn native(bytes: &[u8], index: u32, desired: u32) -> Result<PdfRaster> {
 }
 #[cfg(target_os = "macos")]
 fn native(bytes: &[u8], index: u32, desired: u32) -> Result<PdfRaster> {
+    use objc2_core_foundation::{CGPoint, CGRect, CGSize};
     use objc2_core_graphics::*;
     // The provider borrows bytes for this call; every CoreGraphics object is dropped before return.
     unsafe extern "C-unwind" fn release(
         _: *mut std::ffi::c_void,
-        _: *const std::ffi::c_void,
+        _: std::ptr::NonNull<std::ffi::c_void>,
         _: usize,
     ) {
     }

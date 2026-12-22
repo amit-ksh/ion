@@ -1316,18 +1316,18 @@ pub(super) fn activity_action_label(activity: &ActivityItem) -> String {
 pub(super) fn activity_row_detail(activity: &ActivityItem, reasoning_live: bool) -> String {
     use crate::model::ActivityKind;
 
+    // The row already leads with the action, so "Edit a.txt" reads "a.txt".
+    let action = activity_action_label(activity);
+    let without_action = |text: &str| {
+        text.strip_prefix(action.as_str())
+            .and_then(|rest| rest.strip_prefix(' '))
+            .filter(|rest| !rest.trim().is_empty())
+            .unwrap_or(text)
+            .to_owned()
+    };
     let custom_title = || {
-        (!crate::model::is_generic_activity_title(activity.kind, &activity.title)).then(|| {
-            // The row already leads with the action, so "Edit a.txt" reads "a.txt".
-            let action = activity_action_label(activity);
-            activity
-                .title
-                .strip_prefix(action.as_str())
-                .and_then(|rest| rest.strip_prefix(' '))
-                .filter(|rest| !rest.trim().is_empty())
-                .unwrap_or(&activity.title)
-                .to_owned()
-        })
+        (!crate::model::is_generic_activity_title(activity.kind, &activity.title))
+            .then(|| without_action(&activity.title))
     };
     match activity.kind {
         ActivityKind::Reasoning => activity.reasoning.as_ref().map_or_else(
@@ -1350,7 +1350,8 @@ pub(super) fn activity_row_detail(activity: &ActivityItem, reasoning_live: bool)
         ActivityKind::FileRead | ActivityKind::FileList => activity
             .display_target
             .as_deref()
-            .map(activity_path_name)
+            // A target derived from the title still carries the action.
+            .map(|target| activity_path_name(&without_action(target)))
             .or_else(custom_title)
             .unwrap_or_default(),
         ActivityKind::FileSearch => activity_display_title(activity),

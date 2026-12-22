@@ -1,0 +1,4 @@
+# `bun test` reads only the config beside its working directory, so the web
+# suite needs its own preload when it runs from this package.
+[test]
+preload = ["../../scripts/test-preload.ts"]
