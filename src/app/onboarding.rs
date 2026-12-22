@@ -536,12 +536,9 @@ impl Waku {
             .credential_inputs
             .values()
             .any(|input| input.read(cx).focus().is_focused(window))
-            || [
-                &self.gateway_url_input,
-                &self.gateway_invite_input,
-            ]
-            .into_iter()
-            .any(|input| input.read(cx).focus().is_focused(window));
+            || [&self.gateway_url_input, &self.gateway_invite_input]
+                .into_iter()
+                .any(|input| input.read(cx).focus().is_focused(window));
         if editing {
             return;
         }
@@ -682,10 +679,7 @@ impl Waku {
                         .child("Choose what to connect. Finish the rest later."),
                 );
                 for (next, detail) in [
-                    (
-                        Step::Models,
-                        "Use the agents installed on this computer",
-                    ),
+                    (Step::Models, "Use the agents installed on this computer"),
                     (Step::Apps, "Optional: connect apps your agents use"),
                     (Step::Speech, "Download local English dictation"),
                     (Step::Gateway, "Use this computer from your phone"),
@@ -703,9 +697,7 @@ impl Waku {
                 );
                 let ready: Vec<_> = ProviderKind::ALL
                     .into_iter()
-                    .filter(|kind| {
-                        *kind != ProviderKind::Nebius && self.provider_enabled(*kind)
-                    })
+                    .filter(|kind| *kind != ProviderKind::Nebius && self.provider_enabled(*kind))
                     .collect();
                 let mut list = div().flex().flex_col().gap(px(8.0));
                 for kind in &ready {
@@ -747,50 +739,49 @@ impl Waku {
                         },
                     ));
                 }
-                form = form
-                    .child(list)
-                    .child(
-                        div()
-                            .flex()
-                            .flex_wrap()
-                            .gap(px(8.0))
-                            .child(self.control_button(
-                                "setup-detect-harnesses",
-                                "Check again",
-                                cx,
-                                |this, _, cx| {
-                                    this.refresh_provider_detection(None);
-                                    cx.notify();
-                                },
-                            ))
-                            .child(self.control_button(
-                                "setup-harnesses",
-                                "Manage agents",
-                                cx,
-                                |this, window, cx| {
-                                    this.setup_settings(SettingsPage::Providers, window, cx)
-                                },
-                            ))
-                            .child(self.control_button(
-                                "setup-personal-nebius",
-                                if self.onboarding_ui.personal_nebius {
-                                    "Hide Nebius"
-                                } else {
-                                    "Add a Nebius key (optional)"
-                                },
-                                cx,
-                                |this, _, cx| {
-                                    this.onboarding_ui.personal_nebius =
-                                        !this.onboarding_ui.personal_nebius;
-                                    this.credential_inputs[&Kind::NebiusTokenFactoryApiKey]
-                                        .update(cx, |input, cx| input.set_secure(true, cx));
-                                    cx.notify();
-                                },
-                            )),
-                    );
+                form = form.child(list).child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(px(8.0))
+                        .child(self.control_button(
+                            "setup-detect-harnesses",
+                            "Check again",
+                            cx,
+                            |this, _, cx| {
+                                this.refresh_provider_detection(None);
+                                cx.notify();
+                            },
+                        ))
+                        .child(self.control_button(
+                            "setup-harnesses",
+                            "Manage agents",
+                            cx,
+                            |this, window, cx| {
+                                this.setup_settings(SettingsPage::Providers, window, cx)
+                            },
+                        ))
+                        .child(self.control_button(
+                            "setup-personal-nebius",
+                            if self.onboarding_ui.personal_nebius {
+                                "Hide Nebius"
+                            } else {
+                                "Add a Nebius key (optional)"
+                            },
+                            cx,
+                            |this, _, cx| {
+                                this.onboarding_ui.personal_nebius =
+                                    !this.onboarding_ui.personal_nebius;
+                                this.credential_inputs[&Kind::NebiusTokenFactoryApiKey]
+                                    .update(cx, |input, cx| input.set_secure(true, cx));
+                                cx.notify();
+                            },
+                        )),
+                );
                 if self.onboarding_ui.personal_nebius {
                     let personal = matches!(
-                        self.credential_statuses.get(&Kind::NebiusTokenFactoryApiKey),
+                        self.credential_statuses
+                            .get(&Kind::NebiusTokenFactoryApiKey),
                         Some(
                             CredentialStatus::StoredInVault
                                 | CredentialStatus::ManagedFile

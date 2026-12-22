@@ -474,10 +474,7 @@ impl PersistedState {
 
     pub fn fresh(cwd: PathBuf) -> Self {
         let project = Project::from_path(cwd);
-        let session = AgentSession::new(
-            project.id,
-            ProviderKind::default(),
-        );
+        let session = AgentSession::new(project.id, ProviderKind::default());
         Self {
             selected_project: Some(project.id),
             selected_session: Some(session.id),

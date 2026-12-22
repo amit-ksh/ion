@@ -1675,8 +1675,7 @@ impl Waku {
     /// user to complete.
     pub(super) fn default_team_agent(&self) -> (ProviderKind, Option<String>) {
         let provider = preferred_harness(self.state.last_provider, |kind| {
-            self.provider_enabled(kind)
-                && !matches!(kind, ProviderKind::Amp | ProviderKind::Cursor)
+            self.provider_enabled(kind) && !matches!(kind, ProviderKind::Amp | ProviderKind::Cursor)
         });
         let model = self
             .provider_probe(provider)

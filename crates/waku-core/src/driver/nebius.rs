@@ -694,9 +694,7 @@ fn sandbox_command(args: &Value) -> Result<Vec<String>> {
     for value in values {
         let item = value
             .as_str()
-            .filter(|item| {
-                !item.is_empty() && item.len() <= MAX_ARG_BYTES && !item.contains('\0')
-            })
+            .filter(|item| !item.is_empty() && item.len() <= MAX_ARG_BYTES && !item.contains('\0'))
             .ok_or_else(|| anyhow::anyhow!("sandbox command contains an invalid argument"))?;
         bytes += item.len();
         if bytes > MAX_COMMAND_BYTES {
@@ -1356,7 +1354,11 @@ mod tests {
             sandbox_command(&json!({"argv":["sh", "-c", "printf '%s' '$HOME'"]})).unwrap(),
             ["sh", "-c", "printf '%s' '$HOME'"]
         );
-        for argv in [json!([]), json!(["cat", "a\0b"]), json!(["a".repeat(2_049)])] {
+        for argv in [
+            json!([]),
+            json!(["cat", "a\0b"]),
+            json!(["a".repeat(2_049)]),
+        ] {
             assert!(sandbox_command(&json!({ "argv": argv })).is_err());
         }
     }

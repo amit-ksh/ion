@@ -1409,9 +1409,9 @@ impl Waku {
             input.update(cx, |input, cx| input.set_content("", cx));
         }
         if kind == FormKind::Agent {
-            self.control_ui
-                .model
-                .update(cx, |input, cx| input.set_content(model.unwrap_or_default(), cx));
+            self.control_ui.model.update(cx, |input, cx| {
+                input.set_content(model.unwrap_or_default(), cx)
+            });
         }
         self.reset_routine_editor(cx);
         cx.notify();

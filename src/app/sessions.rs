@@ -250,9 +250,7 @@ impl Waku {
             .state
             .sessions
             .iter()
-            .find(|session| {
-                session.project_id == project_id && !session.has_started()
-            })
+            .find(|session| session.project_id == project_id && !session.has_started())
             .map(|session| session.id)
         {
             self.select_session(draft_id, cx);
