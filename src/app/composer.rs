@@ -2271,11 +2271,6 @@ impl Waku {
         prompt: &str,
         cx: &mut Context<Self>,
     ) -> Option<ComposerSubmission> {
-        if !self.ide_account_unlocked() {
-            self.show_toast("Sign in to Ion before starting a task.");
-            cx.notify();
-            return None;
-        }
         if self.handle_team_composer_submission(prompt, cx) {
             return None;
         }

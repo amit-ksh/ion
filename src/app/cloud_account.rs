@@ -18,11 +18,7 @@ pub(super) struct CloudUiState {
     pub(super) personal_sandbox_error: Option<String>,
     shared_usage: Option<serde_json::Value>,
     status_error: bool,
-    checked: bool,
     checking: bool,
-    verified: bool,
-    require_sign_in: bool,
-    sign_in_pending: bool,
     pub status: cloud::AccountStatus,
     pub busy: bool,
     pub generation: u64,
@@ -42,11 +38,7 @@ impl CloudUiState {
             personal_sandbox_error: None,
             shared_usage: None,
             status_error: false,
-            checked: false,
             checking: false,
-            verified: false,
-            require_sign_in: false,
-            sign_in_pending: false,
             status: cloud::AccountStatus::default(),
             busy: false,
             generation: 0,
@@ -84,14 +76,9 @@ impl Waku {
                 .as_ref()
                 .is_some_and(|s| s.token_factory && s.token_factory_available)
     }
-    pub(super) fn ide_account_unlocked(&self) -> bool {
-        self.cloud_ui.checked
-            && self.cloud_ui.verified
-            && !self.cloud_ui.status_error
-            && !self.cloud_ui.require_sign_in
-            && self.cloud_ui.status.signed_in
-    }
-    pub(super) fn start_account_gate(&mut self, cx: &mut Context<Self>) {
+    /// The Ion account is optional. Keep its state current for phone relay,
+    /// shared apps and publishing; local work never waits for it.
+    pub(super) fn start_account_refresh(&mut self, cx: &mut Context<Self>) {
         self.refresh_cloud_account(cx);
         cx.spawn(async move |this, cx| {
             loop {
@@ -169,7 +156,6 @@ impl Waku {
                     return;
                 }
                 this.cloud_ui.checking = false;
-                this.cloud_ui.checked = true;
                 match status {
                     Ok((status, services, usage, managed_apps, sandbox_targets, sandbox_reason, scope, personal)) => {
                         this.cloud_ui.personal_sandbox = personal;
@@ -199,7 +185,6 @@ impl Waku {
                         }
                         this.cloud_ui.status = status;
                         this.cloud_ui.status_error = false;
-                        this.cloud_ui.verified = this.cloud_ui.status.signed_in;
                     }
                     Err(error) => {
                         this.cloud_ui.services = None;
@@ -209,7 +194,6 @@ impl Waku {
                         this.invalidate_composio_apps();
                         this.cloud_ui.shared_usage = None;
                         this.cloud_ui.status_error = true;
-                        this.cloud_ui.verified = false;
                         this.cloud_ui.status.configured = true;
                         this.cloud_ui.feedback = Some(error.to_string());
                     }
@@ -228,8 +212,6 @@ impl Waku {
         if self.cloud_ui.generation != generation {
             return;
         }
-        let signing_in = self.cloud_ui.sign_in_pending;
-        self.cloud_ui.sign_in_pending = false;
         self.cloud_ui.busy = false;
         self.cloud_ui.checking = false;
         self.cloud_ui.cancel = None;
@@ -237,9 +219,6 @@ impl Waku {
             .remove(&crate::credentials::CredentialKind::GatewayPairingToken);
         match result {
             Ok((status, message)) => {
-                if signing_in {
-                    self.cloud_ui.require_sign_in = false;
-                }
                 if self.cloud_ui.status.workspace_id != status.workspace_id {
                     self.clear_onboarding_account_state(cx);
                     self.control_ui.clear_hosting_account(cx);
@@ -249,9 +228,6 @@ impl Waku {
                     self.cloud_ui.sandbox_reason = None;
                     self.cloud_ui.services = None;
                     self.cloud_ui.shared_usage = None;
-                }
-                if !status.signed_in {
-                    self.cancel_speech_recording(cx);
                 }
                 self.cloud_ui.status = status;
                 self.cloud_ui.status_error = false;
@@ -383,15 +359,7 @@ impl Waku {
         self.cloud_ui.busy = true;
         self.cloud_ui.checking = false;
         if matches!(action, CloudAction::SignOut) {
-            self.cloud_ui.require_sign_in = true;
-            self.cloud_ui.verified = false;
             self.cloud_ui.services = None;
-            self.cancel_speech_recording(cx);
-        }
-        self.cloud_ui.sign_in_pending = matches!(action, CloudAction::SignIn);
-        if matches!(action, CloudAction::SignIn) {
-            self.cloud_ui.require_sign_in = true;
-            self.cloud_ui.verified = false;
         }
         self.cloud_ui.generation = self.cloud_ui.generation.wrapping_add(1);
         let generation = self.cloud_ui.generation;
@@ -499,8 +467,8 @@ impl Waku {
             .font_weight(FontWeight::MEDIUM)
             .opacity(if disabled { 0.5 } else { 1.0 })
             .map(|button| {
-                // Signing in is the one action that moves the gate forward,
-                // so it alone carries the lime fill.
+                // Signing in is the one primary action here, so it alone
+                // carries the lime fill.
                 if matches!(action, CloudAction::SignIn) {
                     let hover = Hsla {
                         l: theme.primary.l - 0.05,
@@ -536,128 +504,6 @@ impl Waku {
                     cx.stop_propagation();
                 }
             }))
-            .into_any_element()
-    }
-    pub(super) fn render_account_gate(
-        &self,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let theme = Theme::current(cx);
-        let mut actions = div().flex().flex_wrap().gap(px(8.0));
-        if self.cloud_ui.status.configured || self.cloud_ui.status_error {
-            actions = actions.child(self.cloud_button("Sign in", CloudAction::SignIn, cx));
-        }
-        if self.cloud_ui.cancel.is_some() {
-            actions = actions.child(self.cloud_button("Cancel sign-in", CloudAction::Cancel, cx));
-        }
-        if self.cloud_ui.checked && !self.cloud_ui.busy {
-            actions = actions.child(self.cloud_button("Retry", CloudAction::Refresh, cx));
-        }
-        let copy = if !self.cloud_ui.checked || self.cloud_ui.checking {
-            "Checking your account…"
-        } else if !self.cloud_ui.status.configured {
-            "Sign-in is not configured in this build. Install an updated Ion build connected to Ion Cloud."
-        } else {
-            "Sign in securely in your browser to open your workspace."
-        };
-        let header =
-            div()
-                .h(px(48.0))
-                .flex_none()
-                .flex()
-                .items_center()
-                .px(px(16.0))
-                .when(cfg!(target_os = "macos"), |style| style.pl(px(80.0)))
-                .children(self.render_client_window_controls(
-                    super::window_chrome::WindowControlSide::Left,
-                    window,
-                    cx,
-                ))
-                .child(self.window_drag_region(
-                    div().id("account-window-drag-region").flex_1().h_full(),
-                    cx,
-                ))
-                .children(self.render_client_window_controls(
-                    super::window_chrome::WindowControlSide::Right,
-                    window,
-                    cx,
-                ));
-        // The gate stands in the same world as home: the glow field rising
-        // behind one ticket-stock card holding the brand tile and the ask.
-        div()
-            .size_full()
-            .relative()
-            .overflow_hidden()
-            .bg(theme.canvas)
-            .text_color(theme.text)
-            .font_family(".SystemUIFont")
-            .children(super::home::glow_field(&theme))
-            .child(
-                div()
-                    .absolute()
-                    .inset_0()
-                    .flex()
-                    .flex_col()
-                    .child(header)
-                    .child(
-                        div()
-                            .flex_1()
-                            .w_full()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .p(px(28.0))
-                            .child(
-                                div()
-                                    .w_full()
-                                    .max_w(px(460.0))
-                                    .p(px(32.0))
-                                    .rounded(px(20.0))
-                                    .border_1()
-                                    .border_color(theme.ticket_border)
-                                    .bg(theme.ticket)
-                                    .shadow(elevation(&theme, Elevation::Float))
-                                    .flex()
-                                    .flex_col()
-                                    .items_center()
-                                    .gap(px(16.0))
-                                    .child(
-                                        avatar_tile(56.0, theme.primary, theme.primary)
-                                            .rounded(px(16.0))
-                                            .child(icon("icons/ion.svg", 30.0, theme.on_primary)),
-                                    )
-                                    .child(
-                                        div()
-                                            .mt(px(6.0))
-                                            .font_family(crate::md::render::MONO_FAMILY)
-                                            .text_size(sp(24.0))
-                                            .line_height(sp(32.0))
-                                            .font_weight(FontWeight::MEDIUM)
-                                            .text_color(theme.text)
-                                            .child("Sign in to Ion"),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_size(sp(14.0))
-                                            .line_height(sp(21.0))
-                                            .text_center()
-                                            .text_color(theme.text_secondary)
-                                            .child(copy),
-                                    )
-                                    .child(div().mt(px(8.0)).child(actions.justify_center()))
-                                    .when_some(self.cloud_ui.feedback.clone(), |view, feedback| {
-                                        view.child(
-                                            div()
-                                                .text_size(sp(13.0))
-                                                .text_center()
-                                                .text_color(theme.text_secondary)
-                                                .child(feedback),
-                                        )
-                                    }),
-                            ),
-                    ),
-            )
             .into_any_element()
     }
     pub(super) fn render_shared_cloud_usage(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -774,7 +620,7 @@ impl Waku {
             );
         if status.configured {
             content = content.child(div().text_size(sp(12.5)).text_color(theme.text_secondary)
-                .child("Sign in, then choose whether this computer shares tasks and review requests with your account."));
+                .child("Optional. Everything on this computer works without an account. Sign in only to reach your tasks from a phone away from home, use shared app connections, or publish pages."));
             let mut actions = div().flex().flex_wrap().gap(px(8.0));
             if !status.signed_in {
                 actions = actions.child(self.cloud_button("Sign in", CloudAction::SignIn, cx));
@@ -888,7 +734,7 @@ impl Waku {
                     .text_size(sp(12.5))
                     .text_color(theme.text_secondary)
                     .child(
-                        "Sign-in is required. Install an updated Ion build connected to Ion Cloud.",
+                        "This build has no Ion Cloud connection. Everything on this computer works without one.",
                     ),
             );
         }

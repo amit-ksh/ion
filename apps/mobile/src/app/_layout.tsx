@@ -9,11 +9,11 @@ import {
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { Platform, StyleSheet, View, useColorScheme, useWindowDimensions } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { AccountGate } from "@/components/account-gate";
+import { watchAccountQueries } from "@/lib/account-queries";
 import { cloudAccount } from "@/lib/cloud-account";
 import { Colors } from "@/constants/theme";
 import {
@@ -82,15 +82,13 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider value={navigationTheme}>
-          <AccountGate>
-            <DaemonProvider>
-              <RuntimeProvider>
-                <TaskDrawerHost>
-                  <WorkbenchShell />
-                </TaskDrawerHost>
-              </RuntimeProvider>
-            </DaemonProvider>
-          </AccountGate>
+          <DaemonProvider>
+            <RuntimeProvider>
+              <TaskDrawerHost>
+                <WorkbenchShell />
+              </TaskDrawerHost>
+            </RuntimeProvider>
+          </DaemonProvider>
           <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
         </ThemeProvider>
       </QueryClientProvider>
@@ -121,11 +119,9 @@ function AppNavigator() {
       }) : undefined,
     [],
   );
-  const [cloudEpoch, setCloudEpoch] = useState(0);
-  useEffect(
-    () => cloudAccount.onSignOut(() => setCloudEpoch((value) => value + 1)),
-    [],
-  );
+  // An account change never interrupts tasks on a paired computer; it only
+  // replaces what the previous account could see.
+  useEffect(() => watchAccountQueries(cloudAccount, queryClient), []);
   const { phase, profiles } = useDaemon();
   const { openTaskDrawer } = useTaskDrawer();
   const colorScheme = useColorScheme();
@@ -159,7 +155,6 @@ function AppNavigator() {
 
   return (
     <Stack
-      key={cloudEpoch}
       screenOptions={{
         contentStyle: { backgroundColor: theme.background },
         headerBackButtonDisplayMode: "minimal",

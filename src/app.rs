@@ -3245,7 +3245,7 @@ impl Waku {
         // that there is an entity to notify and deliberately not before the
         // first frame.
         entity.update(cx, |this, cx| {
-            this.start_account_gate(cx);
+            this.start_account_refresh(cx);
             this.restart_task_state_sync();
             this.start_mobile_device_watch(cx);
             this.initialize_onboarding(window, cx);
