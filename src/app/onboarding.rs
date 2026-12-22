@@ -464,7 +464,6 @@ impl Waku {
         .bg(theme.ticket)
         .border_color(theme.ticket_border)
         .shadow(elevation(&theme, Elevation::Rest))
-        .hover(move |style| style.bg(theme.ticket).border_color(theme.border_strong))
         .child(
             avatar_tile(40.0, theme.accent_soft, gpui::transparent_black()).child(icon(
                 step_icon(step),
