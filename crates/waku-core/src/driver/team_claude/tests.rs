@@ -141,6 +141,9 @@ fn team_claude_isolated_launch_has_no_builtin_tools_config_hooks_or_fallback() {
     assert!(!args.contains(&"--dangerously-skip-permissions".into()));
     assert!(!args.contains(&"--fallback-model".into()));
     assert!(allowance("sonnet").is_err());
+    for model in ["claude-fable-5-2", "claude-opus-5-6", "claude-sonnet-5", "claude-haiku-5-5"] {
+        assert_eq!(allowance(model).unwrap().max_output_tokens, 128_000);
+    }
     assert!(allowance("custom/model").is_err());
     assert_eq!(
         allowance("claude-sonnet-4-6").unwrap().max_input_tokens,

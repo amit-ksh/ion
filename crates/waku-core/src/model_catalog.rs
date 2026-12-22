@@ -181,6 +181,21 @@ fn model_cache_path(provider: ProviderKind) -> PathBuf {
 /// The catalog cached by the last successful discovery, or `None` when no run
 /// has cached one or the file no longer parses. Reads the filesystem, so call
 /// it from the discovery thread, never from render.
+/// The exact model behind a picker choice. Unknown ids pass through unchanged,
+/// so the harness itself reports a model it does not offer.
+pub fn exact_model_id(provider: ProviderKind, id: &str) -> String {
+    let models = cached_models(provider).unwrap_or_else(|| fallback_models(provider));
+    exact_model_in(&models, id)
+}
+
+fn exact_model_in(models: &[ProviderModel], id: &str) -> String {
+    models
+        .iter()
+        .find(|model| model.id == id)
+        .map_or(id, ProviderModel::exact_id)
+        .to_owned()
+}
+
 pub fn cached_models(provider: ProviderKind) -> Option<Vec<ProviderModel>> {
     read_models_file(&model_cache_path(provider))
 }
@@ -246,6 +261,12 @@ fn parse_claude_models(value: &Value) -> Vec<ProviderModel> {
                 .unwrap_or_else(|| display_name_from_slug(id));
 
             let mut model = ProviderModel::new(id, name);
+            // `[1m]` selects a context window, not a different model.
+            model.resolved_model = resolved
+                .or_else(|| id.starts_with("claude-").then_some(id))
+                .map(|model| model.strip_suffix("[1m]").unwrap_or(model))
+                .filter(|exact| *exact != id)
+                .map(str::to_owned);
             model.is_default =
                 id == "default" || entry.get("isDefault").and_then(Value::as_bool) == Some(true);
             if entry.get("supportsEffort").and_then(Value::as_bool) != Some(false) {
@@ -1933,6 +1954,15 @@ mod tests {
                 "Sonnet",
             ]
         );
+        // Teams pin the exact model; a mapping the CLI does not disclose stays an alias.
+        let exact = |id| exact_model_in(&models, id);
+        assert_eq!(exact("default"), "claude-opus-5-5");
+        assert_eq!(exact("opus[1m]"), "claude-opus-5-5");
+        assert_eq!(exact("claude-fable-5-1[1m]"), "claude-fable-5-1");
+        assert_eq!(exact("claude-opus-4-6[1m]"), "claude-opus-4-6");
+        assert_eq!(exact("opus"), "kimi-k2-0905");
+        assert_eq!(exact("sonnet[1m]"), "sonnet[1m]");
+        assert_eq!(exact("not-listed"), "not-listed");
     }
 
     #[cfg(unix)]

@@ -7,4 +7,9 @@ export type ProviderModel = { id: string, name: string, sub_provider?: string | 
  * Claude Code keeps its 1M window opt-in behind a model-id suffix, so the
  * window is a trait of the session rather than of the model.
  */
-context_windows: Array<ProviderModelOption>, default_context_window?: string | null, };
+context_windows: Array<ProviderModelOption>, default_context_window?: string | null,
+/**
+ * The exact model an alias such as `sonnet` currently stands for. Teams
+ * pin this, because an alias can change model between two runs.
+ */
+resolved_model?: string | null, };

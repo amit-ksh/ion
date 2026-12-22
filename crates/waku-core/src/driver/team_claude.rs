@@ -22,12 +22,25 @@ use waku_protocol::model::{DriverEvent, ProviderKind};
 // Aliases/custom routes need authoritative metadata before they can spend.
 pub(crate) fn allowance(model: &str) -> Result<ModelCallAllowance> {
     let (input, output) = match model {
-        "claude-sonnet-4-6" | "claude-opus-4-6" | "claude-sonnet-5-5" | "claude-opus-5-5" => {
-            (1_000_000, 128_000)
-        }
+        "claude-fable-5"
+        | "claude-fable-5-1"
+        | "claude-fable-5-2"
+        | "claude-mythos-5-1"
+        | "claude-mythos-5-2"
+        | "claude-opus-4-6"
+        | "claude-opus-4-7"
+        | "claude-opus-4-8"
+        | "claude-opus-5"
+        | "claude-opus-5-5"
+        | "claude-opus-5-6"
+        | "claude-sonnet-4-6"
+        | "claude-sonnet-5"
+        | "claude-sonnet-5-5"
+        | "claude-sonnet-5-6"
+        | "claude-haiku-5-5" => (1_000_000, 128_000),
         "claude-haiku-4-5" | "claude-haiku-4-5-20251001" => (200_000, 64_000),
         _ => anyhow::bail!(
-            "Choose a pinned Claude model supported by the Teams adapter; model aliases and custom routes need verified token limits"
+            "Ion does not know the token limits of {model}. Choose a listed Claude model for this agent; if it shows an alias, open the agent and save it again"
         ),
     };
     Ok(ModelCallAllowance {

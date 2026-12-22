@@ -783,7 +783,9 @@ impl Backend for WakuBackend {
                 expected_revision,
                 record,
             } => Ok(ResponsePayload::WorkspaceControl {
-                snapshot: self.control.save_client_record(expected_revision, record)?,
+                snapshot: self
+                    .control
+                    .save_client_record(expected_revision, pin_agent_model(record))?,
             }),
             Command::RemoveWorkspaceRecord {
                 expected_revision,
@@ -3167,6 +3169,20 @@ struct UsageWire {
 struct TurnFinishedWire {
     success: bool,
     summary: Option<String>,
+}
+
+/// Pickers offer aliases such as `sonnet`; a team run needs the exact model so
+/// that its limits are known and it cannot change model between attempts.
+fn pin_agent_model(
+    mut record: waku_protocol::control::ControlRecord,
+) -> waku_protocol::control::ControlRecord {
+    if let waku_protocol::control::ControlRecord::Agent(agent) = &mut record
+        && let Some(model) = agent.model.as_deref().map(str::trim)
+        && !model.is_empty()
+    {
+        agent.model = Some(crate::model_catalog::exact_model_id(agent.provider, model));
+    }
+    record
 }
 
 #[cfg(test)]

@@ -434,6 +434,10 @@ pub struct ProviderModel {
     pub context_windows: Vec<ProviderModelOption>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_context_window: Option<String>,
+    /// The exact model an alias such as `sonnet` currently stands for. Teams
+    /// pin this, because an alias can change model between two runs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolved_model: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, TS)]
@@ -525,7 +529,13 @@ impl ProviderModel {
             default_service_tier: None,
             context_windows: Vec::new(),
             default_context_window: None,
+            resolved_model: None,
         }
+    }
+
+    /// The id to pin when a run must not follow an alias to a newer model.
+    pub fn exact_id(&self) -> &str {
+        self.resolved_model.as_deref().unwrap_or(&self.id)
     }
 
     pub fn default(mut self) -> Self {
