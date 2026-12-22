@@ -286,6 +286,7 @@ mod tests {
                 control_path: store.path(),
                 settings_path: directory.0.join("unused.json"),
                 mode,
+                usage_only: false,
             };
             Self {
                 _directory: directory,

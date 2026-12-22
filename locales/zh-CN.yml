@@ -1099,6 +1099,12 @@ settings.on_this_computer: 此电脑
 home.rail_title: 进行中的工作
 home.rail_title_recent: 最近的工作
 home.rail_empty: 您启动的每个任务都会以工单形式显示在这里，注明由谁处理以及需要您做什么。
+home.returned_title: 代理交回的工作
+home.returned_blocked: 需要你处理
+home.returned_review: 待审核
+home.returned_more: 看板上还有 %{count} 项
+home.usage_title: 用量
+home.budget_used: 已用每月预算的 %{percent}%
 home.all_tasks: 所有任务
 home.ticket_needs_you: 需要您处理
 home.ticket_working: 正在工作

@@ -27,6 +27,7 @@ use waku_client::teams::{
 pub(super) mod app_icons;
 mod artifacts_ui;
 mod automation_ui;
+pub(super) mod board_ui;
 mod definition_ui;
 mod document_preview;
 mod hosting_ui;
@@ -78,6 +79,7 @@ fn account_is_active(this: &Waku, config: &str) -> bool {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub(super) enum Page {
+    Board,
     Dashboard,
     Inbox,
     Decisions,
@@ -93,6 +95,7 @@ pub(super) enum Page {
 impl Page {
     pub fn label(self) -> &'static str {
         match self {
+            Self::Board => "Board",
             Self::Dashboard => "Dashboard",
             Self::Inbox => "Inbox",
             Self::Decisions => "Decisions",
@@ -108,6 +111,7 @@ impl Page {
     }
     pub fn icon(self) -> &'static str {
         match self {
+            Self::Board => "icons/list.svg",
             Self::Dashboard => "icons/gauge.svg",
             Self::Inbox => "icons/queue.svg",
             Self::Decisions => "icons/check.svg",
@@ -189,6 +193,7 @@ pub(super) struct ControlUi {
     model: Entity<TextInput>,
     interval: Entity<TextInput>,
     routine: routine_ui::RoutineUi,
+    pub(super) board: board_ui::BoardUi,
     provider: ProviderKind,
     account: Option<Uuid>,
     execution: AgentExecution,
@@ -422,6 +427,7 @@ impl ControlUi {
             model: cx.new(|cx| TextInput::new(window, cx).placeholder("Use harness default")),
             interval: cx.new(|cx| TextInput::new(window, cx).placeholder("Interval in minutes")),
             routine: routine_ui::RoutineUi::new(window, cx),
+            board: board_ui::BoardUi::new(window, cx),
             provider: ProviderKind::default(),
             account: None,
             execution: AgentExecution::default(),
@@ -1247,6 +1253,9 @@ impl Waku {
         self.control_ui.form = None;
         self.control_ui.error = None;
         self.control_ui.list.scroll_to_reveal_item(0);
+        if page == Page::Board {
+            self.refresh_board(cx);
+        }
         self.refresh_workspace_control(cx);
         if page == Page::Apps {
             self.refresh_composio_apps(cx);
@@ -1758,6 +1767,7 @@ impl Waku {
             .flex_col()
             .gap(px(1.0));
         for (index, page) in [
+            Page::Board,
             Page::Decisions,
             Page::Teams,
             Page::Routines,
@@ -1769,7 +1779,7 @@ impl Waku {
         .into_iter()
         .enumerate()
         {
-            if index == 0 || index == 5 {
+            if index == 0 || page == Page::Apps {
                 nav = nav.child(
                     div()
                         .mt(px(12.0))
@@ -1888,6 +1898,9 @@ impl Waku {
                 this.refresh_workspace_control(cx);
                 if this.control_ui.page == Some(Page::Apps) {
                     this.refresh_composio_apps(cx);
+                }
+                if this.control_ui.page == Some(Page::Board) {
+                    this.refresh_board(cx);
                 }
             })
             .size(px(32.0))
@@ -2287,6 +2300,9 @@ impl Waku {
         }
         if page == Page::Artifacts {
             return self.render_artifacts_page(window, cx);
+        }
+        if page == Page::Board {
+            return self.render_board_page(window, cx);
         }
         if page == Page::Harnesses {
             return div()

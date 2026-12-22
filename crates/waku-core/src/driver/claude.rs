@@ -243,7 +243,10 @@ impl ClaudeDriver {
             command.args(["--session-id", &session_id]);
         }
 
-        if workspace.is_some() {
+        if workspace
+            .as_ref()
+            .is_some_and(|context| !context.usage_only)
+        {
             source_teams::configure(&mut command);
         }
         configure(&mut command);
@@ -304,6 +307,7 @@ impl ClaudeDriver {
         let reader_pending_task_stops = pending_task_stops.clone();
         let reader_pending_user_inputs = pending_user_inputs.clone();
         let team_bridge = workspace
+            .filter(|context| !context.usage_only)
             .map(|context| {
                 source_teams::Bridge::start(
                     context,

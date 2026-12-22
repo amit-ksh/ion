@@ -270,7 +270,10 @@ impl OpenCodeDriver {
             }
         };
 
-        if workspace.is_some() {
+        if workspace
+            .as_ref()
+            .is_some_and(|context| !context.usage_only)
+        {
             let ids = server
                 .request("GET", "/experimental/tool/ids", None)
                 .context("Could not load native OpenCode Teams plugin")?;
@@ -290,6 +293,7 @@ impl OpenCodeDriver {
         }
         let mut native_usage = workspace.as_ref().map(super::solo_usage::NativeUsage::new);
         let teams = workspace
+            .filter(|context| !context.usage_only)
             .map(|context| {
                 server
                     .teams

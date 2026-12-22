@@ -1658,6 +1658,7 @@ mod file_search;
 mod goal_dialog;
 mod handoff;
 mod home;
+mod home_overview;
 mod image_preview;
 mod onboarding;
 mod render;

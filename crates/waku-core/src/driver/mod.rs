@@ -259,6 +259,14 @@ pub(crate) fn start_local_with_workspace(
     // debug builds register the REPL server's Cua bridge or attach the skill.
     options.computer_use_enabled =
         crate::computer_use::resolve_enabled(options.computer_use_enabled);
+    // Only these report tokens without Ion's tools attached.
+    let workspace = workspace.filter(|context| {
+        !context.usage_only
+            || matches!(
+                provider,
+                ProviderKind::Claude | ProviderKind::Codex | ProviderKind::OpenCode
+            )
+    });
     let inner: Arc<dyn DriverControl> = match provider {
         ProviderKind::Antigravity => Arc::new(
             antigravity::AntigravityDriver::start_with_workspace(options, events, workspace)?,

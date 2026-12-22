@@ -1,6 +1,7 @@
 //! Live work for workflow stages Ion runs itself. An agent stage is an ordinary
 //! harness session in the run's worktree, so every client can watch it, answer
 //! its questions and continue it afterwards. A check stage is a plain process.
+use super::agent_run::{AgentRun, WorkFolder};
 use super::*;
 use crate::teams::stages::{OwnedStage, tail, verdict};
 use std::{
@@ -20,17 +21,6 @@ pub(super) struct StageJob {
 struct StageResult {
     passed: bool,
     summary: String,
-}
-
-/// The access a saved agent has, as the closest mode its own harness offers.
-fn runtime_mode(access: &waku_protocol::teams::AgentAccess) -> RuntimeMode {
-    match (access.workspace_write, access.shell, access.network) {
-        (true, true, true) => RuntimeMode::FullAccess,
-        (true, true, false) => RuntimeMode::Auto,
-        (true, false, _) => RuntimeMode::AutoAcceptEdits,
-        // Anything beyond reading asks the user in the task.
-        (false, _, _) => RuntimeMode::Ask,
-    }
 }
 
 impl TeamRuntime {
@@ -160,142 +150,23 @@ impl TeamRuntime {
             .agent
             .as_ref()
             .context("This stage's agent no longer exists")?;
-        ensure!(
-            !self
-                .settings
-                .get()
-                .disabled_providers
-                .contains(&agent.provider),
-            "{} is turned off in Settings",
-            agent.provider.display_name()
-        );
-        let runtime_id = Uuid::new_v4();
-        let mode = runtime_mode(&agent.access);
-        let mut projection = {
-            let mut session = AgentSession::new(stage.project_id, agent.provider);
-            session.id = stage.task;
-            session.title = format!("{} · {}", stage.name, stage.title)
-                .chars()
-                .take(160)
-                .collect();
-            session.model = agent.model.clone();
-            session.account_id = agent.account_id;
-            session.runtime_mode = mode;
-            session.workspace = SessionWorkspace::Worktree {
-                path: worktree.path.clone(),
-                branch: worktree.branch.clone(),
-            };
-            session.begin_turn(stage.prompt.clone());
-            session.status = SessionStatus::Connecting;
-            let projection = projection::Projection::new(&mut session);
-            let mut state = self.state.lock();
-            state.sessions.retain(|existing| existing.id != stage.task);
-            state.push_session(session);
-            self.store.save(&mut state)?;
-            projection
-        };
-        self.publisher().tasks_changed();
-        let sink = self.publisher().begin(stage.task, runtime_id);
-        let (wake, _wakes) = smol::channel::bounded(1);
-        let (events, receiver) = driver::event_channel(wake);
-        let home = crate::accounts::home(&self.settings.get(), agent.provider, agent.account_id);
-        let started = home.and_then(|account_home| {
-            self.executor.start_harness(
-                agent.provider,
-                driver::DriverStartOptions {
-                    binary: PathBuf::new(),
-                    account_home,
-                    cwd: worktree.path.clone(),
-                    mode,
-                    model: agent.model.clone(),
-                    reasoning_effort: None,
-                    service_tier: None,
-                    context_window: None,
-                    agent_preset: None,
-                    computer_use_enabled: false,
-                    provider_cursor: None,
-                },
-                events,
-            )
-        });
-        let handle = match started {
-            Ok(handle) => handle,
-            Err(error) => {
-                self.end_agent(stage.task, runtime_id, &sink, &mut projection, Some(&error));
-                return Err(error);
-            }
-        };
-        self.harness_sessions
-            .lock()
-            .insert(stage.task, (runtime_id, handle.clone()));
-        handle.prompt(stage.prompt.clone());
-
-        let mut stopping = None;
-        let mut last_error = None;
-        let mut persisted = Instant::now();
-        let mut dirty = false;
-        let finished = loop {
-            if cancelled.load(Ordering::Acquire) {
-                let since = *stopping.get_or_insert_with(|| {
-                    handle.cancel();
-                    Instant::now()
-                });
-                if since.elapsed() >= Duration::from_secs(10) {
-                    break None;
-                }
-            }
-            match receiver.recv_timeout(Duration::from_millis(120)) {
-                Ok(event) => {
-                    let end = match &event {
-                        DriverEvent::TurnFinished { success, .. } => Some(*success),
-                        DriverEvent::ProcessExited => Some(false),
-                        DriverEvent::Error(reason) => {
-                            last_error = Some(reason.clone());
-                            None
-                        }
-                        _ => None,
-                    };
-                    self.record(stage.task, &sink, &mut projection, event)?;
-                    dirty = true;
-                    if end.is_some() {
-                        break end;
-                    }
-                }
-                Err(crossbeam_channel::RecvTimeoutError::Timeout) => {}
-                Err(crossbeam_channel::RecvTimeoutError::Disconnected) => break None,
-            }
-            if dirty && persisted.elapsed() >= Duration::from_millis(250) {
-                self.store.save(&mut self.state.lock())?;
-                persisted = Instant::now();
-                dirty = false;
-            }
-        };
-        self.harness_sessions
-            .lock()
-            .retain(|task, (runtime, _)| *task != stage.task || *runtime != runtime_id);
-        drop(handle);
-        let failure = (finished != Some(true)).then(|| {
-            anyhow::anyhow!(
-                "{}",
-                if cancelled.load(Ordering::Acquire) {
-                    "The agent was stopped".to_owned()
-                } else {
-                    last_error.unwrap_or_else(|| "The agent stopped before finishing".to_owned())
-                }
-            )
-        });
-        let answer = self.end_agent(
-            stage.task,
-            runtime_id,
-            &sink,
-            &mut projection,
-            failure.as_ref(),
-        );
         // A stopped or crashed agent said nothing about the work itself, so it
         // must never be read as a failed review and sent round the loop.
-        if let Some(error) = failure {
-            return Err(error);
-        }
+        let answer = self.run_agent_in_thread(
+            AgentRun {
+                thread: stage.task,
+                project_id: stage.project_id,
+                title: format!("{} · {}", stage.name, stage.title),
+                agent,
+                prompt: stage.prompt.clone(),
+                folder: &WorkFolder {
+                    path: worktree.path.clone(),
+                    branch: Some(worktree.branch.clone()),
+                },
+                resume: false,
+            },
+            cancelled,
+        )?;
         if !stage.needs_verdict {
             return Ok(StageResult {
                 passed: true,
@@ -308,91 +179,6 @@ impl TeamRuntime {
             passed,
             summary: answer,
         })
-    }
-
-    fn record(
-        &self,
-        task: Uuid,
-        sink: &crate::server::EventSink,
-        projection: &mut projection::Projection,
-        event: DriverEvent,
-    ) -> Result<()> {
-        let mut state = self.state.lock();
-        let session = state.session_mut(task).context("Task was removed")?;
-        projection.apply(session, &event);
-        // This is an ordinary task, not a Teams assignment.
-        session.team_assignment_status = None;
-        if matches!(
-            event,
-            DriverEvent::Permission { .. } | DriverEvent::UserInputRequested { .. }
-        ) {
-            session.status = SessionStatus::Waiting;
-        }
-        let boundary = matches!(
-            event,
-            DriverEvent::TurnStarted
-                | DriverEvent::TurnFinished { .. }
-                | DriverEvent::Permission { .. }
-                | DriverEvent::UserInputRequested { .. }
-        );
-        session.runtime_event_cursor = Some(sink.record(crate::daemon::event_to_wire(event)?)?);
-        drop(state);
-        if boundary {
-            self.publisher().tasks_changed();
-        }
-        Ok(())
-    }
-
-    /// Settle the task for every client and return the agent's final answer.
-    fn end_agent(
-        &self,
-        task: Uuid,
-        runtime_id: Uuid,
-        sink: &crate::server::EventSink,
-        projection: &mut projection::Projection,
-        failure: Option<&anyhow::Error>,
-    ) -> String {
-        let open = self
-            .state
-            .lock()
-            .sessions
-            .iter()
-            .find(|session| session.id == task)
-            .is_some_and(|session| session.active_turn_id().is_some());
-        if open && let Some(error) = failure {
-            for event in [
-                DriverEvent::Error(bounded_reason(error)),
-                DriverEvent::TurnFinished {
-                    success: false,
-                    summary: None,
-                },
-            ] {
-                if let Err(error) = self.record(task, sink, projection, event) {
-                    eprintln!("Workflow task projection: {error:#}");
-                }
-            }
-        }
-        let mut state = self.state.lock();
-        let answer = state
-            .sessions
-            .iter()
-            .find(|session| session.id == task)
-            .and_then(|session| {
-                session
-                    .messages
-                    .iter()
-                    .rev()
-                    .find(|m| m.role == MessageRole::Assistant && !m.content.trim().is_empty())
-            })
-            .map(|message| message.content.clone())
-            .unwrap_or_default();
-        if let Err(error) = self.store.save(&mut state) {
-            eprintln!("Workflow task persistence: {error}");
-        }
-        drop(state);
-        self.publisher().finish(task, runtime_id);
-        self.publisher().tasks_changed();
-        answer
     }
 }
 

@@ -31,6 +31,7 @@ pub mod artifact_library;
 pub mod artifact_retention;
 pub mod attachments;
 pub mod blob;
+pub mod board;
 pub mod checkpoint;
 pub mod command_resources;
 pub mod composer;

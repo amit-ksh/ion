@@ -390,6 +390,7 @@ mod tests {
                 control_path: store.path(),
                 settings_path: directory.0.join("unused.json"),
                 mode: RuntimeMode::Ask,
+                usage_only: false,
             };
             Self {
                 directory,

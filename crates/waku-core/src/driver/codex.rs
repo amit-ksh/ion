@@ -313,6 +313,7 @@ impl CodexDriver {
         let (commands, command_rx) = unbounded();
         let mut reader_usage = workspace.as_ref().map(super::solo_usage::NativeUsage::new);
         let team_bridge = workspace
+            .filter(|context| !context.usage_only)
             .map(|context| source_teams::Bridge::start(context, commands.clone(), events.clone()))
             .transpose()?;
         let writer_team_tools = team_bridge.is_some();

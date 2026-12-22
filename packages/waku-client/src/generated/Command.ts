@@ -8,10 +8,14 @@ import type { ArtifactLibraryQuery } from "./ArtifactLibraryQuery";
 import type { ArtifactPdfQuery } from "./ArtifactPdfQuery";
 import type { ArtifactRetentionQuery } from "./ArtifactRetentionQuery";
 import type { AttachmentUpload } from "./AttachmentUpload";
+import type { BoardState } from "./BoardState";
+import type { BoardTaskEdit } from "./BoardTaskEdit";
+import type { BudgetScope } from "./BudgetScope";
 import type { ComposerDraftChange } from "./ComposerDraftChange";
 import type { ComposerDrafts } from "./ComposerDrafts";
 import type { ControlRecord } from "./ControlRecord";
 import type { DaemonSettings } from "./DaemonSettings";
+import type { Goal } from "./Goal";
 import type { GoalOperation } from "./GoalOperation";
 import type { InboxAction } from "./InboxAction";
 import type { InboxQuery } from "./InboxQuery";
@@ -33,6 +37,7 @@ import type { UserInputAnswer } from "./UserInputAnswer";
 import type { WireComputerToolRequest } from "./WireComputerToolRequest";
 import type { WireDriverStartOptions } from "./WireDriverStartOptions";
 import type { WireSessionOptions } from "./WireSessionOptions";
+import type { WorkBudget } from "./WorkBudget";
 import type { WorkflowHtmlQuery } from "./WorkflowHtmlQuery";
 import type { WorkflowPdfQuery } from "./WorkflowPdfQuery";
 import type { WorkspaceOperation } from "./WorkspaceOperation";
@@ -45,7 +50,7 @@ export type Command = { "type": "attachSession" } | { "type": "start", options: 
  * other client attached to the runtime mirrors the same rows instead
  * of minting its own; older clients omit them and the daemon mints.
  */
-turnId?: string | null, messageId?: string | null, } | { "type": "steer", prompt: string, } | { "type": "cancel" } | { "type": "cancelComputerUse" } | { "type": "refreshBackgroundWork" } | { "type": "stopBackgroundWork", key: JsonValue, controlId: string, } | { "type": "respond", requestId: string, optionId: string, } | { "type": "respondUserInput", requestId: string, answers: Array<UserInputAnswer>, } | { "type": "goal", operation: GoalOperation, } | { "type": "runComputerTool", request: WireComputerToolRequest, } | { "type": "rejectComputerTool", request: WireComputerToolRequest, reason: string, } | { "type": "applyOptions", options: WireSessionOptions, } | { "type": "rollback", turns: number, } | { "type": "fork", turnsToRemove: number, } | { "type": "getSettings" } | { "type": "updateSettings", settings: DaemonSettings, } | { "type": "probeProvider", provider: ProviderKind, binaryOverride: string | null, discoverModels: boolean, probeVersion: boolean, } | { "type": "fetchPlanUsage", provider: ProviderKind, binaryOverride: string | null, cliVersion: string | null, accountId: string | null, } | { "type": "listHarnessAccounts" } | { "type": "saveHarnessAccount", id: string | null, provider: ProviderKind, name: string,
+turnId?: string | null, messageId?: string | null, } | { "type": "steer", prompt: string, } | { "type": "cancel" } | { "type": "cancelComputerUse" } | { "type": "refreshBackgroundWork" } | { "type": "stopBackgroundWork", key: JsonValue, controlId: string, } | { "type": "respond", requestId: string, optionId: string, } | { "type": "respondUserInput", requestId: string, answers: Array<UserInputAnswer>, } | { "type": "goal", operation: GoalOperation, } | { "type": "runComputerTool", request: WireComputerToolRequest, } | { "type": "rejectComputerTool", request: WireComputerToolRequest, reason: string, } | { "type": "applyOptions", options: WireSessionOptions, } | { "type": "rollback", turns: number, } | { "type": "fork", turnsToRemove: number, } | { "type": "getSettings" } | { "type": "updateSettings", settings: DaemonSettings, } | { "type": "probeProvider", provider: ProviderKind, binaryOverride: string | null, discoverModels: boolean, probeVersion: boolean, } | { "type": "fetchPlanUsage", provider: ProviderKind, binaryOverride: string | null, cliVersion: string | null, accountId: string | null, } | { "type": "loadBoard", projectId: string | null, } | { "type": "saveGoal", goal: Goal, } | { "type": "removeGoal", id: string, } | { "type": "saveBoardTask", task: BoardTaskEdit, expectedRevision: number | null, start: boolean, } | { "type": "moveBoardTask", id: string, expectedRevision: number, state: BoardState, message: string | null, } | { "type": "stopBoardTask", id: string, } | { "type": "removeBoardTask", id: string, expectedRevision: number, } | { "type": "pauseAgent", agentId: string, paused: boolean, } | { "type": "reassignAgentTasks", from: string, to: string | null, } | { "type": "saveWorkBudget", scope: BudgetScope, id: string, budget: WorkBudget, } | { "type": "overrideWorkBudget", scope: BudgetScope, id: string, allow: boolean, } | { "type": "listHarnessAccounts" } | { "type": "saveHarnessAccount", id: string | null, provider: ProviderKind, name: string,
 /**
  * An existing folder to use; omitted, Ion makes an empty one.
  */

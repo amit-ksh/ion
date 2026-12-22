@@ -461,6 +461,7 @@ fn assignment_pdf_normal_task_reads_only_its_completed_team_and_returns_labeled_
         control_path: f.definitions.path(),
         settings_path: f.dir.join("unused-settings.json"),
         mode: waku_protocol::model::RuntimeMode::Ask,
+        usage_only: false,
     };
     let args = json!({"run_id":run.id,"artifact_id":artifact.id});
     let canceled = AtomicBool::new(false);

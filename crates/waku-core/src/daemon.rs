@@ -923,6 +923,75 @@ impl Backend for WakuBackend {
                 self.team_runtime.wake();
                 Ok(ResponsePayload::Ack)
             }
+            Command::LoadBoard { project_id } => Ok(ResponsePayload::Board {
+                board: self.control.board(project_id, crate::model::unix_time())?,
+            }),
+            Command::SaveGoal { goal } => {
+                self.control.save_goal(&goal, crate::model::unix_time())?;
+                self.board_changed()
+            }
+            Command::RemoveGoal { id } => {
+                self.control.remove_goal(id, crate::model::unix_time())?;
+                self.board_changed()
+            }
+            Command::SaveBoardTask {
+                task,
+                expected_revision,
+                start,
+            } => {
+                self.control.save_board_task(
+                    &task,
+                    expected_revision,
+                    start,
+                    crate::model::unix_time(),
+                )?;
+                self.board_changed()
+            }
+            Command::MoveBoardTask {
+                id,
+                expected_revision,
+                state,
+                message,
+            } => {
+                self.control.move_board_task(
+                    id,
+                    expected_revision,
+                    state,
+                    message.as_deref(),
+                    crate::model::unix_time(),
+                )?;
+                self.board_changed()
+            }
+            Command::StopBoardTask { id } => {
+                self.team_runtime.stop_board_task(id)?;
+                self.board_changed()
+            }
+            Command::RemoveBoardTask {
+                id,
+                expected_revision,
+            } => {
+                self.control
+                    .remove_board_task(id, expected_revision, crate::model::unix_time())?;
+                self.board_changed()
+            }
+            Command::PauseAgent { agent_id, paused } => {
+                self.control.pause_agent(agent_id, paused)?;
+                self.board_changed()
+            }
+            Command::ReassignAgentTasks { from, to } => {
+                self.control
+                    .reassign_agent_tasks(from, to, crate::model::unix_time())?;
+                self.board_changed()
+            }
+            Command::SaveWorkBudget { scope, id, budget } => {
+                self.control.save_work_budget(scope, id, &budget)?;
+                self.board_changed()
+            }
+            Command::OverrideWorkBudget { scope, id, allow } => {
+                self.control
+                    .override_work_budget(scope, id, allow, crate::model::unix_time())?;
+                self.board_changed()
+            }
             Command::ListHarnessAccounts => Ok(self.harness_accounts()),
             Command::SaveHarnessAccount {
                 id,
@@ -1697,6 +1766,7 @@ impl Backend for WakuBackend {
                     control_path: self.control.path(),
                     settings_path: self.settings.path(),
                     mode: options.mode,
+                    usage_only: false,
                 });
                 let handle =
                     driver::start_local_with_workspace(provider, options, event_sender, workspace)?;
@@ -2520,6 +2590,15 @@ impl WakuBackend {
         crate::accounts::home(&self.settings.get(), session.provider, session.account_id)
     }
 
+    /// The changed board, after waking whichever agent it concerns.
+    fn board_changed(&self) -> anyhow::Result<ResponsePayload> {
+        self.team_runtime.tasks_changed();
+        self.team_runtime.wake();
+        Ok(ResponsePayload::Board {
+            board: self.control.board(None, crate::model::unix_time())?,
+        })
+    }
+
     fn harness_accounts(&self) -> ResponsePayload {
         ResponsePayload::HarnessAccounts {
             accounts: crate::accounts::list(&self.settings.get(), &self.account_sign_ins),
@@ -2792,6 +2871,17 @@ fn handle_driver_command(
         | Command::GetSettings
         | Command::UpdateSettings { .. }
         | Command::ListHarnessAccounts
+        | Command::LoadBoard { .. }
+        | Command::SaveGoal { .. }
+        | Command::RemoveGoal { .. }
+        | Command::SaveBoardTask { .. }
+        | Command::MoveBoardTask { .. }
+        | Command::StopBoardTask { .. }
+        | Command::RemoveBoardTask { .. }
+        | Command::PauseAgent { .. }
+        | Command::ReassignAgentTasks { .. }
+        | Command::SaveWorkBudget { .. }
+        | Command::OverrideWorkBudget { .. }
         | Command::SaveHarnessAccount { .. }
         | Command::RemoveHarnessAccount { .. }
         | Command::SignInHarnessAccount { .. }

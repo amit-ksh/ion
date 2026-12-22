@@ -29,6 +29,8 @@ pub(crate) struct WorkspaceContext {
     pub control_path: PathBuf,
     pub settings_path: PathBuf,
     pub mode: RuntimeMode,
+    /// Count tokens, but give the harness none of Ion's own tools.
+    pub usage_only: bool,
 }
 pub(crate) fn execute(
     context: &WorkspaceContext,

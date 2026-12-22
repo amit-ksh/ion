@@ -24,6 +24,8 @@ use std::{
 };
 use uuid::Uuid;
 use waku_protocol::{control::AgentProfile, model::*, teams::*};
+mod agent_run;
+mod board;
 mod projection;
 mod stages;
 #[cfg(test)]
@@ -48,6 +50,7 @@ trait Executor: Send + Sync {
         &self,
         provider: ProviderKind,
         _options: driver::DriverStartOptions,
+        _workspace: driver::WorkspaceContext,
         _events: DriverEventSender,
     ) -> Result<driver::DriverHandle> {
         bail!(
@@ -81,13 +84,14 @@ impl Executor for NativeExecutor {
         &self,
         provider: ProviderKind,
         mut options: driver::DriverStartOptions,
+        workspace: driver::WorkspaceContext,
         events: DriverEventSender,
     ) -> Result<driver::DriverHandle> {
         // Nebius is a service with no executable of its own.
         if provider != ProviderKind::Nebius {
             options.binary = self.binary(provider)?;
         }
-        driver::start_local(provider, options, events)
+        driver::start_local_with_workspace(provider, options, events, Some(workspace))
     }
     fn ready(&self, profile: &AgentProfile) -> Result<DispatchHost> {
         if profile.execution.environment == ExecutionEnvironment::NebiusSandbox {
@@ -571,6 +575,8 @@ pub(crate) struct TeamRuntime {
     executor: Arc<dyn Executor>,
     jobs: Mutex<HashMap<Uuid, Job>>,
     stage_jobs: Mutex<HashMap<Uuid, stages::StageJob>>,
+    board_jobs: Mutex<HashMap<Uuid, board::BoardJob>>,
+    control: crate::control::ControlStore,
     harness_sessions: HarnessSessions,
     streams: Mutex<HashMap<Uuid, Stream>>,
     stopped: Mutex<HashMap<Uuid, (AssignmentLease, Option<String>)>>,
@@ -613,6 +619,7 @@ impl TeamRuntime {
         executor: Arc<dyn Executor>,
     ) -> Arc<Self> {
         let (wake, wakes) = bounded(1);
+        let control = coordinator.control_store();
         Arc::new(Self {
             coordinator,
             store,
@@ -622,6 +629,8 @@ impl TeamRuntime {
             executor,
             jobs: Mutex::new(HashMap::new()),
             stage_jobs: Mutex::new(HashMap::new()),
+            board_jobs: Mutex::new(HashMap::new()),
+            control,
             harness_sessions: HarnessSessions::default(),
             streams: Mutex::new(HashMap::new()),
             stopped: Mutex::new(HashMap::new()),
@@ -637,6 +646,7 @@ impl TeamRuntime {
         let mut scheduler = self.scheduler.lock();
         ensure!(scheduler.is_none(), "Teams dispatcher already started");
         *self.publisher.lock() = Some(publisher);
+        self.control.release_board_claims(unix_time())?;
         let weak = Arc::downgrade(self);
         let wakes = self.wakes.clone();
         *scheduler = Some(
@@ -649,6 +659,12 @@ impl TeamRuntime {
     }
     pub(crate) fn harness_sessions(&self) -> HarnessSessions {
         self.harness_sessions.clone()
+    }
+    /// Tell every connected client to reload its tasks.
+    pub(crate) fn tasks_changed(&self) {
+        if let Some(publisher) = self.publisher.lock().as_ref() {
+            publisher.tasks_changed();
+        }
     }
     pub(crate) fn wake(&self) {
         let _ = self.wake.try_send(());
@@ -825,6 +841,9 @@ impl TeamRuntime {
         for job in self.stage_jobs.lock().values() {
             job.cancelled.store(true, Ordering::Release);
         }
+        for job in self.board_jobs.lock().values() {
+            job.cancelled.store(true, Ordering::Release);
+        }
         self.wake();
     }
     fn publisher(&self) -> RuntimePublisher {
@@ -914,6 +933,7 @@ impl TeamRuntime {
                 self.publisher().tasks_changed();
             }
             self.poll_stages()?;
+            self.poll_board()?;
         }
         let runs = self.coordinator.dispatch_runs(*after, 32)?;
         if runs.is_empty() {

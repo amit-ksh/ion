@@ -637,6 +637,18 @@ home.rail_title_recent:
   en: Recent work
 home.rail_empty:
   en: Every task you start lands here as a ticket, showing who is on it and what needs you.
+home.returned_title:
+  en: Back from your agents
+home.returned_blocked:
+  en: Needs you
+home.returned_review:
+  en: Ready to review
+home.returned_more:
+  en: "%{count} more on the board"
+home.usage_title:
+  en: Usage
+home.budget_used:
+  en: "%{percent}% of the monthly budget used"
 home.all_tasks:
   en: All tasks
 home.ticket_needs_you:

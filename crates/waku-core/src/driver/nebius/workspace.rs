@@ -279,6 +279,7 @@ mod tests {
             control_path: PathBuf::new(),
             settings_path: PathBuf::new(),
             mode: RuntimeMode::Ask,
+            usage_only: false,
         };
         let args = json!({"team_id":Uuid::new_v4(),"definition_revision":0,"objective":"Research","project_id":Uuid::new_v4()});
         assert!(
@@ -315,6 +316,7 @@ mod tests {
             control_path: path.with_extension("db"),
             settings_path: path.clone(),
             mode: RuntimeMode::Ask,
+            usage_only: false,
         };
         fs::write(&path, b"{}").unwrap();
         assert!(context.sandbox_enabled().is_err());
@@ -380,6 +382,7 @@ mod tests {
             control_path: store.path(),
             settings_path: dir.join("settings.json"),
             mode: RuntimeMode::FullAccess,
+            usage_only: false,
         };
         let args = json!({"team_id":team,"definition_revision":store.load().unwrap().revision,"objective":"Implement a reviewed change"});
         let (sender, receiver) = unbounded();

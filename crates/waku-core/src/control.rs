@@ -12,8 +12,10 @@ use waku_protocol::control::*;
 
 mod artifact_library;
 pub(crate) mod artifact_retention;
+mod board;
 mod gateway_inbox;
 mod inbox;
+pub(crate) use board::ClaimedTask;
 pub(crate) mod inbox_history;
 mod notifications;
 
@@ -208,6 +210,7 @@ impl ControlStore {
         artifact_library::schema(&db)?;
         artifact_retention::schema(&db)?;
         crate::usage_ledger::schema(&db)?;
+        board::schema(&db)?;
         Ok(db)
     }
     pub(crate) fn read(db: &Connection) -> Result<ControlSnapshot> {

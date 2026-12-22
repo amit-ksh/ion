@@ -324,8 +324,10 @@ impl Waku {
             .flex()
             .flex_col()
             .gap(px(12.0))
+            .children(self.render_home_returned(cx))
             .child(div().px(px(4.0)).child(heading))
             .child(body)
+            .children(self.render_home_usage(cx))
             .into_any_element()
     }
 

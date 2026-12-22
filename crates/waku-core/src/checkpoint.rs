@@ -622,7 +622,7 @@ fn diff_files(cwd: &Path, from_ref: &str, to_ref: &str) -> anyhow::Result<Vec<Ch
     Ok(files)
 }
 
-fn is_git_repository(cwd: &Path) -> bool {
+pub(crate) fn is_git_repository(cwd: &Path) -> bool {
     crate::command_env::plain_command("git")
         .args(["rev-parse", "--is-inside-work-tree"])
         .current_dir(cwd)

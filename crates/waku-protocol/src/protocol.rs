@@ -19,7 +19,7 @@ use crate::usage::PlanUsage;
 use crate::usage_history::{UsageHistory, UsageWindow};
 use crate::workspace::{WorkspaceOperation, WorkspaceResult};
 
-pub const PROTOCOL_VERSION: u32 = 50;
+pub const PROTOCOL_VERSION: u32 = 51;
 pub const MAX_WIRE_MESSAGE_BYTES: usize = 48 * 1024 * 1024;
 pub const DAEMON_TOKEN_ENV: &str = "WAKU_DAEMON_TOKEN";
 pub const DAEMON_ADDRESS_ENV: &str = "WAKU_DAEMON_ADDRESS";
@@ -153,6 +153,59 @@ pub enum Command {
         cli_version: Option<String>,
         #[serde(default)]
         account_id: Option<Uuid>,
+    },
+    /// Goals, tasks, paused agents and budgets, for one project or all.
+    LoadBoard {
+        project_id: Option<Uuid>,
+    },
+    SaveGoal {
+        goal: crate::board::Goal,
+    },
+    RemoveGoal {
+        id: Uuid,
+    },
+    /// Create a task without a revision, or change the one that has it.
+    /// `start` also hands it to its owner.
+    SaveBoardTask {
+        task: crate::board::BoardTaskEdit,
+        expected_revision: Option<u64>,
+        start: bool,
+    },
+    /// Move a task by hand. A message may go with work sent back to its agent.
+    MoveBoardTask {
+        id: Uuid,
+        expected_revision: u64,
+        state: crate::board::BoardState,
+        message: Option<String>,
+    },
+    StopBoardTask {
+        id: Uuid,
+    },
+    RemoveBoardTask {
+        id: Uuid,
+        expected_revision: u64,
+    },
+    /// A paused agent finishes what it is doing and starts nothing new.
+    PauseAgent {
+        agent_id: Uuid,
+        paused: bool,
+    },
+    /// Give an agent's open tasks to another one, or to you. A task being
+    /// worked on stays where it is.
+    ReassignAgentTasks {
+        from: Uuid,
+        to: Option<Uuid>,
+    },
+    SaveWorkBudget {
+        scope: crate::board::BudgetScope,
+        id: Uuid,
+        budget: crate::board::WorkBudget,
+    },
+    /// Allow work past a used-up budget until this month ends.
+    OverrideWorkBudget {
+        scope: crate::board::BudgetScope,
+        id: Uuid,
+        allow: bool,
     },
     /// Saved sign-ins with who is signed in, plus logins found on this computer.
     ListHarnessAccounts,
@@ -738,6 +791,9 @@ pub enum ResponsePayload {
     },
     HarnessAccounts {
         accounts: crate::accounts::HarnessAccounts,
+    },
+    Board {
+        board: crate::board::Board,
     },
     ComputerPermissions {
         permissions: ComputerPermissions,

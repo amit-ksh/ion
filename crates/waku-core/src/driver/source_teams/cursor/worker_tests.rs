@@ -59,6 +59,7 @@ fn cursor_source_team_changed_callback_and_permission_revoke_pending_worker() {
             control_path: store.path(),
             settings_path: dir.0.join("unused.json"),
             mode: RuntimeMode::Ask,
+            usage_only: false,
         };
         let (events, received) = crate::driver::test_event_channel();
         let bridge = CursorBridge(Arc::new(Inner {

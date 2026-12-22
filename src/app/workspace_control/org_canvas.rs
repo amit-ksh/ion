@@ -916,8 +916,24 @@ impl Waku {
             .justify_center()
             .cursor_default()
             .hover(move |style| style.bg(theme.primary).border_color(theme.primary))
-            .tooltip(Tooltip::text("Add a report"))
+            .tooltip(Tooltip::text("Add a report or manage this agent"))
             .child(icon("icons/plus.svg", size * 0.5, theme.text_secondary));
+        let paused = self.agent_paused(parent);
+        let open_tasks = self.agent_open_tasks(parent);
+        let owners: Vec<(Option<Uuid>, String)> = std::iter::once((None, "You".to_owned()))
+            .chain(
+                self.control_ui
+                    .snapshot
+                    .records
+                    .iter()
+                    .filter_map(|record| match record {
+                        ControlRecord::Agent(agent) if agent.id != parent => {
+                            Some((Some(agent.id), agent.name.clone()))
+                        }
+                        _ => None,
+                    }),
+            )
+            .collect();
         dropdown_menu(trigger, menu_id, &menu, MenuAlign::BelowLeft, move |_| {
             let mut items = vec![MenuItem::Header(header.clone().into())];
             let subagent = weak.clone();
@@ -955,6 +971,45 @@ impl Waku {
                         this.control_ui.name.read(cx).focus().focus(window, cx);
                     });
                 }));
+            }
+            if agent.is_some() {
+                let pause = weak.clone();
+                items.push(MenuItem::new(
+                    if paused {
+                        "Resume agent"
+                    } else {
+                        "Pause agent"
+                    },
+                    move |_, cx| {
+                        let _ =
+                            pause.update(cx, |this, cx| this.set_agent_paused(parent, !paused, cx));
+                    },
+                ));
+            }
+            if open_tasks > 0 {
+                let reassign = weak.clone();
+                let owners = owners.clone();
+                items.push(MenuItem::Submenu {
+                    label: format!(
+                        "Give its {open_tasks} open {} to",
+                        if open_tasks == 1 { "task" } else { "tasks" }
+                    )
+                    .into(),
+                    value: None,
+                    items: Rc::new(move |_| {
+                        owners
+                            .iter()
+                            .map(|(id, name)| {
+                                let (id, reassign) = (*id, reassign.clone());
+                                MenuItem::new(name.clone(), move |_, cx| {
+                                    let _ = reassign.update(cx, |this, cx| {
+                                        this.reassign_agent_tasks(parent, id, cx)
+                                    });
+                                })
+                            })
+                            .collect()
+                    }),
+                });
             }
             if let Some(team) = team.filter(|_| !lead) {
                 let detach = weak.clone();

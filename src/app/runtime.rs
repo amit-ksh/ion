@@ -1085,6 +1085,7 @@ impl Waku {
         match result {
             Ok(snapshot) => {
                 self.apply_remote_task_state(snapshot, cx);
+                self.refresh_board(cx);
                 true
             }
             Err(error) => {

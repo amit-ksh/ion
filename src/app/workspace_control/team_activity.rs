@@ -118,6 +118,7 @@ impl Waku {
             .collect();
         self.control_ui.team_names = seen;
         self.control_ui.snapshot = snapshot;
+        self.rebuild_board();
         self.control_ui.snapshot_loaded = true;
         if self.control_ui.form == Some(FormKind::Team) {
             // Refresh cached labels without replacing the unsaved membership draft.

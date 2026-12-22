@@ -252,6 +252,10 @@ fn text(value: &str, maximum: usize, label: &str) -> Result<()> {
 }
 
 impl TeamCoordinator {
+    /// A second handle on the same database.
+    pub(crate) fn control_store(&self) -> crate::control::ControlStore {
+        crate::control::ControlStore::new(self.control.path())
+    }
     pub(crate) fn account_scope(&self, run: Uuid) -> Result<Option<String>> {
         let db = self.connect()?;
         load(&db, run)?;

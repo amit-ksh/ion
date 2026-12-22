@@ -79,6 +79,7 @@ impl Executor for Harnesses {
         &self,
         _: ProviderKind,
         options: driver::DriverStartOptions,
+        _: driver::WorkspaceContext,
         events: DriverEventSender,
     ) -> Result<driver::DriverHandle> {
         self.modes.lock().push(options.mode);
@@ -353,6 +354,26 @@ fn a_crashed_agent_asks_instead_of_counting_as_a_failed_review() {
     assert_eq!(stopped.status, AutomationStatus::Canceled);
     f.runtime.tick(&mut None).unwrap();
     assert_eq!(f.harnesses.turns.lock().len(), 2);
+}
+
+#[test]
+fn a_used_up_budget_stops_the_loop_and_asks() {
+    let f = Fixture::new(3, false);
+    let control = &f.runtime.control;
+    let agent = control.load().unwrap().records[0].id();
+    let budget = waku_protocol::board::WorkBudget {
+        runs: Some(1),
+        ..Default::default()
+    };
+    control
+        .save_work_budget(waku_protocol::board::BudgetScope::Agent, agent, &budget)
+        .unwrap();
+    // The first round uses the only run; the check then sends the work back.
+    let run = f.until(waiting);
+    f.answer(&run, true);
+    let run = f.until(|run| waiting(run) && run.stages[0].gate == Some(StageGate::RunAgain));
+    assert!(run.reason.unwrap().contains("budget"));
+    assert_eq!(f.harnesses.turns.lock().len(), 1);
 }
 
 #[test]

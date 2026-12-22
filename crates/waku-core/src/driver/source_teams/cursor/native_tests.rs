@@ -84,6 +84,7 @@ impl Fixture {
             control_path: store.path(),
             settings_path: dir.0.join("unused.json"),
             mode: RuntimeMode::Ask,
+            usage_only: false,
         };
         let args = json!({"team_id":team,"definition_revision":store.load().unwrap().revision,"objective":"Implement reviewed work"});
         let args_path = dir.0.join("arguments.json");

@@ -16,6 +16,7 @@ impl Fixture {
                 control_path: directory.join("control.db"),
                 settings_path: directory.join("settings.json"),
                 mode: RuntimeMode::Ask,
+                usage_only: false,
             },
             directory,
         }
