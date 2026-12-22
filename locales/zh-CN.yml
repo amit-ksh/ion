@@ -1073,7 +1073,7 @@ daemon.pairing_qr_preparing: 正在准备配对码…
 daemon.pairing_qr_private: 请让两台设备处于同一私有网络。此二维码包含您的完全访问令牌，请仅向自己的手机出示。
 daemon.pairing_qr_failed: 无法创建配对码。您仍可手动复制地址和令牌。
 settings.connection_setup: 连接设置
-settings.connection_setup_description: 在一份引导清单中设置编码代理、Nebius Token Factory 和已连接的应用
+settings.connection_setup_description: 在一份引导清单中设置编码代理、语音输入和可选连接
 settings.on_this_computer: 此电脑
 home.rail_title: 进行中的工作
 home.rail_title_recent: 最近的工作

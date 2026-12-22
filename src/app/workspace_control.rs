@@ -429,7 +429,7 @@ impl ControlUi {
             model: cx.new(|cx| TextInput::new(window, cx).placeholder("Use harness default")),
             interval: cx.new(|cx| TextInput::new(window, cx).placeholder("Interval in minutes")),
             routine: routine_ui::RoutineUi::new(window, cx),
-            provider: ProviderKind::Nebius,
+            provider: ProviderKind::default(),
             execution: AgentExecution::default(),
             access: AgentAccess::default(),
             expected_output: cx.new(|cx| {
@@ -1341,7 +1341,7 @@ impl Waku {
                         if saving {this.attach_pending_report(cx);}
                         if saving && let Some(proposal) = this.control_ui.accepted_proposal.take() {
                             if this.control_ui.snapshot.records.iter().any(|r| matches!(r, ControlRecord::Action(a) if a.id==proposal.id && a.status==WorkspaceActionStatus::Accepted)) {
-                                this.prepare_control_task(proposal.project_id, ProviderKind::Nebius, format!("{}\n\n{}", proposal.title, proposal.detail), cx);
+                                this.prepare_control_task(proposal.project_id, this.default_harness(), format!("{}\n\n{}", proposal.title, proposal.detail), cx);
                             }
                         }
                     }
@@ -1392,7 +1392,8 @@ impl Waku {
         self.control_ui.stages.clear();
         self.control_ui.pending_stages = None;
         self.control_ui.project = self.state.selected_project;
-        self.control_ui.provider = ProviderKind::Nebius;
+        let (provider, model) = self.default_team_agent();
+        self.control_ui.provider = provider;
         self.control_ui.execution = AgentExecution::default();
         self.control_ui.access = AgentAccess::default();
         for input in [
@@ -1406,6 +1407,11 @@ impl Waku {
             &self.control_ui.sandbox_target,
         ] {
             input.update(cx, |input, cx| input.set_content("", cx));
+        }
+        if kind == FormKind::Agent {
+            self.control_ui
+                .model
+                .update(cx, |input, cx| input.set_content(model.unwrap_or_default(), cx));
         }
         self.reset_routine_editor(cx);
         cx.notify();
@@ -1751,7 +1757,7 @@ impl Waku {
                         stage.instructions
                     ));
                 }
-                self.prepare_control_task(workflow.project_id, ProviderKind::Nebius, prompt, cx);
+                self.prepare_control_task(workflow.project_id, self.default_harness(), prompt, cx);
             }
             ControlRecord::Routine(routine) => self.prepare_control_task(
                 routine.project_id,
@@ -3593,7 +3599,17 @@ impl Waku {
             let selected_model = self.control_ui.model.read(cx).content().trim().to_owned();
             let model_label = self
                 .provider_probe(provider)
-                .and_then(|probe| probe.models.iter().find(|model| model.id == selected_model))
+                .and_then(|probe| {
+                    // Saved agents hold the exact model; prefer the row that
+                    // names it over the harness's own "default" row.
+                    let models = &probe.models;
+                    let exact = |model: &&ProviderModel| model.exact_id() == selected_model;
+                    models
+                        .iter()
+                        .find(|model| model.id == selected_model)
+                        .or_else(|| models.iter().find(|m| exact(m) && !m.is_default))
+                        .or_else(|| models.iter().find(exact))
+                })
                 .map(|model| model.name.clone())
                 .unwrap_or_else(|| {
                     if selected_model.is_empty() {

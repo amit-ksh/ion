@@ -2187,3 +2187,37 @@ fn the_rail_draws_only_installed_providers_the_settings_left_on() {
         ProviderKind::Claude
     ));
 }
+
+#[test]
+fn new_work_prefers_an_installed_harness_and_never_picks_nebius_for_the_user() {
+    use super::runtime::preferred_harness;
+    let installed = |kinds: &'static [ProviderKind]| move |kind| kinds.contains(&kind);
+    // The last harness wins while it is usable.
+    assert_eq!(
+        preferred_harness(
+            ProviderKind::Pi,
+            installed(&[ProviderKind::Pi, ProviderKind::Claude])
+        ),
+        ProviderKind::Pi
+    );
+    assert_eq!(
+        preferred_harness(
+            ProviderKind::Codex,
+            installed(&[ProviderKind::Claude, ProviderKind::Nebius])
+        ),
+        ProviderKind::Claude
+    );
+    assert_eq!(
+        preferred_harness(ProviderKind::Codex, installed(&[ProviderKind::Kimi])),
+        ProviderKind::Kimi
+    );
+    // A saved Nebius key alone does not opt new work into a paid service.
+    assert_eq!(
+        preferred_harness(ProviderKind::Codex, installed(&[ProviderKind::Nebius])),
+        ProviderKind::Codex
+    );
+    assert_eq!(
+        preferred_harness(ProviderKind::Nebius, installed(&[ProviderKind::Nebius])),
+        ProviderKind::Nebius
+    );
+}

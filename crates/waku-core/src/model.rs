@@ -10,7 +10,8 @@ pub fn provider_probe(provider: ProviderKind, binary_override: Option<&str>) -> 
     if provider == ProviderKind::Nebius {
         return ProviderProbe {
             provider,
-            installed: true,
+            // Nebius has no CLI. It is ready once a key or shared service is.
+            installed: waku_credentials::inference::Inference::runtime().is_ok(),
             path: None,
             models: crate::model_catalog::fallback_models(provider),
             agent_presets: Vec::new(),

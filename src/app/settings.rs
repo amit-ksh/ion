@@ -933,7 +933,7 @@ impl Waku {
                             if matches!(action, CredentialAction::Delete) {
                                 waku.nebius_catalog.clear();
                             }
-                            waku.refresh_provider_model_discovery(ProviderKind::Nebius);
+                            waku.refresh_provider_detection(Some(ProviderKind::Nebius));
                         }
                         if matches!(kind, Kind::NebiusTokenFactoryApiKey | Kind::NebiusSandboxProject)
                             && matches!(action, CredentialAction::Set | CredentialAction::Delete) {

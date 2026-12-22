@@ -1125,7 +1125,7 @@ daemon.pairing_qr_preparing: ペアリングコードを準備しています…
 daemon.pairing_qr_private: 両方のデバイスを同じプライベートネットワークに接続してください。このコードにはフルアクセストークンが含まれるため、自分のスマートフォン以外には表示しないでください。
 daemon.pairing_qr_failed: ペアリングコードを作成できませんでした。アドレスとトークンは手動でコピーできます。
 settings.connection_setup: 接続の設定
-settings.connection_setup_description: コーディングエージェント、Nebius Token Factory、連携アプリをまとめて設定できるチェックリスト
+settings.connection_setup_description: コーディングエージェント、音声入力、任意の接続をまとめて設定できるチェックリスト
 settings.on_this_computer: このコンピューター
 home.rail_title: 進行中の作業
 home.rail_title_recent: 最近の作業

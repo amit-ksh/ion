@@ -249,10 +249,7 @@ impl Waku {
         let provider = if waku_protocol::distribution::ProviderPolicy::allows_new_task(provider) {
             provider
         } else {
-            waku_protocol::distribution::DistributionProfile::current()
-                .visible_providers()
-                .find(|kind| self.provider_enabled(*kind))
-                .unwrap_or(ProviderKind::Nebius)
+            self.default_harness()
         };
         if let Some(draft_id) = self
             .state

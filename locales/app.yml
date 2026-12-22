@@ -384,7 +384,7 @@ common.creating:
 settings.connection_setup:
   en: Connection setup
 settings.connection_setup_description:
-  en: Coding agents, Nebius Token Factory and connected apps in one guided checklist
+  en: Coding agents, dictation and optional connections in one guided checklist
 settings.on_this_computer:
   en: This computer
 settings.local_by_default:

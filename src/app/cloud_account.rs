@@ -176,7 +176,7 @@ impl Waku {
                         this.cloud_ui.shared_usage = usage;
                         this.cloud_ui.services = services;
                         if refresh_models {
-                            this.refresh_provider_model_discovery(ProviderKind::Nebius);
+                            this.refresh_provider_detection(Some(ProviderKind::Nebius));
                         }
                         if this.cloud_ui.status.workspace_id != status.workspace_id {
                             this.clear_onboarding_account_state(cx);

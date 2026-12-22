@@ -440,10 +440,7 @@ impl PersistedState {
             sessions: Vec::new(),
             selected_project: None,
             selected_session: None,
-            last_provider: waku_protocol::distribution::DistributionProfile::current()
-                .visible_providers()
-                .next()
-                .unwrap_or(ProviderKind::Codex),
+            last_provider: ProviderKind::default(),
             last_runtime_mode: RuntimeMode::default(),
             last_model: None,
             last_reasoning_effort: None,
@@ -479,10 +476,7 @@ impl PersistedState {
         let project = Project::from_path(cwd);
         let session = AgentSession::new(
             project.id,
-            waku_protocol::distribution::DistributionProfile::current()
-                .visible_providers()
-                .next()
-                .unwrap_or(ProviderKind::Codex),
+            ProviderKind::default(),
         );
         Self {
             selected_project: Some(project.id),

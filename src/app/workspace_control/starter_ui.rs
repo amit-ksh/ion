@@ -459,14 +459,15 @@ impl Waku {
         if self.control_ui.busy {
             return;
         }
+        let (provider, model) = self.default_team_agent();
         let profile = |id, seed: &AgentSeed| {
             ControlRecord::Agent(AgentProfile {
                 id,
                 name: seed.name.to_owned(),
                 expertise: seed.expertise.to_owned(),
                 instructions: seed.instructions.to_owned(),
-                provider: ProviderKind::Nebius,
-                model: None,
+                provider,
+                model: model.clone(),
                 expected_output: seed.output.to_owned(),
                 execution: AgentExecution::default(),
                 access: AgentAccess::default(),

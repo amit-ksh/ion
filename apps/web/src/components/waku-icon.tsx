@@ -363,8 +363,6 @@ export const PROVIDERS: Array<{
   { id: 'antigravity', name: 'Antigravity', shortName: 'Antigravity', command: 'agy' },
 ]
 
-export const NEW_TASK_PROVIDERS = PROVIDERS.filter(({ id }) => id === 'nebius')
-
 export function providerMeta(provider: ProviderKind) {
   return PROVIDERS.find((candidate) => candidate.id === provider) ?? PROVIDERS[2]!
 }

@@ -998,6 +998,24 @@ fn perform_response_fork(mut request: ResponseForkRequest) -> Result<PreparedRes
     })
 }
 
+/// Keep the user's last harness while it works, then prefer the two most
+/// complete integrations, then anything else installed. Nebius is a hosted
+/// service, so it is never chosen on the user's behalf.
+pub(super) fn preferred_harness(
+    last: ProviderKind,
+    usable: impl Fn(ProviderKind) -> bool,
+) -> ProviderKind {
+    [last, ProviderKind::Claude, ProviderKind::Codex]
+        .into_iter()
+        .chain(
+            ProviderKind::ALL
+                .into_iter()
+                .filter(|kind| *kind != ProviderKind::Nebius),
+        )
+        .find(|kind| usable(*kind))
+        .unwrap_or(last)
+}
+
 impl Waku {
     pub(super) fn restart_task_state_sync(&self) {
         let clients = self.daemon.subscribe_clients();
@@ -1629,6 +1647,9 @@ impl Waku {
         for provider in installed_providers {
             self.request_provider_model_discovery(provider);
         }
+        if changed && self.provider_detection_remaining == 0 {
+            self.adopt_installed_harness();
+        }
         if changed {
             self.request_provider_version_probes();
         }
@@ -1643,6 +1664,49 @@ impl Waku {
             && self
                 .provider_probe(provider)
                 .is_some_and(|probe| probe.installed)
+    }
+
+    /// The harness for new work the user has not chosen one for.
+    pub(super) fn default_harness(&self) -> ProviderKind {
+        preferred_harness(self.state.last_provider, |kind| self.provider_enabled(kind))
+    }
+
+    /// A harness and model a new team agent can run with. Teams need an
+    /// explicit model, so a harness without a known catalog is left for the
+    /// user to complete.
+    pub(super) fn default_team_agent(&self) -> (ProviderKind, Option<String>) {
+        let provider = preferred_harness(self.state.last_provider, |kind| {
+            self.provider_enabled(kind)
+                && !matches!(kind, ProviderKind::Amp | ProviderKind::Cursor)
+        });
+        let model = self
+            .provider_probe(provider)
+            .and_then(ProviderProbe::preferred_model)
+            .map(|model| model.id.clone());
+        (provider, model)
+    }
+
+    /// A fresh install starts before detection has run. Move its untouched
+    /// draft onto a harness that exists; any started task keeps its own.
+    fn adopt_installed_harness(&mut self) {
+        if self.state.sessions.iter().any(AgentSession::has_started) {
+            return;
+        }
+        let provider = self.default_harness();
+        if provider == self.state.last_provider || !self.provider_enabled(provider) {
+            return;
+        }
+        self.state.last_provider = provider;
+        self.state.last_model = None;
+        let ids: Vec<_> = self.state.sessions.iter().map(|s| s.id).collect();
+        for id in ids {
+            if let Some(session) = self.state.session_mut(id) {
+                session.provider = provider;
+                session.model = None;
+            }
+        }
+        self.model_picker_tab = ModelPickerTab::Provider(provider);
+        self.save();
     }
 
     /// Whether the model picker has no provider left to offer — nothing

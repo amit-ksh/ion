@@ -33,7 +33,8 @@ impl OnboardingUi {
 fn connection(step: Step) -> Option<Kind> {
     match step {
         Step::Welcome => None,
-        Step::Models => Some(Kind::NebiusTokenFactoryApiKey),
+        // Agents bring their own sign-in; a Nebius key is an optional extra.
+        Step::Models => None,
         Step::Apps => Some(Kind::ComposioScopedProjectKey),
         Step::Speech => None,
         Step::Gateway => Some(Kind::GatewayPairingToken),
@@ -42,7 +43,7 @@ fn connection(step: Step) -> Option<Kind> {
 fn title(step: Step) -> &'static str {
     match step {
         Step::Welcome => "Welcome to Ion",
-        Step::Models => "AI providers",
+        Step::Models => "Coding agents",
         Step::Apps => "Connected apps",
         Step::Speech => "Speech",
         Step::Gateway => "Remote access",
@@ -78,29 +79,12 @@ impl Waku {
         self.refresh_credential_statuses(cx);
     }
     fn setup_needs_attention(&self, step: Step) -> bool {
-        if step == Step::Models
-            && self.shared_inference_enabled()
-            && self
-                .credential_statuses
-                .get(&Kind::NebiusTokenFactoryApiKey)
-                == Some(&CredentialStatus::Missing)
-        {
-            return false;
+        if step == Step::Models {
+            return self.model_picker_has_no_providers();
         }
-        if step == Step::Apps && self.cloud_ui.status.signed_in && self.cloud_ui.managed_apps {
-            return false;
-        }
-        if step == Step::Gateway && self.cloud_ui.status.connected {
-            return false;
-        }
-        let Some(kind) = connection(step) else {
-            return false;
-        };
-        self.onboarding_ui.failed_tests.contains(&kind)
-            || !matches!(
-                self.credential_statuses.get(&kind),
-                Some(CredentialStatus::StoredInVault | CredentialStatus::ManagedFile)
-            )
+        // Apps, speech and remote access are extras. They ask for attention
+        // only when a connection the user set up has stopped working.
+        connection(step).is_some_and(|kind| self.onboarding_ui.failed_tests.contains(&kind))
     }
     fn setup_pending_count(&self) -> usize {
         Step::ALL
@@ -188,6 +172,10 @@ impl Waku {
             && let Some(input) = self.credential_inputs.get(&kind)
         {
             input.update(cx, |input, cx| input.clear(cx));
+        }
+        if self.onboarding_ui.step == Step::Models {
+            self.credential_inputs[&Kind::NebiusTokenFactoryApiKey]
+                .update(cx, |input, cx| input.clear(cx));
         }
         if self.onboarding_ui.step == Step::Gateway {
             self.gateway_invite_input
@@ -696,83 +684,131 @@ impl Waku {
                 for (next, detail) in [
                     (
                         Step::Models,
-                        "Nebius models or your installed coding harness",
+                        "Use the agents installed on this computer",
                     ),
-                    (Step::Apps, "Connect the apps your agents use"),
+                    (Step::Apps, "Optional: connect apps your agents use"),
                     (Step::Speech, "Download local English dictation"),
-                    (Step::Gateway, "Link this desktop to your phone"),
+                    (Step::Gateway, "Use this computer from your phone"),
                 ] {
                     form = form.child(self.setup_choice(next, detail, cx));
                 }
             }
             Step::Models => {
-                let personal = matches!(
-                    self.credential_statuses
-                        .get(&Kind::NebiusTokenFactoryApiKey),
-                    Some(
-                        CredentialStatus::StoredInVault
-                            | CredentialStatus::ManagedFile
-                            | CredentialStatus::MemoryOnly
-                    )
+                form = form.child(
+                    div()
+                        .text_size(sp(14.0))
+                        .line_height(sp(21.0))
+                        .text_color(theme.text_secondary)
+                        .child("Ion runs the coding agents already on this computer, with your own sign-in. No Ion account or key is needed."),
                 );
-                form = form
-                    .child(
+                let ready: Vec<_> = ProviderKind::ALL
+                    .into_iter()
+                    .filter(|kind| {
+                        *kind != ProviderKind::Nebius && self.provider_enabled(*kind)
+                    })
+                    .collect();
+                let mut list = div().flex().flex_col().gap(px(8.0));
+                for kind in &ready {
+                    let version = self.provider_versions.get(kind).cloned().flatten();
+                    list = list.child(
                         div()
                             .flex()
                             .items_center()
                             .gap(px(10.0))
-                            .child(icon("icons/sparkle.svg", 22.0, theme.accent))
+                            .child(provider_mark(
+                                &theme,
+                                *kind,
+                                18.0,
+                                provider_color(&theme, *kind),
+                            ))
                             .child(
-                                div().flex_1().text_size(sp(14.0)).child(
-                                    if self
-                                        .credential_statuses
-                                        .get(&Kind::NebiusTokenFactoryApiKey)
-                                        == Some(&CredentialStatus::MemoryOnly)
-                                    {
-                                        "Personal key · session only"
-                                    } else if personal {
-                                        "Personal Nebius key · your billing"
-                                    } else if self.shared_inference_enabled() {
-                                        "Ion-managed models · available"
-                                    } else {
-                                        "Ion-managed models · not enabled"
-                                    },
-                                ),
+                                div()
+                                    .flex_1()
+                                    .text_size(sp(14.0))
+                                    .child(kind.display_name()),
+                            )
+                            .child(
+                                div()
+                                    .text_size(sp(12.5))
+                                    .text_color(theme.text_secondary)
+                                    .child(version.map_or_else(
+                                        || "Installed".to_owned(),
+                                        |version| format!("Installed · {version}"),
+                                    )),
                             ),
-                    )
-                    .child(self.control_button(
-                        "setup-personal-nebius",
-                        if self.onboarding_ui.personal_nebius {
-                            "Hide personal setup"
-                        } else if personal {
-                            "Manage personal key"
+                    );
+                }
+                if ready.is_empty() {
+                    list = list.child(div().text_size(sp(14.0)).child(
+                        if self.provider_detection_checked_at.is_none() {
+                            "Looking for installed agents…"
                         } else {
-                            "Use my own Nebius key"
-                        },
-                        cx,
-                        |this, _, cx| {
-                            this.onboarding_ui.personal_nebius =
-                                !this.onboarding_ui.personal_nebius;
-                            this.credential_inputs[&Kind::NebiusTokenFactoryApiKey]
-                                .update(cx, |input, cx| input.set_secure(true, cx));
-                            cx.notify();
+                            "No coding agent found. Install Claude Code, Codex or another supported agent, sign in to it, then check again."
                         },
                     ));
+                }
+                form = form
+                    .child(list)
+                    .child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .gap(px(8.0))
+                            .child(self.control_button(
+                                "setup-detect-harnesses",
+                                "Check again",
+                                cx,
+                                |this, _, cx| {
+                                    this.refresh_provider_detection(None);
+                                    cx.notify();
+                                },
+                            ))
+                            .child(self.control_button(
+                                "setup-harnesses",
+                                "Manage agents",
+                                cx,
+                                |this, window, cx| {
+                                    this.setup_settings(SettingsPage::Providers, window, cx)
+                                },
+                            ))
+                            .child(self.control_button(
+                                "setup-personal-nebius",
+                                if self.onboarding_ui.personal_nebius {
+                                    "Hide Nebius"
+                                } else {
+                                    "Add a Nebius key (optional)"
+                                },
+                                cx,
+                                |this, _, cx| {
+                                    this.onboarding_ui.personal_nebius =
+                                        !this.onboarding_ui.personal_nebius;
+                                    this.credential_inputs[&Kind::NebiusTokenFactoryApiKey]
+                                        .update(cx, |input, cx| input.set_secure(true, cx));
+                                    cx.notify();
+                                },
+                            )),
+                    );
                 if self.onboarding_ui.personal_nebius {
+                    let personal = matches!(
+                        self.credential_statuses.get(&Kind::NebiusTokenFactoryApiKey),
+                        Some(
+                            CredentialStatus::StoredInVault
+                                | CredentialStatus::ManagedFile
+                                | CredentialStatus::MemoryOnly
+                        )
+                    );
                     form = form
+                        .child(
+                            div()
+                                .text_size(sp(12.5))
+                                .text_color(theme.text_secondary)
+                                .child("Nebius is a paid hosted service. Usage is billed by Nebius to the project that owns the key."),
+                        )
                         .child(self.setup_credential_form(
                             Kind::NebiusTokenFactoryApiKey,
                             "Token Factory API key",
                             cx,
                         ))
-                        .child(
-                            div()
-                                .text_size(sp(12.5))
-                                .text_color(theme.text_secondary)
-                                .child(
-                                    "Create the key in the Token Factory project you want to bill.",
-                                ),
-                        )
                         .child(
                             self.control_button(
                                 "setup-open-tokenfactory",
@@ -796,10 +832,6 @@ impl Waku {
                         ));
                     }
                 }
-                form = form.child(self.control_button("setup-harnesses", "Configure coding harnesses", cx,
-                    |this, window, cx| this.setup_settings(SettingsPage::Providers, window, cx)))
-                    .child(div().text_size(sp(12.5)).text_color(theme.text_secondary)
-                        .child("Coding harnesses use their own sign-in. Sandbox access is configured separately."));
             }
             Step::Apps => {
                 form=form.child(div().text_size(sp(14.0)).text_color(theme.text_secondary)
@@ -859,6 +891,19 @@ impl Waku {
             Step::Gateway => {
                 let connected = self.cloud_ui.status.connected;
                 form = form
+                    .child(
+                        div()
+                            .text_size(sp(14.0))
+                            .line_height(sp(21.0))
+                            .text_color(theme.text_secondary)
+                            .child("Pair a phone over your own network for free, with no account. Link to Ion only to reach this computer from elsewhere."),
+                    )
+                    .child(self.control_button(
+                        "setup-pair-phone",
+                        "Pair a phone on this network",
+                        cx,
+                        |this, window, cx| this.setup_settings(SettingsPage::Daemon, window, cx),
+                    ))
                     .child(
                         div()
                             .flex()
