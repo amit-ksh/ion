@@ -1082,6 +1082,7 @@ fn automation_dispatch_runs_real_team_stages_and_persists_artifact_handoff() {
                 team_id: Some(f.run.team.id),
                 required_formats: vec!["md".into()],
                 transition: WorkflowTransition::default(),
+                ..Default::default()
             },
             WorkflowStage {
                 inherit_workspace: false,
@@ -1092,6 +1093,7 @@ fn automation_dispatch_runs_real_team_stages_and_persists_artifact_handoff() {
                 team_id: Some(f.run.team.id),
                 required_formats: vec!["md".into()],
                 transition: WorkflowTransition::default(),
+                ..Default::default()
             },
         ],
     };

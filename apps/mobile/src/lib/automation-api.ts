@@ -1,6 +1,6 @@
-import { assertMobileTeam } from './mobile-capabilities';
+import { assertMobileProfiles, assertMobileTeam } from './mobile-capabilities';
 import { localTimeLabel } from './time-labels';
-import { WakuRpcError, type ControlSnapshot, type AutomationRun, type CalendarSchedule, type RoutineTrigger, type WorkflowTarget, type WorkflowTransition, type Command, type ResponsePayload } from '@waku/client';
+import { WakuRpcError, type ControlSnapshot, type AutomationRun, type CalendarSchedule, type RoutineTrigger, type StageAction, type StageCommand, type StageGate, type WorkflowTarget, type WorkflowTransition, type Command, type ResponsePayload } from '@waku/client';
 
 export interface AutomationTransport {
   request(command: Command): Promise<ResponsePayload>;
@@ -86,13 +86,21 @@ export function assertMobileAutomationDefinition(snapshot: ControlSnapshot, id: 
   const workflowId = record.kind === 'routine' ? record.workflowId : null;
   const workflow = record.kind === 'workflow' ? record : workflowId
     ? snapshot.records.find(record => record.id === workflowId && record.kind === 'workflow') : null;
-  const teamIds = workflow?.kind === 'workflow' ? workflow.stages.map(stage => stage.teamId)
+  const stages = workflow?.kind === 'workflow' ? workflow.stages : [];
+  const teamIds = workflow?.kind === 'workflow'
+    ? stages.filter(stage => !stage.action || stage.action.type === 'team').map(stage => stage.teamId)
     : record.kind === 'routine' && !record.workflowId ? [record.teamId] : [];
-  if (!teamIds.length) throw new Error('Automation target unavailable. Refresh before running.');
+  if (!teamIds.length && !stages.length) throw new Error('Automation target unavailable. Refresh before running.');
   for (const teamId of new Set(teamIds)) {
     const team = snapshot.records.find(record => record.id === teamId && record.kind === 'team');
     if (!team || team.kind !== 'team') throw new Error('Automation team unavailable. Refresh before running.');
     assertMobileTeam(team, snapshot);
+  }
+  for (const { action } of stages) {
+    if (action?.type !== 'agent') continue;
+    const agent = snapshot.records.find(record => record.id === action.agentId);
+    if (agent?.kind !== 'agent') throw new Error('A stage agent is unavailable. Refresh before running.');
+    assertMobileProfiles([agent]);
   }
 }
 
@@ -136,5 +144,25 @@ export function workflowTarget(target: WorkflowTarget): string {
 export function workflowTransition(transition?: WorkflowTransition): string {
   if (!transition || transition.type === 'next') return 'Next stage';
   if (transition.type === 'goTo') return workflowTarget(transition.target);
+  if (transition.type === 'onResult') return `Pass → ${workflowTarget(transition.onPass)}; fail → ${workflowTarget(transition.onFail)}`;
   return `${transition.document} ${transition.pointer} = ${JSON.stringify(transition.equals)} → ${workflowTarget(transition.onMatch)}; otherwise ${workflowTarget(transition.onMismatch)}`;
+}
+
+/** The command as typed on the desktop; quotes only where they group words. */
+export function commandText(command: StageCommand): string {
+  return command.argv.map((arg) => arg && !/[\s"'&|;<>`]/.test(arg) ? arg : arg.includes('"') ? `'${arg}'` : `"${arg}"`).join(' ');
+}
+/** Who does a stage, or null for a team stage, which names its team itself. */
+export function stageWorker(action?: StageAction): string | null {
+  if (!action || action.type === 'team') return null;
+  return action.type === 'agent' ? 'One agent, with its own tools' : action.commands.map(commandText).join(' && ');
+}
+/** What the two answers do, in the words of the question being asked. */
+export function gateAnswers(gate?: StageGate): { approve: string; decline: string } {
+  switch (gate) {
+    case 'commands': return { approve: 'Allow commands on desktop', decline: 'Decline' };
+    case 'runAgain': return { approve: 'Run again on desktop', decline: 'Stop run' };
+    case 'anotherRound': return { approve: 'One more round on desktop', decline: 'Stop run' };
+    default: return { approve: 'Approve on desktop', decline: 'Decline stage' };
+  }
 }

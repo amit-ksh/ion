@@ -63,6 +63,7 @@ fn fixture(f: &Fixture) -> WorkflowPdfQuery {
             team_id: Some(f.team),
             required_formats: vec![],
             transition: WorkflowTransition::default(),
+            ..Default::default()
         }],
     };
     let revision = f

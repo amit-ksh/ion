@@ -657,8 +657,10 @@ pub fn validate(snapshot: &ControlSnapshot) -> Result<()> {
                             .stages
                             .iter()
                             .all(|stage| !stage.title.trim().is_empty()
-                                && !stage.instructions.trim().is_empty()),
-                    "A workflow needs 1–24 stages with a title and instructions"
+                                // Commands say everything a check stage needs.
+                                && (!stage.instructions.trim().is_empty()
+                                    || matches!(stage.action, StageAction::Check { .. }))),
+                    "A workflow needs 1–24 stages, each with a title and, except for checks, instructions"
                 );
             }
             ControlRecord::Routine(routine) => {

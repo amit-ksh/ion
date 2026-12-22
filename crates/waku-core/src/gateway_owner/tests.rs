@@ -72,6 +72,7 @@ impl Fixture {
                 team_id: Some(team),
                 required_formats: vec![],
                 transition: WorkflowTransition::default(),
+                ..Default::default()
             }],
         }));
         let mut state = crate::persistence::StateStore::daemon(dir.join("tasks.json"))

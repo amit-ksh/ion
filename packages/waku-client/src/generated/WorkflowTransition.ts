@@ -2,4 +2,4 @@
 import type { WorkflowTarget } from "./WorkflowTarget";
 import type { JsonValue } from "./serde_json/JsonValue";
 
-export type WorkflowTransition = { "type": "next" } | { "type": "goTo", target: WorkflowTarget, } | { "type": "documentCondition", document: string, pointer: string, equals: JsonValue, onMatch: WorkflowTarget, onMismatch: WorkflowTarget, };
+export type WorkflowTransition = { "type": "next" } | { "type": "goTo", target: WorkflowTarget, } | { "type": "documentCondition", document: string, pointer: string, equals: JsonValue, onMatch: WorkflowTarget, onMismatch: WorkflowTarget, } | { "type": "onResult", onPass: WorkflowTarget, onFail: WorkflowTarget, };

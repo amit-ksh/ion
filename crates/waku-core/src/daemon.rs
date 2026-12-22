@@ -43,7 +43,7 @@ fn trim_resident_transcripts(state: &mut PersistedState, pinned: &HashSet<Uuid>)
 }
 
 pub struct WakuBackend {
-    sessions: Mutex<HashMap<Uuid, (Uuid, DriverHandle)>>,
+    sessions: crate::team_runtime::HarnessSessions,
     terminals: Mutex<HashMap<Uuid, (Uuid, crate::terminal::DaemonTerminal)>>,
     #[cfg(all(test, unix))]
     terminal_shell: Option<alacritty_terminal::tty::Shell>,
@@ -107,6 +107,7 @@ impl WakuBackend {
             removed_session_ids.clone(),
         );
         Ok(Self {
+            sessions: team_runtime.harness_sessions(),
             team_runtime,
             task_start_gates: Mutex::new(HashMap::new()),
             artifact_cleanup_gate: Mutex::new(()),
@@ -115,7 +116,6 @@ impl WakuBackend {
                 task_store.path().with_file_name("ion-control.db"),
             )),
             gateway_owner: None,
-            sessions: Mutex::new(HashMap::new()),
             terminals: Mutex::new(HashMap::new()),
             #[cfg(all(test, unix))]
             terminal_shell: None,

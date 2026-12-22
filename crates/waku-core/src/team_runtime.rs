@@ -9,7 +9,7 @@ use crate::{
         AssignmentLease, AssignmentOutcome, DispatchHost, SandboxStartFailure, TeamCoordinator,
     },
 };
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use crossbeam_channel::{Receiver, Sender, bounded};
 use parking_lot::Mutex;
 use std::{
@@ -25,6 +25,7 @@ use std::{
 use uuid::Uuid;
 use waku_protocol::{control::AgentProfile, model::*, teams::*};
 mod projection;
+mod stages;
 #[cfg(test)]
 mod tests;
 
@@ -53,7 +54,31 @@ trait Executor: Send + Sync {
         events: &DriverEventSender,
         cancelled: &AtomicBool,
     ) -> Result<NativeTeamExit>;
+    /// Start a harness with its own tools for one workflow stage.
+    fn start_harness(
+        &self,
+        provider: ProviderKind,
+        _options: driver::DriverStartOptions,
+        _events: DriverEventSender,
+    ) -> Result<driver::DriverHandle> {
+        bail!(
+            "{} cannot run workflow stages here",
+            provider.display_name()
+        )
+    }
+    fn create_worktree(
+        &self,
+        project: &Path,
+        project_id: Uuid,
+        run: Uuid,
+        name: &str,
+    ) -> Result<waku_protocol::git::CreatedWorktree> {
+        crate::worktree::create(project, project_id, run, name, None)
+    }
 }
+/// Live harness sessions by task, shared with the daemon so that a client's
+/// answers and stop requests reach a stage exactly as they reach any task.
+pub(crate) type HarnessSessions = Arc<Mutex<HashMap<Uuid, (Uuid, driver::DriverHandle)>>>;
 struct NativeExecutor {
     catalog: Mutex<Option<(Instant, Result<Vec<String>, String>)>>,
     claude: Mutex<HashMap<PathBuf, (Instant, Result<(), String>)>>,
@@ -62,6 +87,18 @@ struct NativeExecutor {
     settings: Arc<DaemonSettingsStore>,
 }
 impl Executor for NativeExecutor {
+    fn start_harness(
+        &self,
+        provider: ProviderKind,
+        mut options: driver::DriverStartOptions,
+        events: DriverEventSender,
+    ) -> Result<driver::DriverHandle> {
+        // Nebius is a service with no executable of its own.
+        if provider != ProviderKind::Nebius {
+            options.binary = self.binary(provider)?;
+        }
+        driver::start_local(provider, options, events)
+    }
     fn ready(&self, profile: &AgentProfile) -> Result<DispatchHost> {
         if profile.execution.environment == ExecutionEnvironment::NebiusSandbox {
             let settings = self.settings.get();
@@ -544,6 +581,8 @@ pub(crate) struct TeamRuntime {
     removed: Arc<Mutex<HashSet<Uuid>>>,
     executor: Arc<dyn Executor>,
     jobs: Mutex<HashMap<Uuid, Job>>,
+    stage_jobs: Mutex<HashMap<Uuid, stages::StageJob>>,
+    harness_sessions: HarnessSessions,
     streams: Mutex<HashMap<Uuid, Stream>>,
     stopped: Mutex<HashMap<Uuid, (AssignmentLease, Option<String>)>>,
     publisher: Mutex<Option<RuntimePublisher>>,
@@ -595,6 +634,8 @@ impl TeamRuntime {
             removed,
             executor,
             jobs: Mutex::new(HashMap::new()),
+            stage_jobs: Mutex::new(HashMap::new()),
+            harness_sessions: HarnessSessions::default(),
             streams: Mutex::new(HashMap::new()),
             stopped: Mutex::new(HashMap::new()),
             publisher: Mutex::new(None),
@@ -620,6 +661,9 @@ impl TeamRuntime {
         );
         self.wake();
         Ok(())
+    }
+    pub(crate) fn harness_sessions(&self) -> HarnessSessions {
+        self.harness_sessions.clone()
     }
     pub(crate) fn wake(&self) {
         let _ = self.wake.try_send(());
@@ -811,6 +855,9 @@ impl TeamRuntime {
         for job in self.jobs.lock().values() {
             job.cancelled.store(true, Ordering::Release);
         }
+        for job in self.stage_jobs.lock().values() {
+            job.cancelled.store(true, Ordering::Release);
+        }
         self.wake();
     }
     fn publisher(&self) -> RuntimePublisher {
@@ -899,6 +946,7 @@ impl TeamRuntime {
             {
                 self.publisher().tasks_changed();
             }
+            self.poll_stages()?;
         }
         self.poll_gpu_maintenance()?;
         let runs = self.coordinator.dispatch_runs(*after, 32)?;

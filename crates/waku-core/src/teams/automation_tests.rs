@@ -18,6 +18,7 @@ fn workflow(f: &Fixture, gates: &[bool]) -> Workflow {
                 team_id: Some(f.team),
                 required_formats: vec![],
                 transition: WorkflowTransition::default(),
+                ..Default::default()
             })
             .collect(),
     }

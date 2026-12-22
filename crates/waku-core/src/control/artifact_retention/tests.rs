@@ -98,6 +98,8 @@ impl Fixture {
             .or_else(|_| serde_json::from_value(serde_json::Value::String(status_text.into())))
             .unwrap_or(AutomationStatus::Running);
         let run = AutomationRun {
+            worktree: None,
+            rounds: vec![],
             id: Uuid::new_v4(),
             trigger: None,
             name: "Retention workflow".into(),

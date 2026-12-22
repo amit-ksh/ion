@@ -1,0 +1,55 @@
+# Workflows and loops
+
+A workflow is a saved list of stages for one project. A stage is done by one of
+three things:
+
+| Done by | What happens | How it passes |
+| --- | --- | --- |
+| One agent | A saved agent works with its own harness, tools, skills and connected servers | It finishes; or, on a pass/fail route, it ends with `VERDICT: PASS` |
+| Commands | Ion runs exact commands on this computer | Every command exits with 0 |
+| A team | A lead delegates and reviews through Ion's own tools | Its report meets the stage's document requirements |
+
+## A loop that ends when the work is right
+
+1. **Build**, done by an agent that may write files and run commands.
+2. **Check**, done by commands such as `npm run lint && npm test`. Route: repeat
+   until it passes, on fail go to stage 1.
+3. **Review**, done by a different agent, ideally on another model. Route:
+   repeat until it passes, on fail go to stage 1.
+4. **Ship**, with your approval before it starts.
+
+A failed check or review sends its evidence back to the agent that fixes it.
+Every pass through the loop is kept in the run's history.
+
+## Rules
+
+- **Every loop has a limit.** At the limit the run waits: allow one more round,
+  or stop. Limits, budgets and the run's deadline always apply.
+- **Commands need your approval once per project.** Ion shows the exact command
+  first. A changed command is a new command and asks again. Commands run with
+  your permissions, in the run's worktree.
+- **Commands are not shell scripts.** `&&` runs them in order. Pipes, redirects
+  and variables are refused; put them in a script and run the script.
+- **A crash is not a verdict.** If an agent stops early, is not signed in, or
+  gives no verdict, the run waits for you instead of going round the loop.
+- **Ion does not repeat an interrupted agent by itself**, because it may already
+  have changed files. After a restart it asks first.
+
+## Where the work happens
+
+Agent and command stages share one Git worktree, made for the run, so your own
+checkout stays untouched. The project must be a Git repository. Each agent stage
+is an ordinary task: open it to watch, answer its questions or continue it.
+Review and merge the worktree as you would any other task's.
+
+An agent's saved access decides how freely it works:
+
+| Access | Mode |
+| --- | --- |
+| Read | Asks before anything else |
+| Read and write | Edits without asking |
+| Read, write and commands | The harness's automatic mode |
+| Read, write, commands and network | Full access |
+
+Team stages keep their own isolated, receipted workspaces. They receive the
+previous stage's result as text, not the run's worktree.

@@ -13,7 +13,7 @@ import { ConnectionBanner } from '@/components/connection-banner';
 import { useScreenHeaderInset } from '@/components/screen-header';
 import { useAutomationQuery } from '@/hooks/use-automation-query';
 import { useTheme } from '@/hooks/use-theme';
-import { triggerLabel, workflowTarget, workflowTransition, runResponse } from '@/lib/automation-api';
+import { gateAnswers, stageWorker, triggerLabel, workflowTarget, workflowTransition, runResponse } from '@/lib/automation-api';
 import { ticketNumber } from '@/lib/ticket';
 import { localTimeLabel, relativeTimeLabel } from '@/lib/time-labels';
 
@@ -91,7 +91,8 @@ export default function AutomationScreen() {
         : <WorkbenchState icon={{ android: 'link_off', web: 'link_off' }} title="Run unavailable" detail="Connect and refresh to view this run." />) : null}
       renderItem={({ item: stage, index }) => {
         const deciding = run?.status === 'waitingDecision' && index === run.currentStage;
-        const state = stage.skipped ? 'Skipped by workflow route' : stage.completed ? 'Completed' : deciding ? 'Awaiting your decision' : stage.started ? 'Started · open task for progress' : 'Not started';
+        const state = stage.skipped ? 'Skipped by workflow route' : stage.completed ? 'Completed' : deciding ? 'Awaiting your decision' : stage.started ? (stage.action?.type === 'check' ? 'Running commands' : 'Started · open task for progress') : 'Not started';
+        const worker = stageWorker(stage.action); const answers = gateAnswers(stage.gate);
         const icon = stage.completed ? { android: 'check', web: 'check' } as const : stage.skipped ? { android: 'skip_next', web: 'skip_next' } as const
           : deciding ? { android: 'error', web: 'error' } as const : stage.started ? { android: 'progress_activity', web: 'progress_activity' } as const : { android: 'radio_button_unchecked', web: 'radio_button_unchecked' } as const;
         const tint = stage.completed ? theme.success : deciding || stage.started ? theme.accent : theme.textTertiary;
@@ -99,18 +100,21 @@ export default function AutomationScreen() {
           leading={<View style={[styles.stageIcon, { backgroundColor: theme.surfaceMuted }]}><AppSymbol name={icon} size={16} tintColor={tint} /></View>}
           identifier={`${index + 1}`} title={stage.title} subtitle={state}
           footer={<>
-            <Text selectable style={[styles.body, { color: theme.text }]}>{stage.instructions}</Text>
+            {!!stage.instructions && <Text selectable style={[styles.body, { color: theme.text }]}>{stage.instructions}</Text>}
+            {worker && <Text selectable style={[styles.small, { color: theme.textSecondary }]}>{worker}</Text>}
+            {stage.outcome && <Text selectable style={[styles.body, { color: stage.outcome.passed ? theme.text : theme.danger }]}>{stage.outcome.passed ? 'Passed' : 'Failed'}{'\n'}{stage.outcome.summary}</Text>}
+            {stage.maxRounds !== undefined && stage.rounds > 0 && <Text style={[styles.small, { color: theme.textSecondary }]}>Sent back {stage.rounds} of {stage.maxRounds} times</Text>}
             <Text style={[styles.small, { color: theme.textSecondary }]}>{workflowTransition(stage.transition)}</Text>
-            <Text style={[styles.small, { color: theme.textSecondary }]}>{stage.retry ? `Retry before effects: up to ${stage.retry.maxAttempts - 1} · ${stage.retry.delaySeconds}s delay` : 'Retries: off'}</Text>
+            {!worker && <Text style={[styles.small, { color: theme.textSecondary }]}>{stage.retry ? `Retry before effects: up to ${stage.retry.maxAttempts - 1} · ${stage.retry.delaySeconds}s delay` : 'Retries: off'}</Text>}
             {stage.inheritWorkspace && <Text style={[styles.small, { color: theme.textSecondary }]}>{stage.workspaceFrom && run?.stages.some(s => s.teamRunId === stage.workspaceFrom) ? `Code from stage ${run.stages.findIndex(s => s.teamRunId === stage.workspaceFrom) + 1}` : 'Inherit code: on'}</Text>}
             {stage.route && <Text style={[styles.small, { color: theme.textSecondary }]}>Chosen: {workflowTarget(stage.route.target)}{stage.route.matched == null ? '' : stage.route.matched ? ' (matched)' : ' (did not match)'}</Text>}
             {stage.route?.artifactId && <Text selectable style={[styles.small, styles.mono, { color: theme.textSecondary }]}>Document {stage.route.artifactId} · SHA-256 {stage.route.sha256}</Text>}
             {!!stage.requiredFormats?.length && <Text style={[styles.small, { color: theme.textSecondary }]}>Required documents: {stage.requiredFormats.join(', ').toUpperCase()}</Text>}
             {(stage.started || deciding) && <View style={styles.actions}>
-              {stage.started && <WorkbenchButton label="Open task" icon={{ android: 'open_in_new', web: 'open_in_new' }} onPress={() => router.push({ pathname: '/session/[id]', params: { id: stage.taskId } })} />}
+              {stage.started && stage.action?.type !== 'check' && <WorkbenchButton label="Open task" icon={{ android: 'open_in_new', web: 'open_in_new' }} onPress={() => router.push({ pathname: '/session/[id]', params: { id: stage.taskId } })} />}
               {deciding && <>
-                <WorkbenchButton label="Approve on desktop" primary disabled={!fresh || busy} onPress={() => void act(true)} />
-                <WorkbenchButton label="Decline stage" destructive disabled={!fresh || busy} onPress={() => void act(false)} />
+                <WorkbenchButton label={answers.approve} primary disabled={!fresh || busy} onPress={() => void act(true)} />
+                <WorkbenchButton label={answers.decline} destructive disabled={!fresh || busy} onPress={() => void act(false)} />
               </>}
             </View>}
           </>} />;

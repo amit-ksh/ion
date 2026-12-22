@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ControlSnapshot, RoutineSchedulePreview, TeamRunLimits, WorkflowStage, WorkflowTarget, WorkflowTransition } from '@waku/client';
 import * as Crypto from 'expo-crypto';
+import { stageWorker, workflowTransition } from '@/lib/automation-api';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -162,9 +163,11 @@ function Editor({ owner, slot, id, kind, projectId, state }: {
           {record.stages.map((s, index) => <View key={`${formGeneration}:${index}`} style={styles.section}>
             <Text accessibilityRole="header" style={[styles.heading, { color: theme.text }]}>Stage {index + 1}</Text>
             <AutomationField label="Stage title" value={s.title} onChangeText={(title) => stage(index, { title })} editable={!disabled} maxLength={512} />
-            <AutomationChoice label="Team" value={s.teamId ?? ''} options={[{ value: '', label: 'Choose a team' }, ...teams]} disabled={disabled} onChange={(teamId) => stage(index, { teamId: teamId || null })} />
+            {stageWorker(s.action) ? <Text style={[styles.body, { color: theme.textSecondary }]}>{stageWorker(s.action)}. {workflowTransition(s.transition)}. Change who does this stage and its route on desktop.</Text>
+            : <AutomationChoice label="Team" value={s.teamId ?? ''} options={[{ value: '', label: 'Choose a team' }, ...teams]} disabled={disabled} onChange={(teamId) => stage(index, { teamId: teamId || null })} />
             <AutomationField label="Stage instructions" value={s.instructions} onChangeText={(instructions) => stage(index, { instructions })} editable={!disabled} multiline maxLength={16000} />
             <AutomationToggle label="Ask for a decision before this stage" value={s.requiresDecision} onChange={(requiresDecision) => stage(index, { requiresDecision })} disabled={disabled} />
+            {!stageWorker(s.action) && <>
             {index > 0 && <AutomationToggle label="Inherit the preceding stage’s code" value={s.inheritWorkspace ?? false} onChange={(inheritWorkspace) => stage(index, { inheritWorkspace })} disabled={disabled} />}
             <Text style={[styles.body, { color: theme.textSecondary }]}>Required documents</Text>
             {formats.map((format) => <AutomationToggle key={format} label={format.toUpperCase()} value={s.requiredFormats?.includes(format) ?? false} disabled={disabled}
@@ -176,6 +179,7 @@ function Editor({ owner, slot, id, kind, projectId, state }: {
             </>}
             <RouteFields transition={s.transition ?? { type: 'next' }} index={index} stages={record.stages} disabled={disabled} onChange={(transition) => stage(index, { transition })}
               onInvalid={(value) => setInvalid((previous) => previous[index] === value ? previous : { ...previous, [index]: value })} />
+            </>}
             <AutomationButton label="Remove stage" destructive disabled={disabled || record.stages.length <= 1 || Object.entries(invalid).some(([i, value]) => value && Number(i) !== index)} onPress={() => {
               try { update({ ...removeWorkflowStage(record, index), kind: 'workflow' }); setInvalid({}); setFormGeneration((v) => v + 1); } catch (cause) { setError(message(cause)); }
             }} />

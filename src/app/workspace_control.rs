@@ -223,6 +223,7 @@ pub(super) struct ControlUi {
         workflow_ui::TransitionUi,
         Option<WorkflowRetryPolicy>,
         bool,
+        workflow_ui::ActionUi,
     )>,
     pending_stages: Option<Vec<WorkflowStage>>,
     routine_team: Option<Uuid>,
@@ -1435,9 +1436,10 @@ impl Waku {
             gate,
             None,
             vec![],
-            workflow_ui::TransitionUi::new(WorkflowTransition::Next, window, cx),
+            workflow_ui::TransitionUi::new(WorkflowTransition::Next, None, window, cx),
             None,
             false,
+            workflow_ui::ActionUi::new(StageAction::Team, window, cx),
         ));
         cx.notify();
     }
@@ -2340,7 +2342,9 @@ impl Waku {
                 let formats = stage.required_formats;
                 let retry = stage.retry;
                 let inherit_workspace = stage.inherit_workspace;
-                let transition = workflow_ui::TransitionUi::new(stage.transition, window, cx);
+                let transition =
+                    workflow_ui::TransitionUi::new(stage.transition, stage.max_rounds, window, cx);
+                let action = workflow_ui::ActionUi::new(stage.action, window, cx);
                 self.add_control_stage(
                     stage.title,
                     stage.instructions,
@@ -2354,6 +2358,7 @@ impl Waku {
                     stage.5 = transition;
                     stage.6 = retry;
                     stage.7 = inherit_workspace;
+                    stage.8 = action;
                 }
             }
         }
@@ -4032,19 +4037,14 @@ impl Waku {
                 },
             ));
             form = form.child(self.render_team_limit_inputs(cx));
-            for (i, (title, instructions, gate, _team, _formats, _transition, _retry, _inherit)) in
-                self.control_ui.stages.iter().enumerate()
-            {
+            for (i, (title, instructions, gate, ..)) in self.control_ui.stages.iter().enumerate() {
                 let gate = *gate;
                 form = form.child(
                     div()
                         .flex()
                         .flex_col()
                         .gap(px(8.0))
-                        .child(self.render_stage_team(i, cx))
-                        .child(self.render_stage_documents(i, cx))
-                        .child(self.render_workflow_retry(i, cx))
-                        .child(self.render_workflow_workspace(i, cx))
+                        .child(self.render_stage_action(i, cx))
                         .child(self.render_workflow_route(i, cx))
                         .child(control_field(
                             "Stage",

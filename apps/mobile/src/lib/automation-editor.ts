@@ -17,7 +17,7 @@ export function newDefinition(kind: 'workflow' | 'routine', id: string, projectI
     provider: 'codex', teamId, workflowId: null, lastError: null, missedRunPolicy: 'skip', overlapPolicy: 'skip' };
 }
 export function newStage(teamId: string | null = null): WorkflowStage {
-  return { title: '', instructions: '', teamId, requiresDecision: false, inheritWorkspace: false, requiredFormats: [], transition: { type: 'next' } };
+  return { action: { type: 'team' }, title: '', instructions: '', teamId, requiresDecision: false, inheritWorkspace: false, requiredFormats: [], transition: { type: 'next' } };
 }
 export function readDefinitionDraft(raw: string): DefinitionDraft {
   if (utf8Bytes(raw) > MAX_DRAFT_BYTES) throw new Error('The saved draft is too large. Keep it for review before starting another draft.');
@@ -38,10 +38,14 @@ function validDefinition(value: unknown): value is AutomationDefinition {
   const transition = (v: WorkflowStage['transition']) => v === undefined || !!v && (v.type === 'next'
     || v.type === 'goTo' && target(v.target)
     || v.type === 'documentCondition' && typeof v.document === 'string' && typeof v.pointer === 'string'
-      && (v.equals === null || typeof v.equals === 'string' || typeof v.equals === 'boolean' || typeof v.equals === 'number' && Number.isFinite(v.equals)) && target(v.onMatch) && target(v.onMismatch));
+      && (v.equals === null || typeof v.equals === 'string' || typeof v.equals === 'boolean' || typeof v.equals === 'number' && Number.isFinite(v.equals)) && target(v.onMatch) && target(v.onMismatch)
+    || v.type === 'onResult' && target(v.onPass) && target(v.onFail));
+  const action = (v: WorkflowStage['action']) => v === undefined || !!v && (v.type === 'team' || v.type === 'agent' && id(v.agentId)
+    || v.type === 'check' && Array.isArray(v.commands) && v.commands.every((c) => !!c && Array.isArray(c.argv) && c.argv.every((arg) => typeof arg === 'string') && numeric(c.timeoutSeconds)));
   if (!id(record.id) || !id(record.projectId) || typeof record.name !== 'string') return false;
   if (record.kind === 'workflow') return typeof record.prompt === 'string' && Array.isArray(record.stages) && record.stages.length >= 1 && record.stages.length <= 24
     && record.stages.every((s) => s && typeof s.title === 'string' && typeof s.instructions === 'string' && typeof s.requiresDecision === 'boolean'
+      && action(s.action) && (s.maxRounds === undefined || numeric(s.maxRounds))
       && (s.teamId === null || id(s.teamId)) && (s.inheritWorkspace === undefined || typeof s.inheritWorkspace === 'boolean')
       && (s.requiredFormats === undefined || Array.isArray(s.requiredFormats) && s.requiredFormats.every((v) => typeof v === 'string'))
       && (s.retry === undefined || !!s.retry && numeric(s.retry.maxAttempts) && numeric(s.retry.delaySeconds)) && transition(s.transition))
@@ -155,6 +159,7 @@ export function removeWorkflowStage(workflow: Workflow, index: number): Workflow
     const t = s.transition;
     return { ...s, inheritWorkspace: i === 0 ? false : s.inheritWorkspace,
       transition: !t || t.type === 'next' ? t : t.type === 'goTo' ? { ...t, target: remap(t.target) }
+        : t.type === 'onResult' ? { ...t, onPass: remap(t.onPass), onFail: remap(t.onFail) }
         : { ...t, onMatch: remap(t.onMatch), onMismatch: remap(t.onMismatch) } };
   });
   return { ...workflow, stages };

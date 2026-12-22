@@ -39,6 +39,7 @@ mod storage;
 mod tests;
 mod workspace;
 pub use apps::{AppActionStart, ApprovedAppAction};
+pub(crate) use automation::stages;
 pub(crate) use automation::{
     remove_definition as remove_automation_definition,
     sync_definition as sync_automation_definition,

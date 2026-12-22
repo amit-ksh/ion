@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { WakuRpcError, type AutomationRun, type Command, type ResponsePayload } from '@waku/client';
-import { intervalLabel, startSavedAutomation, requestMobileAutomation, type SubmissionStorage } from './automation-api';
+import { WakuRpcError, type AutomationRun, type Command, type ControlSnapshot, type ResponsePayload } from '@waku/client';
+import { assertMobileAutomationDefinition, gateAnswers, intervalLabel, stageWorker, workflowTransition, startSavedAutomation, requestMobileAutomation, type SubmissionStorage } from './automation-api';
 const ID = '00000000-0000-4000-8000-000000000001';
 const OTHER = '00000000-0000-4000-8000-000000000002';
 const DEFINITION = '00000000-0000-4000-8000-000000000003';
@@ -185,4 +185,22 @@ test('routine intervals read in the largest whole unit', () => {
   expect(intervalLabel(4_320)).toBe('Every 3 days');
   expect(intervalLabel(10_080)).toBe('Every week');
   expect(intervalLabel(20_160)).toBe('Every 2 weeks');
+});
+
+test('agent and check stages read clearly and can start from the phone', () => {
+  const check = { type: 'check', commands: [
+    { argv: ['npm', 'run', 'lint'], timeoutSeconds: 60 }, { argv: ['npm', 'test', '--', 'a b'], timeoutSeconds: 60 }] } as const;
+  expect(stageWorker({ type: 'check', commands: [...check.commands].map(c => ({ ...c, argv: [...c.argv] })) })).toBe('npm run lint && npm test -- "a b"');
+  expect(stageWorker({ type: 'team' })).toBeNull();
+  expect(workflowTransition({ type: 'onResult', onPass: { type: 'finish' }, onFail: { type: 'stage', index: 0 } })).toBe('Pass → Finish workflow; fail → Stage 1');
+  expect(gateAnswers('anotherRound').decline).toBe('Stop run');
+  const agentId = '11111111-1111-4111-8111-111111111111'; const id = '22222222-2222-4222-8222-222222222222';
+  const workflow = { kind: 'workflow', id, projectId: id, name: 'Loop', prompt: 'p', limits: null, stages: [
+    { title: 'Build', instructions: 'b', requiresDecision: false, teamId: null, action: { type: 'agent', agentId } },
+    { title: 'Check', instructions: '', requiresDecision: false, teamId: null, action: check, maxRounds: 3,
+      transition: { type: 'onResult', onPass: { type: 'finish' }, onFail: { type: 'stage', index: 0 } } }] };
+  const agent = { kind: 'agent', id: agentId, name: 'Builder', provider: 'claude', execution: { environment: 'local' } };
+  const snapshot = (records: unknown[]) => ({ revision: 1, records }) as unknown as ControlSnapshot;
+  expect(() => assertMobileAutomationDefinition(snapshot([workflow, agent]), id)).not.toThrow();
+  expect(() => assertMobileAutomationDefinition(snapshot([workflow]), id)).toThrow('stage agent');
 });

@@ -164,9 +164,26 @@ impl Waku {
                         .child(icon("icons/chevron-right.svg", 12.0, theme.text_tertiary)),
                 );
             }
-            let team = self
-                .definition_team_name(stage.team_id)
-                .unwrap_or_else(|| "No team yet".to_owned());
+            let team = match &stage.action {
+                StageAction::Team => self
+                    .definition_team_name(stage.team_id)
+                    .unwrap_or_else(|| "No team yet".to_owned()),
+                StageAction::Agent { agent_id } => self
+                    .control_ui
+                    .snapshot
+                    .records
+                    .iter()
+                    .find_map(|record| match record {
+                        ControlRecord::Agent(a) if a.id == *agent_id => Some(a.name.clone()),
+                        _ => None,
+                    })
+                    .unwrap_or_else(|| "No agent yet".to_owned()),
+                StageAction::Check { commands } => commands
+                    .iter()
+                    .map(StageCommand::display)
+                    .collect::<Vec<_>>()
+                    .join(" && "),
+            };
             pipeline = pipeline.child(
                 div()
                     .flex_none()

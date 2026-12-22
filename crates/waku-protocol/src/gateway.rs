@@ -192,6 +192,7 @@ mod tests {
                 transition: WorkflowTransition::default(),
                 inherit_workspace: false,
                 retry: None,
+                ..Default::default()
             }],
         };
         let run: AutomationRun = serde_json::from_value(json!({"id":Uuid::new_v4(),"name":"Release","projectId":project.id,"workflowId":workflow.id,"routineId":null,"definitionRevision":3,"revision":4,"createdAt":1,"scheduledAt":null,"deadline":100,"status":"waitingDecision","reason":"PRIVATE_REASON","currentStage":0,"stages":[{"title":"Deploy","instructions":"Exact stage request","teamId":team.id,"teamRunId":Uuid::new_v4(),"taskId":Uuid::new_v4(),"requiresDecision":true,"approved":false,"started":false,"completed":false}]})).unwrap();

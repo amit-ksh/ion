@@ -342,7 +342,8 @@ impl Waku {
             } else {
                 "Not started"
             };
-            if stage.started {
+            // Commands have a result but no task of their own.
+            if stage.started && !matches!(stage.action, StageAction::Check { .. }) {
                 let task = stage.task_id;
                 actions = actions.child(self.control_button(
                     format!("automation-task-{id}-{index}"),
@@ -353,16 +354,45 @@ impl Waku {
                     },
                 ));
             }
-            let team = self
-                .control_ui
-                .snapshot
-                .records
-                .iter()
-                .find_map(|r| match r {
-                    ControlRecord::Team(t) if t.id == stage.team_id => Some(t.name.clone()),
-                    _ => None,
+            let records = &self.control_ui.snapshot.records;
+            let team = match &stage.action {
+                StageAction::Team => records
+                    .iter()
+                    .find_map(|r| match r {
+                        ControlRecord::Team(t) if t.id == stage.team_id => Some(t.name.clone()),
+                        _ => None,
+                    })
+                    .unwrap_or_else(|| stage.team_id.to_string()),
+                StageAction::Agent { agent_id } => records
+                    .iter()
+                    .find_map(|r| match r {
+                        ControlRecord::Agent(a) if a.id == *agent_id => Some(a.name.clone()),
+                        _ => None,
+                    })
+                    .unwrap_or_else(|| "Agent".into()),
+                StageAction::Check { commands } => commands
+                    .iter()
+                    .map(StageCommand::display)
+                    .collect::<Vec<_>>()
+                    .join(" && "),
+            };
+            let result = stage
+                .outcome
+                .as_ref()
+                .map(|outcome| {
+                    format!(
+                        "\n{}\n{}",
+                        if outcome.passed { "Passed" } else { "Failed" },
+                        outcome.summary
+                    )
                 })
-                .unwrap_or_else(|| stage.team_id.to_string());
+                .unwrap_or_default();
+            let rounds = match stage.max_rounds {
+                Some(limit) if stage.rounds > 0 => {
+                    format!(" · Sent back {} of {limit} times", stage.rounds)
+                }
+                _ => String::new(),
+            };
             (
                 format!("{}. {}", index + 1, stage.title),
                 format!(
@@ -376,7 +406,7 @@ impl Waku {
                         )
                     },
                     format!(
-                        "{}{}",
+                        "{}{result}{}",
                         stage.instructions,
                         stage
                             .route
@@ -386,9 +416,13 @@ impl Waku {
                             .unwrap_or_default()
                     ),
                     format!(
-                        "{} · {}{}",
+                        "{}{rounds}{}{}",
                         workflow_ui::transition_label(&stage.transition),
-                        workflow_ui::retry_label(stage.retry),
+                        if stage.action.is_team() {
+                            format!(" · {}", workflow_ui::retry_label(stage.retry))
+                        } else {
+                            String::new()
+                        },
                         if stage.inherit_workspace {
                             stage
                                 .workspace_from
@@ -434,7 +468,12 @@ impl Waku {
                 actions = actions
                     .child(self.control_button(
                         format!("automation-approve-{id}"),
-                        "Approve stage",
+                        match run.stages.get(usize::from(current)).and_then(|s| s.gate) {
+                            Some(StageGate::Commands) => "Allow commands",
+                            Some(StageGate::RunAgain) => "Run again",
+                            Some(StageGate::AnotherRound) => "One more round",
+                            _ => "Approve stage",
+                        },
                         cx,
                         move |this, _, cx| {
                             this.control_request(
@@ -450,7 +489,10 @@ impl Waku {
                     ))
                     .child(self.control_button(
                         format!("automation-decline-{id}"),
-                        "Decline",
+                        match run.stages.get(usize::from(current)).and_then(|s| s.gate) {
+                            Some(StageGate::RunAgain | StageGate::AnotherRound) => "Stop run",
+                            _ => "Decline",
+                        },
                         cx,
                         move |this, _, cx| {
                             this.control_request(

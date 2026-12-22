@@ -126,3 +126,15 @@ describe('workflow stage removal preserves authored routing', () => {
     changed.stages[0].requiresDecision = true; expect(sameDefinition(changed, f.record)).toBe(false);
   });
 });
+
+test('editing on the phone keeps loop stages and remaps their routes', () => {
+  const id = '33333333-3333-4333-8333-333333333333';
+  const record = newDefinition('workflow', id, id, null) as Extract<AutomationDefinition, { kind: 'workflow' }>;
+  record.stages = [newStage(), { ...newStage(), action: { type: 'agent', agentId: id } },
+    { ...newStage(), action: { type: 'check', commands: [{ argv: ['cargo', 'test'], timeoutSeconds: 60 }] }, maxRounds: 3,
+      transition: { type: 'onResult', onPass: { type: 'finish' }, onFail: { type: 'stage', index: 1 } } }];
+  const draft: DefinitionDraft = { version: 1, revision: 1, record, baseline: null };
+  expect(readDefinitionDraft(JSON.stringify(draft)).record).toEqual(record);
+  expect(removeWorkflowStage(record, 0).stages[1].transition).toMatchObject({ onFail: { type: 'stage', index: 0 } });
+  expect(() => removeWorkflowStage(record, 1)).toThrow('routes here');
+});

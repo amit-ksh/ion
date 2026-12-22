@@ -5,17 +5,88 @@ enum RouteMode {
     Next,
     GoTo,
     Condition,
+    Result,
+}
+/// How long one check command may run before Ion ends it.
+const CHECK_TIMEOUT_SECONDS: u32 = 1800;
+const DEFAULT_ROUNDS: u8 = 3;
+#[derive(Clone, Copy, PartialEq)]
+enum ActionMode {
+    Team,
+    Agent,
+    Check,
+}
+impl ActionMode {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Team => "Done by: a team",
+            Self::Agent => "Done by: one agent, with its own tools",
+            Self::Check => "Done by: commands on this computer",
+        }
+    }
+}
+/// Who does a stage's work, as edited. Switching keeps every choice.
+pub(super) struct ActionUi {
+    mode: ActionMode,
+    agent: Option<Uuid>,
+    commands: Entity<TextInput>,
+}
+impl ActionUi {
+    pub(super) fn new(action: StageAction, window: &mut Window, cx: &mut App) -> Self {
+        let (mode, agent, text) = match action {
+            StageAction::Team => (ActionMode::Team, None, String::new()),
+            StageAction::Agent { agent_id } => (ActionMode::Agent, Some(agent_id), String::new()),
+            StageAction::Check { commands } => (
+                ActionMode::Check,
+                None,
+                commands
+                    .iter()
+                    .map(StageCommand::display)
+                    .collect::<Vec<_>>()
+                    .join(" && "),
+            ),
+        };
+        Self {
+            mode,
+            agent,
+            commands: cx.new(|cx| {
+                let mut input = TextInput::new(window, cx).placeholder("npm run lint && npm test");
+                input.set_content(text, cx);
+                input
+            }),
+        }
+    }
+    fn draft(&self, cx: &App) -> Result<StageAction, String> {
+        Ok(match self.mode {
+            ActionMode::Team => StageAction::Team,
+            ActionMode::Agent => StageAction::Agent {
+                agent_id: self.agent.ok_or("Choose an agent for each agent stage.")?,
+            },
+            ActionMode::Check => StageAction::Check {
+                commands: StageCommand::parse(
+                    self.commands.read(cx).content(),
+                    CHECK_TIMEOUT_SECONDS,
+                )?,
+            },
+        })
+    }
 }
 pub(super) struct TransitionUi {
     mode: RouteMode,
     target: WorkflowTarget,
     mismatch: WorkflowTarget,
+    rounds: u8,
     document: Entity<TextInput>,
     pointer: Entity<TextInput>,
     value: Entity<TextInput>,
 }
 impl TransitionUi {
-    pub(super) fn new(transition: WorkflowTransition, window: &mut Window, cx: &mut App) -> Self {
+    pub(super) fn new(
+        transition: WorkflowTransition,
+        max_rounds: Option<u8>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
         let (mode, target, mismatch, document, pointer, value) = match transition {
             WorkflowTransition::Next => (
                 RouteMode::Next,
@@ -47,6 +118,14 @@ impl TransitionUi {
                 pointer,
                 equals.to_string(),
             ),
+            WorkflowTransition::OnResult { on_pass, on_fail } => (
+                RouteMode::Result,
+                on_pass,
+                on_fail,
+                "route.json".into(),
+                "/ready".into(),
+                "true".into(),
+            ),
         };
         let mut input = |placeholder: &'static str, content: String, cx: &mut App| {
             cx.new(|cx| {
@@ -59,6 +138,7 @@ impl TransitionUi {
             mode,
             target,
             mismatch,
+            rounds: max_rounds.unwrap_or(DEFAULT_ROUNDS),
             document: input("route.json", document, cx),
             pointer: input("/ready", pointer, cx),
             value: input("true", value, cx),
@@ -69,6 +149,10 @@ impl TransitionUi {
             RouteMode::Next => Ok(WorkflowTransition::Next),
             RouteMode::GoTo => Ok(WorkflowTransition::GoTo {
                 target: self.target,
+            }),
+            RouteMode::Result => Ok(WorkflowTransition::OnResult {
+                on_pass: self.target,
+                on_fail: self.mismatch,
             }),
             RouteMode::Condition => {
                 let document = self.document.read(cx).content();
@@ -101,6 +185,13 @@ impl TransitionUi {
             }
         }
     }
+    /// Only a stage that can return to an earlier one carries a limit.
+    fn max_rounds(&self, index: usize) -> Option<u8> {
+        let back = |target| matches!(target, WorkflowTarget::Stage { index: to } if usize::from(to) <= index);
+        (matches!(self.mode, RouteMode::Result | RouteMode::Condition)
+            && (back(self.target) || back(self.mismatch)))
+        .then_some(self.rounds)
+    }
     fn remap(&mut self, mapping: impl Fn(u16) -> u16) {
         for target in [&mut self.target, &mut self.mismatch] {
             if let WorkflowTarget::Stage { index } = target {
@@ -129,6 +220,11 @@ pub(super) fn transition_label(transition: &WorkflowTransition) -> String {
             "{document} {pointer} = {equals} → {}; otherwise {}",
             target_label(*on_match),
             target_label(*on_mismatch)
+        ),
+        WorkflowTransition::OnResult { on_pass, on_fail } => format!(
+            "Pass → {}; fail → {}",
+            target_label(*on_pass),
+            target_label(*on_fail)
         ),
     }
 }
@@ -169,17 +265,36 @@ impl Waku {
         self.control_ui
             .stages
             .iter()
+            .enumerate()
             .map(
-                |(title, instructions, gate, team, formats, route, retry, inherit_workspace)| {
+                |(
+                    index,
+                    (
+                        title,
+                        instructions,
+                        gate,
+                        team,
+                        formats,
+                        route,
+                        retry,
+                        inherit_workspace,
+                        action,
+                    ),
+                )| {
+                    let action = action.draft(cx)?;
+                    let team_stage = action.is_team();
                     Ok(WorkflowStage {
-                        inherit_workspace: *inherit_workspace,
-                        retry: *retry,
+                        max_rounds: route.max_rounds(index),
+                        // These belong to team stages; hidden choices stay in the form.
+                        inherit_workspace: team_stage && *inherit_workspace,
+                        retry: retry.filter(|_| team_stage),
                         title: title.read(cx).content().to_owned(),
                         instructions: instructions.read(cx).content().to_owned(),
                         requires_decision: *gate,
-                        team_id: *team,
-                        required_formats: formats.clone(),
+                        team_id: team.filter(|_| team_stage),
+                        required_formats: if team_stage { formats.clone() } else { vec![] },
                         transition: route.draft(cx)?,
+                        action,
                     })
                 },
             )
@@ -241,7 +356,14 @@ impl Waku {
                         }
                     }
                 }
-                _ => {}
+                WorkflowTransition::OnResult { on_pass, on_fail } => {
+                    for target in [on_pass, on_fail] {
+                        if let WorkflowTarget::Stage { index } = target {
+                            *index = map(*index);
+                        }
+                    }
+                }
+                WorkflowTransition::Next => {}
             }
         }
         drafts.swap(from, to);
@@ -288,6 +410,12 @@ impl Waku {
                 if mismatch { "Otherwise" } else { "If equal" },
                 target_label(selected)
             )
+        } else if route.mode == RouteMode::Result {
+            format!(
+                "{}: {}",
+                if mismatch { "On fail" } else { "On pass" },
+                target_label(selected)
+            )
         } else {
             target_label(selected)
         };
@@ -297,7 +425,9 @@ impl Waku {
             &menu,
             MenuAlign::BelowLeft,
             move |_| {
-                let targets = (index + 1..count)
+                // Only the "otherwise" route may return to an earlier stage.
+                let first = if mismatch { 0 } else { index + 1 };
+                let targets = (first..count)
                     .map(|index| WorkflowTarget::Stage {
                         index: index as u16,
                     })
@@ -392,6 +522,7 @@ impl Waku {
         let theme = Theme::workspace(cx);
         let r = &self.control_ui.stages[index].5;
         let mode = r.mode;
+        let team_stage = self.control_ui.stages[index].8.mode == ActionMode::Team;
         let count = self.control_ui.stages.len();
         let weak = cx.entity().downgrade();
         let menu_id = SharedString::from(format!("workflow-route-{index}"));
@@ -403,6 +534,7 @@ impl Waku {
                     RouteMode::Next => "After completion: next stage",
                     RouteMode::GoTo => "After completion: go to",
                     RouteMode::Condition => "After completion: JSON condition",
+                    RouteMode::Result => "After completion: by pass or fail",
                 },
                 &theme,
             ),
@@ -413,7 +545,11 @@ impl Waku {
                 [
                     (RouteMode::Next, "Next stage"),
                     (RouteMode::GoTo, "Choose a later stage or finish"),
-                    (RouteMode::Condition, "Choose by a JSON document value"),
+                    if team_stage {
+                        (RouteMode::Condition, "Choose by a JSON document value")
+                    } else {
+                        (RouteMode::Result, "Repeat until it passes")
+                    },
                 ]
                 .into_iter()
                 .map(|(value, label)| {
@@ -429,7 +565,11 @@ impl Waku {
                                     } else {
                                         WorkflowTarget::Finish
                                     };
-                                    stage.5.mismatch = WorkflowTarget::Finish;
+                                    stage.5.mismatch = if value == RouteMode::Result {
+                                        WorkflowTarget::Stage { index: 0 }
+                                    } else {
+                                        WorkflowTarget::Finish
+                                    };
                                 }
                                 stage.5.mode = value;
                             }
@@ -450,10 +590,169 @@ impl Waku {
         if mode != RouteMode::Next {
             row = row.child(self.render_workflow_target(index, false, cx));
         }
-        if mode == RouteMode::Condition {
+        if matches!(mode, RouteMode::Condition | RouteMode::Result) {
             row = row.child(self.render_workflow_target(index, true, cx));
         }
+        if self.control_ui.stages[index].5.max_rounds(index).is_some() {
+            row = row.child(self.render_workflow_rounds(index, cx));
+        }
         row
+    }
+    fn render_workflow_rounds(&self, index: usize, cx: &mut Context<Self>) -> AnyElement {
+        let selected = self.control_ui.stages[index].5.rounds;
+        let label = |rounds: u8| {
+            format!(
+                "Try again up to {rounds} time{}, then ask me",
+                if rounds == 1 { "" } else { "s" }
+            )
+        };
+        let weak = cx.entity().downgrade();
+        let id = SharedString::from(format!("workflow-rounds-{index}"));
+        let menu = self.menu_handle(id.clone(), cx);
+        dropdown_menu(
+            form_select(id.clone(), label(selected), &Theme::workspace(cx)),
+            id,
+            &menu,
+            MenuAlign::BelowLeft,
+            move |_| {
+                [1, 2, 3, 5, 10, 20]
+                    .into_iter()
+                    .map(|rounds| {
+                        let weak = weak.clone();
+                        MenuItem::new(label(rounds), move |_, cx| {
+                            let _ = weak.update(cx, |this, cx| {
+                                if let Some(stage) = this.control_ui.stages.get_mut(index) {
+                                    stage.5.rounds = rounds;
+                                }
+                                cx.notify();
+                            });
+                        })
+                        .selected(rounds == selected)
+                    })
+                    .collect()
+            },
+        )
+        .into_any_element()
+    }
+    /// Who does the work, and the choices that belong to that kind of stage.
+    pub(super) fn render_stage_action(&self, index: usize, cx: &mut Context<Self>) -> Div {
+        let theme = Theme::workspace(cx);
+        let action = &self.control_ui.stages[index].8;
+        let mode = action.mode;
+        let weak = cx.entity().downgrade();
+        let id = SharedString::from(format!("workflow-action-{index}"));
+        let menu = self.menu_handle(id.clone(), cx);
+        let row = div().flex().flex_col().gap(px(8.0)).child(dropdown_menu(
+            form_select(id.clone(), mode.label(), &theme),
+            id,
+            &menu,
+            MenuAlign::BelowLeft,
+            move |_| {
+                [ActionMode::Agent, ActionMode::Check, ActionMode::Team]
+                    .into_iter()
+                    .map(|value| {
+                        let weak = weak.clone();
+                        MenuItem::new(value.label(), move |_, cx| {
+                            let _ = weak.update(cx, |this, cx| {
+                                if let Some(stage) = this.control_ui.stages.get_mut(index) {
+                                    stage.8.mode = value;
+                                    // A route the new kind cannot follow falls back.
+                                    let team = value == ActionMode::Team;
+                                    if (team && stage.5.mode == RouteMode::Result)
+                                        || (!team && stage.5.mode == RouteMode::Condition)
+                                    {
+                                        stage.5.mode = RouteMode::Next;
+                                    }
+                                }
+                                cx.notify();
+                            });
+                        })
+                        .selected(value == mode)
+                    })
+                    .collect()
+            },
+        ));
+        match mode {
+            ActionMode::Team => row
+                .child(self.render_stage_team(index, cx))
+                .child(self.render_stage_documents(index, cx))
+                .child(self.render_workflow_retry(index, cx))
+                .child(self.render_workflow_workspace(index, cx)),
+            ActionMode::Agent => row.child(self.render_stage_agent(index, cx)).child(
+                div()
+                    .text_size(sp(12.5))
+                    .text_color(theme.text_secondary)
+                    .child("Works in a Git worktree made for the run. Open its task to watch or answer it."),
+            ),
+            ActionMode::Check => row
+                .child(control_field(
+                    "Commands",
+                    action.commands.clone(),
+                    SharedString::from(format!("workflow-commands-{index}")),
+                ))
+                .child(
+                    div()
+                        .text_size(sp(12.5))
+                        .text_color(theme.text_secondary)
+                        .child("Passes when every command exits with 0. Ion asks once per project before running a new command."),
+                ),
+        }
+    }
+    fn render_stage_agent(&self, index: usize, cx: &mut Context<Self>) -> AnyElement {
+        let agents: Vec<(Uuid, String)> = self
+            .control_ui
+            .snapshot
+            .records
+            .iter()
+            .filter_map(|record| match record {
+                ControlRecord::Agent(agent) => Some((
+                    agent.id,
+                    format!("{} · {}", agent.name, agent.provider.display_name()),
+                )),
+                _ => None,
+            })
+            .collect();
+        let selected = self.control_ui.stages[index].8.agent;
+        let label = agents
+            .iter()
+            .find(|(id, _)| Some(*id) == selected)
+            .map_or_else(
+                || {
+                    if agents.is_empty() {
+                        "Create an agent on the Teams page first".to_owned()
+                    } else {
+                        "Choose an agent".to_owned()
+                    }
+                },
+                |(_, name)| format!("Agent: {name}"),
+            );
+        let weak = cx.entity().downgrade();
+        let id = SharedString::from(format!("workflow-agent-{index}"));
+        let menu = self.menu_handle(id.clone(), cx);
+        dropdown_menu(
+            form_select(id.clone(), label, &Theme::workspace(cx)),
+            id,
+            &menu,
+            MenuAlign::BelowLeft,
+            move |_| {
+                agents
+                    .iter()
+                    .map(|(id, name)| {
+                        let (weak, id) = (weak.clone(), *id);
+                        MenuItem::new(name.clone(), move |_, cx| {
+                            let _ = weak.update(cx, |this, cx| {
+                                if let Some(stage) = this.control_ui.stages.get_mut(index) {
+                                    stage.8.agent = Some(id);
+                                }
+                                cx.notify();
+                            });
+                        })
+                        .selected(Some(id) == selected)
+                    })
+                    .collect()
+            },
+        )
+        .into_any_element()
     }
 }
 

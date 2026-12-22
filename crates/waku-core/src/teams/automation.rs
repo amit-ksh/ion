@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 mod retries;
 #[path = "automation_routing.rs"]
 mod routing;
+pub(crate) mod stages;
 
 pub(super) fn schema(db: &Connection) -> Result<()> {
     db.execute_batch("CREATE TABLE IF NOT EXISTS ion_automation_runs (
@@ -30,7 +31,7 @@ pub(super) fn schema(db: &Connection) -> Result<()> {
         CREATE TABLE IF NOT EXISTS ion_routine_fires (
             routine_id TEXT NOT NULL,scheduled_at INTEGER NOT NULL,run_id TEXT NOT NULL UNIQUE,
             PRIMARY KEY(routine_id,scheduled_at));")?;
-    Ok(())
+    stages::schema(db)
 }
 #[derive(Serialize, Deserialize)]
 struct Pinned {
@@ -114,6 +115,7 @@ fn target(definitions: &ControlSnapshot, definition_id: Uuid) -> Result<(Workflo
                             team_id: r.team_id,
                             required_formats: vec![],
                             transition: WorkflowTransition::default(),
+                            ..Default::default()
                         }],
                     },
                     Some(r.id),
@@ -134,14 +136,28 @@ pub(crate) fn validate_definition(
             .iter()
             .any(|r| matches!(r, ControlRecord::Team(t) if t.id == id))
     };
+    let agent_exists = |id| {
+        snapshot
+            .records
+            .iter()
+            .any(|r| matches!(r, ControlRecord::Agent(a) if a.id == id))
+    };
     match record {
         ControlRecord::Workflow(w) => {
             if let Some(l) = &w.limits {
                 validate_limits(l)?;
             }
             for s in &w.stages {
-                if let Some(id) = s.team_id {
-                    ensure!(team_exists(id), "Workflow team no longer exists");
+                match &s.action {
+                    StageAction::Team => {
+                        if let Some(id) = s.team_id {
+                            ensure!(team_exists(id), "Workflow team no longer exists");
+                        }
+                    }
+                    StageAction::Agent { agent_id } => {
+                        ensure!(agent_exists(*agent_id), "Workflow agent no longer exists")
+                    }
+                    StageAction::Check { .. } => {}
                 }
             }
         }
@@ -162,7 +178,7 @@ pub(crate) fn validate_definition(
                     workflow
                         .stages
                         .iter()
-                        .all(|s| s.team_id.is_some_and(&team_exists)),
+                        .all(|s| !s.action.is_team() || s.team_id.is_some_and(&team_exists)),
                     "Assign a team to every workflow stage before scheduling"
                 );
                 ensure!(
@@ -205,12 +221,13 @@ fn pin(mut definitions: ControlSnapshot, definition_id: Uuid) -> Result<Pinned> 
     let teams: HashSet<_> = workflow
         .stages
         .iter()
+        .filter(|s| s.action.is_team())
         .map(|s| {
             s.team_id
                 .context("Assign a team to every workflow stage before running")
         })
         .collect::<Result<_>>()?;
-    let agents: HashSet<_> = definitions
+    let mut agents: HashSet<_> = definitions
         .records
         .iter()
         .filter_map(|r| match r {
@@ -221,6 +238,19 @@ fn pin(mut definitions: ControlSnapshot, definition_id: Uuid) -> Result<Pinned> 
         })
         .flatten()
         .collect();
+    for stage in &workflow.stages {
+        if let StageAction::Agent { agent_id } = &stage.action {
+            ensure!(
+                definitions
+                    .records
+                    .iter()
+                    .any(|r| matches!(r, ControlRecord::Agent(a) if a.id == *agent_id)),
+                "Choose an existing agent for stage \"{}\"",
+                stage.title
+            );
+            agents.insert(*agent_id);
+        }
+    }
     definitions.records.retain(|r| match r {
         ControlRecord::Team(t) => teams.contains(&t.id),
         ControlRecord::Agent(a) => agents.contains(&a.id),
@@ -312,6 +342,12 @@ fn create(
         .stages
         .iter()
         .map(|s| AutomationStage {
+            action: s.action.clone(),
+            max_rounds: s.max_rounds,
+            launched: false,
+            rounds: 0,
+            gate: None,
+            outcome: None,
             inherit_workspace: s.inherit_workspace,
             workspace_from: None,
             retry: s.retry,
@@ -324,7 +360,7 @@ fn create(
                 .document_contract()
                 .expect("validated pinned stage")
                 .required_formats,
-            team_id: s.team_id.unwrap(),
+            team_id: s.team_id.unwrap_or_default(),
             team_run_id: Uuid::new_v4(),
             task_id: Uuid::new_v4(),
             requires_decision: s.requires_decision,
@@ -349,6 +385,8 @@ fn create(
         reason: None,
         current_stage: 0,
         stages,
+        worktree: None,
+        rounds: vec![],
     };
     if let Some(routine) = routine_id {
         if trigger
@@ -400,7 +438,11 @@ fn advance(tx: &Transaction<'_>, run: &mut AutomationRun, now: u64) -> Result<()
     )?;
     let pinned: Pinned = serde_json::from_str(&body)?;
     let current = usize::from(run.current_stage);
-    if run.stages[current].started {
+    if run.stages[current].started && !run.stages[current].action.is_team() {
+        if !stages::settle(run, now)? {
+            return Ok(());
+        }
+    } else if run.stages[current].started {
         let team = load(tx, run.stages[current].team_run_id)?;
         if team.status == TeamRunStatus::Completed {
             let root = team
@@ -419,23 +461,7 @@ fn advance(tx: &Transaction<'_>, run: &mut AutomationRun, now: u64) -> Result<()
             validate_result(tx, &team, root, result)?;
             reviews::validate_output(tx, &team, root, result)?;
             let route = routing::resolve(tx, &team, result, &pinned.workflow, current)?;
-            let next = match route.target {
-                WorkflowTarget::Stage { index } => usize::from(index),
-                WorkflowTarget::Finish => run.stages.len(),
-            };
-            ensure!(
-                next > current && next <= run.stages.len(),
-                "Pinned workflow route changed"
-            );
-            run.stages[current].route = Some(route);
-            run.stages[current].completed = true;
-            for skipped in &mut run.stages[current + 1..next] {
-                skipped.skipped = true;
-            }
-            run.current_stage = next as u16;
-            if next == run.stages.len() {
-                run.status = AutomationStatus::Completed;
-                run.reason = None;
+            if !stages::follow(run, route)? {
                 return Ok(());
             }
         } else if now >= run.deadline {
@@ -518,12 +544,17 @@ fn dispatch_next(
         return Ok(());
     }
     let current = usize::from(run.current_stage);
-    let stage = &run.stages[current];
-    if stage.requires_decision && !stage.approved {
-        run.status = AutomationStatus::WaitingDecision;
-        run.reason = Some(format!("Approve stage {}: {}", current + 1, stage.title));
+    if !stages::may_start(tx, run)? {
         return Ok(());
     }
+    if !run.stages[current].action.is_team() {
+        // The runtime picks a started stage up on its next pass.
+        run.stages[current].started = true;
+        run.status = AutomationStatus::Running;
+        run.reason = None;
+        return Ok(());
+    }
+    let stage = &run.stages[current];
     let team = pinned
         .definitions
         .records
@@ -553,13 +584,16 @@ fn dispatch_next(
     let mut work_items = 0usize;
     let mut tokens = 0u64;
     let mut inputs = Vec::new();
-    let immediate_prior = run
-        .stages
-        .iter()
-        .take(current)
-        .rfind(|s| s.completed)
-        .map(|s| s.team_run_id);
-    for prev in run.stages.iter().take(current).filter(|s| s.completed) {
+    let prior = stages::previous(run);
+    let immediate_prior = prior.filter(|s| s.action.is_team()).map(|s| s.team_run_id);
+    if let Some(outcome) = prior.and_then(|s| s.outcome.as_ref()) {
+        inputs.push(PreparedInput {
+            key: "previous-result".into(),
+            name: "previous-result.txt".into(),
+            content: outcome.summary.clone(),
+        });
+    }
+    for prev in stages::completed_teams(run) {
         let previous = load(tx, prev.team_run_id)?;
         ensure!(
             previous.status == TeamRunStatus::Completed,
@@ -817,25 +851,25 @@ impl TeamCoordinator {
         let mut db = self.connect()?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let mut run = read(&tx, id)?;
+        let asking = run.status == AutomationStatus::WaitingDecision && run.current_stage == stage;
         // Exact resolved retry is harmless. A stale answer can never approve a later stage.
-        if run
-            .stages
-            .get(usize::from(stage))
-            .is_some_and(|s| s.approved)
+        if !asking
+            && run
+                .stages
+                .get(usize::from(stage))
+                .is_some_and(|s| s.approved)
             && approved
         {
             tx.commit()?;
             return Ok(run);
         }
         ensure!(
-            run.revision == revision
-                && run.status == AutomationStatus::WaitingDecision
-                && run.current_stage == stage,
+            run.revision == revision && asking,
             "Gate changed; refresh before deciding"
         );
         ensure!(now < run.deadline, "Workflow deadline reached");
         if approved {
-            run.stages[usize::from(stage)].approved = true;
+            stages::approve(&tx, &mut run, usize::from(stage), now)?;
             run.status = AutomationStatus::Running;
             run.reason = None;
         } else {
@@ -1053,7 +1087,11 @@ impl TeamCoordinator {
             .collect::<rusqlite::Result<_>>()?;
         for id in ids {
             let run = read(&db, Uuid::parse_str(&id)?)?;
-            for stage in run.stages.iter().filter(|s| s.started && !s.completed) {
+            for stage in run
+                .stages
+                .iter()
+                .filter(|s| s.action.is_team() && s.started && !s.completed)
+            {
                 let team = self.snapshot(stage.team_run_id)?;
                 if team.status == TeamRunStatus::Active {
                     self.stop(team.id, team.revision, now)?;

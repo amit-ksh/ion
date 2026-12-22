@@ -19,6 +19,7 @@ fn definition(f: &Fixture, count: usize) -> Workflow {
                 team_id: Some(f.run.team.id),
                 required_formats: vec![],
                 transition: Default::default(),
+                ..Default::default()
             })
             .collect(),
     }
