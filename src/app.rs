@@ -1139,7 +1139,6 @@ pub struct Waku {
     credential_generation: HashMap<crate::credentials::CredentialKind, u64>,
     nebius_catalog: Vec<String>,
     speech_runtime_status: Option<String>,
-    speech_url_input: Entity<TextInput>,
     speech_busy: bool,
     speech_recording: bool,
     speech_stop_tx: Option<Sender<crate::speech::RecordCommand>>,
@@ -2104,13 +2103,7 @@ impl Waku {
                 .placeholder(tr!("input.detected_automatically"))
         });
         let control_ui = workspace_control::ControlUi::new(window, cx);
-        let speech_url_input =
-            cx.new(|cx| TextInput::new(window, cx).placeholder("https://speech.example.com"));
         let credential_inputs = [
-            (
-                crate::credentials::CredentialKind::SpeechService,
-                "Speech service token",
-            ),
             (
                 crate::credentials::CredentialKind::NebiusTokenFactoryApiKey,
                 "Nebius API key",
@@ -2979,7 +2972,6 @@ impl Waku {
                 credential_generation: HashMap::new(),
                 nebius_catalog: Vec::new(),
                 speech_runtime_status: None,
-                speech_url_input,
                 speech_busy: false,
                 speech_recording: false,
                 speech_stop_tx: None,

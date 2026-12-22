@@ -185,10 +185,12 @@ function fixture(origin = "https://cloud.example", cloudServicesEnabled = true) 
     },
   };
 }
-test('disabled mobile cloud services reject compute, speech and hosting before network or account access', async () => {
+test('disabled mobile cloud services reject compute and hosting before network or account access', async () => {
   const f = fixture('https://cloud.example', false);
-  for (const path of ['/v1/services/controls', '/v1/services/usage', '/v1/speech/sessions', '/v1/hosting/releases'])
+  for (const path of ['/v1/services/controls', '/v1/services/usage', '/v1/hosting/releases'])
     await expect(f.controller.request(path, 'POST', {})).rejects.toThrow('Cloud services are disabled');
+  // Dictation is local, so the phone has no hosted speech route at all.
+  await expect(f.controller.request('/v1/speech/sessions', 'POST', {})).rejects.toThrow('Invalid managed service request');
   expect(f.network).toHaveLength(0);
 });
 

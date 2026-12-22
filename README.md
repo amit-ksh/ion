@@ -15,10 +15,10 @@ The [ion website](https://build-with-ion.tech) provides download links when
 release artifacts are published. Older upstream download links are not ion
 releases.
 
-Sign in with your approved ion account on desktop or mobile. Local tasks use
-agent CLIs installed and authenticated on your computer; Nebius Token Factory
-can use your personal key or the operator-configured managed service. Cloud
-features need a deployed ion gateway and enabled operator policy.
+ion works without an account. Tasks use the agent CLIs installed and
+authenticated on your computer, and dictation runs locally. Signing in to an ion
+account is optional and only adds phone relay, shared app connections and
+publishing, which need a deployed ion gateway.
 
 ## Supported agents
 
@@ -48,7 +48,7 @@ Models & Speech**, then create a Nebius task. See the
 - Switch models, reasoning effort, and access modes from a shared interface.
 - Queue or steer follow-up messages while an agent is working.
 - Rewind Git-backed tasks with conversation-aware checkpoints.
-- Keep projects and transcripts locally; sign in to access desktop and mobile.
+- Keep projects and transcripts locally, with no account required.
 
 ## Architecture
 

@@ -49,7 +49,6 @@ pub enum CredentialKind {
     NebiusSandboxProject,
     ComposioScopedProjectKey,
     GatewayPairingToken,
-    SpeechService,
 }
 
 impl CredentialKind {
@@ -59,7 +58,6 @@ impl CredentialKind {
             Self::NebiusSandboxProject => nebius_project::ACCOUNT_PREFIX,
             Self::ComposioScopedProjectKey => "composio-project",
             Self::GatewayPairingToken => "gateway-pairing",
-            Self::SpeechService => "speech-service",
         }
     }
 }
@@ -76,7 +74,6 @@ pub enum CredentialTest {
     NebiusModels(Vec<String>),
     NebiusProject(nebius_project::ProjectAccess),
     ComposioVerified,
-    SpeechVerified,
     GatewayConnected(GatewaySession),
 }
 
@@ -686,11 +683,6 @@ impl CredentialService {
         if value.is_empty() {
             bail!("credential must not be empty")
         }
-        if kind == CredentialKind::SpeechService {
-            let service: speech::SpeechService =
-                serde_json::from_str(value).context("Enter a speech URL and token")?;
-            speech::SpeechService::validate_saved(&service)?;
-        }
         if kind == CredentialKind::NebiusSandboxProject {
             return self.save_nebius_project(value, &nebius_project::signed_in_workspace()?);
         }
@@ -943,12 +935,6 @@ impl CredentialService {
     /// Only catalog IDs leave this boundary; the key remains private.
     pub fn test(&self, kind: CredentialKind) -> Result<CredentialTest> {
         match kind {
-            CredentialKind::SpeechService => {
-                self.speech_service()?
-                    .context("Configure the speech service")?
-                    .test()?;
-                Ok(CredentialTest::SpeechVerified)
-            }
             CredentialKind::NebiusTokenFactoryApiKey => {
                 Ok(CredentialTest::NebiusModels(self.nebius_model_ids()?))
             }

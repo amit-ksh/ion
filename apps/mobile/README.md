@@ -130,9 +130,9 @@ ion is licensed under the repository's GNU GPL v3.0-only license.
 
 ## Managed Ion Cloud account
 
-Native onboarding and Daemons settings include cloud sign-in when the operator sets EXPO_PUBLIC_ION_CLOUD_ORIGIN to the deployed HTTPS origin. Register ion://auth/callback on the Auth0 Native mobile client and build a new native app. Sign-in does not overwrite a self-hosted pairing. See the [configuration and device checklist](../../docs/ai-ide-plan/109-mobile-cloud-login.md).
+The account is optional; paired computers work without it. Settings offers cloud sign-in when the operator sets EXPO_PUBLIC_ION_CLOUD_ORIGIN to the deployed HTTPS origin. Register ion://auth/callback on the Auth0 Native mobile client and build a new native app. Sign-in does not overwrite a self-hosted pairing. See the [configuration and device checklist](../../docs/ai-ide-plan/109-mobile-cloud-login.md).
 
-Managed speech, HTML publication and deployment controls: [implementation and deferred acceptance 111](../../docs/ai-ide-plan/111-managed-services-app-integration.md). Project source snapshots are submitted from desktop. No new APK or device acceptance is included in this increment.
+HTML publication and deployment controls: [implementation and deferred acceptance 111](../../docs/ai-ide-plan/111-managed-services-app-integration.md). Project source snapshots are submitted from desktop. No new APK or device acceptance is included in this increment.
 
 ## Local dictation
 

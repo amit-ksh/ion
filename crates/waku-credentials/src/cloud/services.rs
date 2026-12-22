@@ -168,41 +168,6 @@ fn decode_service_response(response: reqwest::blocking::Response) -> Result<Valu
     );
     serde_json::from_slice(&bytes).map_err(|_| anyhow::anyhow!("Invalid cloud service response"))
 }
-pub(crate) fn speech() -> Result<Option<crate::speech::SpeechService>> {
-    let status = super::status()?;
-    if !status.configured || !status.signed_in {
-        return Ok(None);
-    }
-    let value = bootstrap()?;
-    if value["features"]["speech"] != true {
-        return Ok(None);
-    }
-    let account = account()?;
-    Ok(Some(crate::speech::SpeechService::managed(
-        account.config.origin,
-    )))
-}
-pub(crate) fn speech_ticket(seconds: u64) -> Result<crate::speech::SpeechService> {
-    let workspace = super::status()?
-        .workspace_id
-        .context("Sign in to Ion Cloud")?;
-    let value = request(
-        &workspace,
-        "POST",
-        "/v1/speech/sessions",
-        Some(json!({"maximumSeconds":seconds})),
-    )?;
-    let origin = account()?.config.origin;
-    ensure!(value["baseUrl"] == origin, "Speech origin changed");
-    crate::speech::SpeechService::new(
-        origin,
-        value["token"]
-            .as_str()
-            .context("Speech ticket missing")?
-            .to_owned(),
-    )
-}
-
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ServiceControls {

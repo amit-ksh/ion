@@ -549,7 +549,6 @@ impl Waku {
             .values()
             .any(|input| input.read(cx).focus().is_focused(window))
             || [
-                &self.speech_url_input,
                 &self.gateway_url_input,
                 &self.gateway_invite_input,
             ]

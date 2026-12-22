@@ -92,13 +92,10 @@ export function createCloudAccount(options: {
   }
   const actions: CloudAccountActions = {
     async request(path, method = "GET", body) {
-      if (options.cloudServicesEnabled === false && (path.startsWith('/v1/services/') || path.startsWith('/v1/hosting/') || path === '/v1/speech/sessions'))
+      if (options.cloudServicesEnabled === false && (path.startsWith('/v1/services/') || path.startsWith('/v1/hosting/')))
         throw new Error('Cloud services are disabled in this app.');
       if (
-        !(
-          (path === "/v1/bootstrap" && method === "GET") ||
-          (path === "/v1/speech/sessions" && method === "POST")
-        ) ||
+        !(path === "/v1/bootstrap" && method === "GET") ||
         /[?#\\]/.test(path) ||
         path.split("/").some((v) => v === "." || v === "..")
       )

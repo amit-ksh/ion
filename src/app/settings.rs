@@ -456,7 +456,6 @@ impl Waku {
             Kind::NebiusSandboxProject,
             Kind::ComposioScopedProjectKey,
             Kind::GatewayPairingToken,
-            Kind::SpeechService,
         ];
         let kinds = kinds
             .into_iter()
@@ -839,11 +838,7 @@ impl Waku {
                 }
                 input.set_secure(kind != project, cx);
             });
-            Some(if kind == Kind::SpeechService {
-                serde_json::json!({"baseUrl":self.speech_url_input.read(cx).content().trim(),"token":value}).to_string()
-            } else {
-                value
-            })
+            Some(value)
         } else {
             None
         };
@@ -879,10 +874,6 @@ impl Waku {
                             CredentialAction::Test => match if kind == Kind::NebiusSandboxProject {
                                 CredentialTest::NebiusProject(service.test_nebius_project_for(expected_workspace.as_deref().context("Sign in to Ion first")?)?)
                             } else { service.test(kind)? } {
-                                CredentialTest::SpeechVerified => Ok((
-                                    "Speech service connected; Nemotron 3.5 ASR streaming is ready.".into(),
-                                    None,
-                                )),
                                 CredentialTest::NebiusModels(models) => Ok((
                                     format!(
                                         "Nebius key verified; {} models available.",
@@ -934,9 +925,6 @@ impl Waku {
                         {
                             // Discard summaries and any result started under the previous key.
                             waku.invalidate_composio_apps();
-                        }
-                        if kind == Kind::SpeechService {
-                            waku.refresh_speech_runtime_status(cx);
                         }
                         if kind == Kind::NebiusTokenFactoryApiKey {
                             if let Some(catalog) = catalog {
@@ -1156,18 +1144,6 @@ impl Waku {
                         .text_color(theme.text_secondary)
                         .child(description),
                 )
-                .when(kind == Kind::SpeechService, |card| {
-                    card.child(
-                        div()
-                            .text_size(sp(12.5))
-                            .text_color(theme.text_secondary)
-                            .child("Speech service URL"),
-                    )
-                    .child(TextField::new(
-                        "speech-service-url",
-                        self.speech_url_input.clone(),
-                    ))
-                })
                 .child(
                     TextField::new(
                         SharedString::from(format!("credential-input-{}", kind.account())),
