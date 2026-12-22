@@ -29,7 +29,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { routineTime } from "@/lib/automation-api";
 const HARNESSES: [ProviderKind | null, string][] = [
   [null, "All harnesses"],
-  ["nebius", "Nebius"],
+  ["nebius", "Ion Agent"],
   ["claude", "Claude"],
   ["codex", "Codex"],
   ["openCode", "OpenCode"],

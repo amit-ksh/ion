@@ -225,6 +225,27 @@ handoff.continue_with: 別のエージェントで続ける…
 handoff.continued_from: "%{provider} からの続き"
 handoff.limit_reached: "%{provider} のプラン上限に達しました"
 handoff.limit_reached_account: "%{account} の %{provider} プラン上限に達しました"
+model_servers.title: 自分のコンピューターのモデル
+model_servers.description: Ion Agent は OpenAI 互換 API に対応したサーバーを使用できます。このコンピューター上のサーバーならキーは不要で、費用もかかりません。先に起動してから追加してください。
+model_servers.name: 名前
+model_servers.name_placeholder: "例: Ollama"
+model_servers.address: アドレス（多くのサーバーでは末尾が /v1）
+model_servers.key: キー（サーバーが必要とする場合のみ）
+model_servers.key_placeholder: 不要なら空欄
+model_servers.key_saved: キーは保存済みです。変更する場合は新しいキーを入力
+model_servers.remove_key: キーを削除
+model_servers.models: モデル（サーバーが一覧を返せない場合のみ）
+model_servers.models_placeholder: カンマ区切りの名前
+model_servers.context: コンテキストサイズ（トークン数、異なる場合のみ）
+model_servers.context_invalid: コンテキストサイズは 32768 のような数値で入力してください
+model_servers.add: "%{name} を追加"
+model_servers.add_other: ほかのサーバー
+model_servers.edit: 編集
+model_servers.save: 保存して確認
+model_servers.checking: 確認中…
+model_servers.check: 再確認
+model_servers.offers: "利用可能: %{models}"
+model_servers.failed: サーバーを更新できませんでした。もう一度お試しください
 accounts.title: アカウント
 accounts.account: アカウント
 accounts.description: "%{provider} のログインを追加し、タスクやエージェントごとに選択できます。ion が保存するのはフォルダーの場所だけで、ログイン情報は %{provider} が管理します"

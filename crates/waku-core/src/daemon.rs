@@ -992,6 +992,18 @@ impl Backend for WakuBackend {
                     .override_work_budget(scope, id, allow, crate::model::unix_time())?;
                 self.board_changed()
             }
+            Command::ListModelServers => Ok(self.model_servers()),
+            Command::SaveModelServer { server, key } => {
+                self.settings
+                    .update(|settings| crate::model_servers::save(settings, server, key))?;
+                self.team_runtime.wake();
+                Ok(self.model_servers())
+            }
+            Command::RemoveModelServer { id } => {
+                self.settings
+                    .update(|settings| crate::model_servers::remove(settings, id))?;
+                Ok(self.model_servers())
+            }
             Command::ListHarnessAccounts => Ok(self.harness_accounts()),
             Command::SaveHarnessAccount {
                 id,
@@ -2599,6 +2611,12 @@ impl WakuBackend {
         })
     }
 
+    fn model_servers(&self) -> ResponsePayload {
+        ResponsePayload::ModelServers {
+            servers: crate::model_servers::statuses(&self.settings.get()),
+        }
+    }
+
     fn harness_accounts(&self) -> ResponsePayload {
         ResponsePayload::HarnessAccounts {
             accounts: crate::accounts::list(&self.settings.get(), &self.account_sign_ins),
@@ -2870,6 +2888,9 @@ fn handle_driver_command(
         | Command::Start { .. }
         | Command::GetSettings
         | Command::UpdateSettings { .. }
+        | Command::ListModelServers
+        | Command::SaveModelServer { .. }
+        | Command::RemoveModelServer { .. }
         | Command::ListHarnessAccounts
         | Command::LoadBoard { .. }
         | Command::SaveGoal { .. }

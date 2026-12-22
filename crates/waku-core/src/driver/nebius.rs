@@ -77,9 +77,9 @@ impl NebiusDriver {
         workspace: Option<WorkspaceContext>,
     ) -> Result<Self> {
         let mode = options.mode;
-        let cwd = fs::canonicalize(&options.cwd).context("Nebius workspace is unavailable")?;
+        let cwd = fs::canonicalize(&options.cwd).context("The task's folder is unavailable")?;
         if !cwd.is_dir() {
-            bail!("Nebius workspace is not a directory");
+            bail!("The task's folder is not a directory");
         }
         let (session_id, resuming) = match options.provider_cursor {
             Some(ProviderResumeCursor::Nebius { session_id }) => (
@@ -94,7 +94,7 @@ impl NebiusDriver {
         };
         let journal_path = journal_path(session_id)?;
         if resuming && !journal_path.exists() {
-            bail!("Nebius task journal is missing; cannot safely resume this task")
+            bail!("This task's saved record is missing, so it cannot be resumed safely")
         }
         let mut journal = if journal_path.exists() {
             serde_json::from_slice(&fs::read(&journal_path)?)
@@ -102,7 +102,8 @@ impl NebiusDriver {
         } else {
             Journal::default()
         };
-        let key = Inference::runtime()?;
+        let connection = crate::model_servers::connect(options.model.as_deref())?;
+        let key = connection.inference;
         let account_scope = waku_credentials::cloud::status()
             .ok()
             .filter(|s| s.signed_in)
@@ -116,39 +117,27 @@ impl NebiusDriver {
         reconcile_incomplete_calls(&cwd, &journal_path, &mut journal)?;
         let client = reqwest::blocking::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(120))
+            // A model on the user's own processor can take a long while.
+            .timeout(Duration::from_secs(if connection.server.is_some() {
+                3600
+            } else {
+                120
+            }))
             .build()?;
-        let response = key
-            .request(&client, "models")?
-            .send()
-            .context("could not verify the Nebius model catalog")?;
-        if !response.status().is_success() {
-            bail!(
-                "Nebius model verification failed (HTTP {})",
-                response.status()
-            );
-        }
-        let catalog: Value = response.json().context("invalid Nebius model catalog")?;
-        let ids: Vec<&str> = catalog["data"]
-            .as_array()
-            .ok_or_else(|| anyhow!("Nebius model catalog has no data array"))?
-            .iter()
-            .filter_map(|entry| entry["id"].as_str())
-            .collect();
-        let model = if let Some(requested) = options.model {
-            if !ids.contains(&requested.as_str()) {
+        let model = if let Some(server) = &connection.server {
+            let model = connection.model.context("Choose a model for this task")?;
+            if !crate::model_servers::list(server)?
+                .iter()
+                .any(|listed| listed.id == model)
+            {
                 bail!(
-                    "Selected Nebius model is absent from the live catalog; refresh Models & Speech"
+                    "{} no longer offers {model}. Load it there, or choose another model",
+                    server.name
                 );
             }
-            requested
-        } else if ids.contains(&PREFERRED_MODEL) {
-            PREFERRED_MODEL.to_owned()
+            model
         } else {
-            ids.iter()
-                .find(|id| id.to_ascii_lowercase().contains("nemotron"))
-                .ok_or_else(|| anyhow!("No NVIDIA Nemotron model is available to this Nebius key"))?
-                .to_string()
+            token_factory_model(&key, &client, options.model)?
         };
 
         let (commands, receiver) = unbounded();
@@ -184,6 +173,44 @@ impl NebiusDriver {
     }
 }
 
+/// Check a Token Factory model against the live catalog before using it.
+fn token_factory_model(
+    key: &Inference,
+    client: &reqwest::blocking::Client,
+    requested: Option<String>,
+) -> Result<String> {
+    let response = key
+        .request(client, "models")?
+        .send()
+        .context("could not verify the Nebius model catalog")?;
+    if !response.status().is_success() {
+        bail!(
+            "Nebius model verification failed (HTTP {})",
+            response.status()
+        );
+    }
+    let catalog: Value = response.json().context("invalid Nebius model catalog")?;
+    let ids: Vec<&str> = catalog["data"]
+        .as_array()
+        .ok_or_else(|| anyhow!("Nebius model catalog has no data array"))?
+        .iter()
+        .filter_map(|entry| entry["id"].as_str())
+        .collect();
+    Ok(if let Some(requested) = requested {
+        if !ids.contains(&requested.as_str()) {
+            bail!("Selected Nebius model is absent from the live catalog; refresh Models & Speech");
+        }
+        requested
+    } else if ids.contains(&PREFERRED_MODEL) {
+        PREFERRED_MODEL.to_owned()
+    } else {
+        ids.iter()
+            .find(|id| id.to_ascii_lowercase().contains("nemotron"))
+            .ok_or_else(|| anyhow!("No NVIDIA Nemotron model is available to this Nebius key"))?
+            .to_string()
+    })
+}
+
 impl DriverControl for NebiusDriver {
     fn prompt(&self, prompt: String) {
         let _ = self.commands.send(Command::Prompt(prompt));
@@ -203,7 +230,7 @@ impl DriverControl for NebiusDriver {
     }
 
     fn rollback(&self, _turns: usize) -> Result<Option<ProviderResumeCursor>> {
-        bail!("Nebius conversation rewind is not supported")
+        bail!("Ion Agent cannot rewind a conversation")
     }
 }
 
@@ -232,7 +259,7 @@ fn run_worker(
         if cancelled.load(Ordering::Relaxed) {
             let _ = events.send(DriverEvent::TurnFinished {
                 success: false,
-                summary: Some("Nebius task stopped".into()),
+                summary: Some("The task was stopped".into()),
             });
             continue;
         }
@@ -301,7 +328,7 @@ fn run_turn(
     }
     for _ in 0..MAX_STEPS {
         if cancelled.load(Ordering::Relaxed) {
-            bail!("Nebius task stopped")
+            bail!("The task was stopped")
         }
         let (text, calls) = completion(
             client,
@@ -338,7 +365,7 @@ fn run_turn(
         }
         for call in calls {
             if cancelled.load(Ordering::Relaxed) {
-                bail!("Nebius task stopped")
+                bail!("The task was stopped")
             }
             let result = execute_tool(
                 receiver,
@@ -378,7 +405,7 @@ fn run_turn(
             }
         }
     }
-    bail!("Nebius reached the 16-step task limit; send a new prompt to continue")
+    bail!("The agent reached the 16-step limit. Send a message to continue")
 }
 
 fn completion(
@@ -451,9 +478,12 @@ fn completion_with_context(
             "tool_choice": "auto", "stream": true, "stream_options":{"include_usage":true}
         }))
         .send()
-        .context("Nebius completion request failed")?;
+        .context("The model server did not answer")?;
     if !response.status().is_success() {
-        bail!("Nebius completion failed (HTTP {})", response.status());
+        bail!(
+            "The model server refused the request (HTTP {})",
+            response.status()
+        );
     }
     let completion = parse_stream_metered(BufReader::new(response), events, cancelled, specialist)?;
     if let (Some((store, id)), Some(usage)) = (usage_scope, completion.usage) {
@@ -553,9 +583,9 @@ fn parse_stream_metered(
     };
     for line in reader.lines() {
         if cancelled.load(Ordering::Relaxed) {
-            bail!("Nebius task stopped")
+            bail!("The task was stopped")
         }
-        let line = line.context("Nebius stream ended unexpectedly")?;
+        let line = line.context("The model server stopped answering")?;
         let Some(data) = line.strip_prefix("data:").map(str::trim_start) else {
             continue;
         };
@@ -563,9 +593,10 @@ fn parse_stream_metered(
             done = true;
             break;
         }
-        let packet: Value = serde_json::from_str(data).context("invalid Nebius stream packet")?;
+        let packet: Value = serde_json::from_str(data)
+            .context("The model server sent an answer Ion cannot read")?;
         if let Some(message) = packet["error"]["message"].as_str() {
-            bail!("Nebius stream error: {message}");
+            bail!("The model server reported: {message}");
         }
         let delta = &packet["choices"][0]["delta"];
         if let Some(reasoning) = delta["reasoning_content"].as_str() {
@@ -582,10 +613,10 @@ fn parse_stream_metered(
             for part in parts {
                 let index = part["index"]
                     .as_u64()
-                    .ok_or_else(|| anyhow!("Nebius tool call has no index"))?
+                    .ok_or_else(|| anyhow!("The model sent an incomplete tool call"))?
                     as usize;
                 if index > 31 {
-                    bail!("Nebius returned too many tool calls")
+                    bail!("The model asked for too many tools at once")
                 }
                 while calls.len() <= index {
                     let mut call = ToolCall::default();
@@ -600,7 +631,7 @@ fn parse_stream_metered(
                         title: if specialist {
                             "Specialist preparing read-only tool call".into()
                         } else {
-                            "Preparing Nebius tool call".into()
+                            "Preparing a tool call".into()
                         },
                         detail: None,
                         complete: false,
@@ -655,12 +686,12 @@ fn parse_stream_metered(
         }
     }
     if !done {
-        bail!("Nebius stream ended without completion; retry the task")
+        bail!("The answer ended early. Try again")
     }
     emit(think.release(), &mut text);
     for call in &calls {
         if call.id.is_empty() || call.name.is_empty() {
-            bail!("Nebius returned an incomplete tool call")
+            bail!("The model sent an incomplete tool call")
         }
     }
     Ok(StreamCompletion {
@@ -845,7 +876,7 @@ fn execute_tool(
                 let request_id = call.id.clone();
                 let _ = events.send(DriverEvent::Permission {
                     request_id: request_id.clone(),
-                    title: format!("Allow Nebius to edit {relative}?"),
+                    title: format!("Allow Ion Agent to edit {relative}?"),
                     detail: format!("Proposed complete content for {relative}:\n\n{new}"),
                     options: vec![
                         PermissionOption {
@@ -862,7 +893,7 @@ fn execute_tool(
                 });
                 loop {
                     if cancelled.load(Ordering::Relaxed) {
-                        bail!("Nebius task stopped")
+                        bail!("The task was stopped")
                     }
                     match receiver.recv_timeout(Duration::from_millis(200)) {
                         Ok(Command::Respond(id, decision)) if id == request_id => {
@@ -871,7 +902,7 @@ fn execute_tool(
                             }
                             break;
                         }
-                        Ok(Command::Stop) => bail!("Nebius task stopped"),
+                        Ok(Command::Stop) => bail!("The task was stopped"),
                         Ok(_) => {}
                         Err(crossbeam_channel::RecvTimeoutError::Timeout) => {}
                         Err(_) => bail!("Nebius task disconnected while waiting for approval"),
@@ -1374,6 +1405,48 @@ mod tests {
         ] {
             assert_eq!(!auto_approves(mode, tool), asks, "{mode:?} {tool}");
         }
+    }
+
+    #[test]
+    fn a_local_server_answers_without_a_key_under_its_own_model_name() {
+        let packet = |value: Value| format!("data: {value}\n\n");
+        let body = [
+            packet(json!({"choices":[{"delta":{"content":"Hello from "}}]})),
+            packet(json!({"choices":[{"delta":{"content":"this computer"}}]})),
+            packet(json!({"choices":[],"usage":{"prompt_tokens":7,"completion_tokens":3,"total_tokens":10}})),
+            "data: [DONE]\n\n".into(),
+        ]
+        .concat();
+        let http = crate::driver::team_test_http::Server::new(vec![(200, body.into_bytes())]);
+        let (events, received) = crate::driver::test_event_channel();
+        let (text, calls) = completion(
+            &reqwest::blocking::Client::new(),
+            &Inference::server(format!("{}/v1", http.url), None).unwrap(),
+            "qwen3-coder:30b",
+            &[json!({"role":"user","content":"Hi"})],
+            &events,
+            &AtomicBool::new(false),
+            None,
+        )
+        .unwrap();
+        assert_eq!(text, "Hello from this computer");
+        assert!(calls.is_empty());
+        assert!(received.try_iter().any(|event| matches!(
+            event,
+            DriverEvent::UsageUpdated {
+                context_tokens: Some(10),
+                ..
+            }
+        )));
+        let request = &http.finish()[0];
+        assert!(request.line.starts_with("POST /v1/chat/completions "));
+        assert_eq!(request.body["model"], "qwen3-coder:30b");
+        assert!(
+            !request
+                .headers
+                .to_ascii_lowercase()
+                .contains("authorization")
+        );
     }
 
     #[test]

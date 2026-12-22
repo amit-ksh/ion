@@ -81,7 +81,7 @@ function fixture(options: { attached?: boolean; loseFollowupAck?: boolean; cloud
           return { type: 'sessionRuntime', runtimeId: options.attached === false ? null : 'runtime', supportsSteer: true };
         case 'getSettings':
           return { type: 'settings', settings: {
-            provider_binary_overrides: {}, harness_accounts: [], disabled_providers: [],
+            provider_binary_overrides: {}, harness_accounts: [], model_servers: [], disabled_providers: [],
             computer_use_enabled: false, computer_use_allowed_apps: [],
           } };
         case 'loadTaskState':

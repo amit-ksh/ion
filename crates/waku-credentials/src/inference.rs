@@ -10,22 +10,32 @@ pub struct Inference {
 enum Source {
     Personal(String),
     Managed(String),
+    Server {
+        base_url: String,
+        key: Option<String>,
+    },
 }
 impl Inference {
     /// Non-secret identity used to bind persisted continuations to their payer.
     pub fn workspace_id(&self) -> Option<&str> {
         match &self.source {
             Source::Managed(workspace) => Some(workspace),
-            Source::Personal(_) => None,
+            Source::Personal(_) | Source::Server { .. } => None,
         }
     }
     pub fn personal(key: String) -> Result<Self> {
-        ensure!(
-            !key.is_empty() && key.len() <= 16384 && !key.contains(['\r', '\n']),
-            "Invalid inference credential"
-        );
+        check_key(&key)?;
         Ok(Self {
             source: Source::Personal(key),
+        })
+    }
+    /// Any OpenAI-compatible server. One on this computer usually has no key.
+    pub fn server(base_url: String, key: Option<String>) -> Result<Self> {
+        if let Some(key) = &key {
+            check_key(key)?;
+        }
+        Ok(Self {
+            source: Source::Server { base_url, key },
         })
     }
     pub fn runtime() -> Result<Self> {
@@ -84,9 +94,23 @@ impl Inference {
             Source::Personal(key) => Ok(client
                 .request(method, format!("{TOKEN_FACTORY_BASE_URL}/{path}"))
                 .bearer_auth(key)),
+            Source::Server { base_url, key } => {
+                let request = client.request(method, format!("{base_url}/{path}"));
+                Ok(match key {
+                    Some(key) => request.bearer_auth(key),
+                    None => request,
+                })
+            }
             Source::Managed(workspace) => {
                 crate::cloud::services::inference_request(client, method, path, workspace)
             }
         }
     }
+}
+fn check_key(key: &str) -> Result<()> {
+    ensure!(
+        !key.is_empty() && key.len() <= 16384 && !key.contains(['\r', '\n']),
+        "Invalid inference credential"
+    );
+    Ok(())
 }

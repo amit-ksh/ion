@@ -19,7 +19,7 @@ use crate::usage::PlanUsage;
 use crate::usage_history::{UsageHistory, UsageWindow};
 use crate::workspace::{WorkspaceOperation, WorkspaceResult};
 
-pub const PROTOCOL_VERSION: u32 = 51;
+pub const PROTOCOL_VERSION: u32 = 52;
 pub const MAX_WIRE_MESSAGE_BYTES: usize = 48 * 1024 * 1024;
 pub const DAEMON_TOKEN_ENV: &str = "WAKU_DAEMON_TOKEN";
 pub const DAEMON_ADDRESS_ENV: &str = "WAKU_DAEMON_ADDRESS";
@@ -206,6 +206,17 @@ pub enum Command {
         scope: crate::board::BudgetScope,
         id: Uuid,
         allow: bool,
+    },
+    /// Saved model servers with what each one offers right now.
+    ListModelServers,
+    /// Add a server, or change the one with this ID. No key keeps the saved
+    /// one; an empty key removes it.
+    SaveModelServer {
+        server: crate::model_servers::ModelServer,
+        key: Option<crate::model_servers::SecretText>,
+    },
+    RemoveModelServer {
+        id: Uuid,
     },
     /// Saved sign-ins with who is signed in, plus logins found on this computer.
     ListHarnessAccounts,
@@ -794,6 +805,9 @@ pub enum ResponsePayload {
     },
     Board {
         board: crate::board::Board,
+    },
+    ModelServers {
+        servers: Vec<crate::model_servers::ModelServerStatus>,
     },
     ComputerPermissions {
         permissions: ComputerPermissions,

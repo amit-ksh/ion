@@ -18,6 +18,8 @@ pub struct DaemonSettings {
     pub provider_binary_overrides: HashMap<ProviderKind, String>,
     /// Extra sign-ins, by the folder each harness keeps them in.
     pub harness_accounts: Vec<crate::accounts::HarnessAccount>,
+    /// Extra model servers for Ion's own agent. Their keys are in the OS vault.
+    pub model_servers: Vec<crate::model_servers::ModelServer>,
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
 }
@@ -30,6 +32,7 @@ impl Default for DaemonSettings {
             disabled_providers: Vec::new(),
             provider_binary_overrides: HashMap::new(),
             harness_accounts: Vec::new(),
+            model_servers: Vec::new(),
             extra: BTreeMap::new(),
         }
     }

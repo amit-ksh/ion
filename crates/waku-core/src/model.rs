@@ -10,8 +10,9 @@ pub fn provider_probe(provider: ProviderKind, binary_override: Option<&str>) -> 
     if provider == ProviderKind::Nebius {
         return ProviderProbe {
             provider,
-            // Nebius has no CLI. It is ready once a key or shared service is.
-            installed: waku_credentials::inference::Inference::runtime().is_ok(),
+            // Ion's own agent has no CLI. It is ready once a model server is.
+            installed: crate::model_servers::any()
+                || waku_credentials::inference::Inference::runtime().is_ok(),
             path: None,
             models: crate::model_catalog::fallback_models(provider),
             agent_presets: Vec::new(),
@@ -76,8 +77,21 @@ fn nebius_model(id: String) -> ProviderModel {
 
 pub fn discover_provider_models(mut probe: ProviderProbe) -> ProviderProbe {
     if probe.provider == ProviderKind::Nebius {
+        let mut models = crate::model_servers::provider_models();
+        if let Some(first) = models.first_mut() {
+            first.is_default = true;
+        }
+        let own = !models.is_empty();
         if let Ok(ids) = crate::credentials::CredentialService::global().nebius_model_ids() {
-            probe.models = ids.into_iter().map(nebius_model).collect();
+            models.extend(ids.into_iter().map(|id| {
+                let mut model = nebius_model(id);
+                model.is_default &= !own;
+                model
+            }));
+        }
+        // Keep the last known list while nothing can be reached.
+        if !models.is_empty() {
+            probe.models = models;
         }
         return probe;
     }

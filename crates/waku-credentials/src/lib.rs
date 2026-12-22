@@ -43,6 +43,20 @@ fn read_private_nebius_key_file(path: &std::path::Path) -> Result<String> {
     Ok(key.to_owned())
 }
 
+/// Keys for the user's own model servers, one vault entry each.
+pub mod model_key {
+    use anyhow::Result;
+    pub fn get(account: &str) -> Result<Option<String>> {
+        crate::vault::get(account)
+    }
+    pub fn set(account: &str, key: &str) -> Result<()> {
+        crate::vault::set(account, key)
+    }
+    pub fn delete(account: &str) -> Result<()> {
+        crate::vault::delete(account)
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum CredentialKind {
     NebiusTokenFactoryApiKey,
@@ -88,7 +102,7 @@ pub struct GatewayPairing {
 
 /// Token Factory's catalog also lists embedding and image models, which cannot
 /// run a task; every caller wants the chat models only.
-fn is_chat_model(id: &str) -> bool {
+pub fn is_chat_model(id: &str) -> bool {
     let id = id.to_ascii_lowercase();
     !["embed", "/bge-", "/e5-", "flux"]
         .iter()

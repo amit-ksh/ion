@@ -740,6 +740,7 @@ function Local() {
               ['Account', 'None. Signing in is optional, and only adds a phone relay, shared app connections and publishing.'],
               ['Your work', 'Projects, conversations, the board and budgets are files on your computer.'],
               ['Network', 'Agents talk to their own providers, as they do in a terminal. Official builds may send anonymous usage counts, never your work, and one switch in Settings turns that off.'],
+              ['Models', 'Bring a model of your own: Ion’s built-in agent works with Ollama, LM Studio and any OpenAI-compatible server, at no cost.'],
               ['Extras', 'Hosted models such as Nebius Token Factory work with your own key. Nothing needs them.'],
             ].map(([term, text]) => (
               <div key={term} className="grid grid-cols-1 gap-2 border-t border-night-rule pt-5 sm:grid-cols-[140px_1fr]">
@@ -753,7 +754,6 @@ function Local() {
             <ul className="mt-5 space-y-4 text-[15px] leading-[1.6]">
               {[
                 ['Your other computers', 'Run work on another PC or a rented server over SSH, and close the laptop while it continues.'],
-                ['Models on your own machine', 'Point Ion at a local model server and run tasks at no cost.'],
                 ['Loops as files', 'Keep loops in your project and share ready-made ones for design, testing, AI and media work.'],
               ].map(([title, text]) => (
                 <li key={title} className="border-t border-night-rule pt-4 first:border-t-0 first:pt-0">
@@ -791,7 +791,7 @@ function Downloads({ publishedCount }: { publishedCount: number }) {
         </SectionHead>
         {DESCRIBES_NEXT_RELEASE ? (
           <p className="mt-10 max-w-[72ch] rounded-[14px] bg-white p-5 text-[15px] leading-[1.6] text-ink-2 shadow-[var(--shadow-ticket)]">
-            <strong className="font-semibold text-ink">This page describes the next version.</strong> The builds below are older. They still ask for an Ion account, and they do not have the board, loops, several accounts or budgets yet.
+            <strong className="font-semibold text-ink">This page describes the next version.</strong> The builds below are older. They still ask for an Ion account, and they do not have the board, loops, several accounts, budgets or local models yet.
           </p>
         ) : null}
         <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">

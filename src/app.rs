@@ -1124,6 +1124,7 @@ pub struct Waku {
     expanded_provider_settings: Option<ProviderKind>,
     provider_path_input: Entity<TextInput>,
     accounts: accounts::AccountsUi,
+    model_servers: model_servers::ModelServersUi,
     credential_inputs: HashMap<crate::credentials::CredentialKind, Entity<TextInput>>,
     onboarding_ui: onboarding::OnboardingUi,
     gateway_url_input: Entity<TextInput>,
@@ -1660,6 +1661,7 @@ mod handoff;
 mod home;
 mod home_overview;
 mod image_preview;
+mod model_servers;
 mod onboarding;
 mod render;
 mod right_panel;
@@ -2090,6 +2092,7 @@ impl Waku {
                 .placeholder(tr!("input.detected_automatically"))
         });
         let accounts = accounts::AccountsUi::new(window, cx);
+        let model_servers = model_servers::ModelServersUi::new(window, cx);
         let control_ui = workspace_control::ControlUi::new(window, cx);
         let credential_inputs = [
             (
@@ -2955,6 +2958,7 @@ impl Waku {
                 expanded_provider_settings: None,
                 provider_path_input,
                 accounts,
+                model_servers,
                 credential_inputs,
                 onboarding_ui: onboarding::OnboardingUi::new(onboarding_open, onboarding_step, cx),
                 gateway_url_input,

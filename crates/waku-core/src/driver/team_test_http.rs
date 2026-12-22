@@ -8,13 +8,13 @@ use std::{
     time::{Duration, Instant},
 };
 #[derive(Clone, Debug)]
-pub(super) struct Request {
+pub(crate) struct Request {
     pub line: String,
     pub headers: String,
     pub body: Value,
     pub raw_body: Vec<u8>,
 }
-pub(super) struct Server {
+pub(crate) struct Server {
     pub url: String,
     pub requests: Arc<Mutex<Vec<Request>>>,
     worker: Option<thread::JoinHandle<()>>,
@@ -210,7 +210,7 @@ impl Server {
         self.requests.lock().unwrap().clone()
     }
 }
-pub(super) fn responses(model: &str, text: &str) -> Vec<u8> {
+pub(crate) fn responses(model: &str, text: &str) -> Vec<u8> {
     use serde_json::json;
     let item = json!({"id":"msg_fixture","type":"message","status":"completed","role":"assistant","phase":"final_answer","content":[{"type":"output_text","text":text,"annotations":[]}]});
     let response = json!({"id":"resp_fixture","object":"response","created_at":1,"status":"completed","model":model,"output":[item.clone()],"usage":{"input_tokens":100,"output_tokens":5,"total_tokens":105,"input_tokens_details":{"cached_tokens":0},"output_tokens_details":{"reasoning_tokens":0}}});
@@ -230,7 +230,7 @@ pub(super) fn responses(model: &str, text: &str) -> Vec<u8> {
         .into_bytes()
 }
 
-pub(super) fn chat(model: &str, text: &str) -> Vec<u8> {
+pub(crate) fn chat(model: &str, text: &str) -> Vec<u8> {
     use serde_json::json;
     let events = [
         json!({"id":"chat_fixture","object":"chat.completion.chunk","model":model,"choices":[{"index":0,"delta":{"role":"assistant","content":text},"finish_reason":null}]}),

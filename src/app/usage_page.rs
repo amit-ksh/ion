@@ -56,6 +56,7 @@ impl Waku {
         if page == SettingsPage::Providers {
             self.refresh_credential_statuses(cx);
             self.refresh_speech_runtime_status(cx);
+            self.open_model_servers(cx);
         }
         cx.notify();
     }

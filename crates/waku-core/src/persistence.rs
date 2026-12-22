@@ -489,6 +489,7 @@ impl PersistedState {
             disabled_providers: self.disabled_providers.clone(),
             provider_binary_overrides: self.provider_binary_overrides.clone(),
             harness_accounts: Vec::new(),
+            model_servers: Vec::new(),
             extra: self.daemon_settings_extra.clone(),
         }
     }

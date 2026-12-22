@@ -40,9 +40,10 @@ Install and authenticate at least one supported agent CLI before starting ion.
 ion detects available CLIs automatically and uses each provider's native
 structured protocol and session continuity.
 
-You can also use Nebius Token Factory with your own API key. Save and test the key under **Settings →
-Models & Speech**, then create a Nebius task. See the
-[native runtime check](docs/ai-ide-plan/09-native-nebius-runtime.md).
+Ion Agent is built in and needs no agent CLI. Point it at a model server on your
+own computer, such as Ollama or LM Studio, under **Settings → Providers**, and run
+tasks at no cost. Any OpenAI-compatible service works too, with your own key. See
+[model servers](docs/providers.md#ion-agent-and-model-servers).
 
 ## Highlights
 

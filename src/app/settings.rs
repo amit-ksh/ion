@@ -1078,12 +1078,12 @@ impl Waku {
             .flex()
             .flex_col()
             .gap(px(14.0))
-            .child(self.render_cloud_account(cx));
+            .child(self.render_model_servers(cx));
         for (kind, title, description) in [
             (
                 Kind::NebiusTokenFactoryApiKey,
                 "Nebius Token Factory",
-                "Optional personal API key, used first when configured. Otherwise Ion uses account-based shared inference when the owner enables it.",
+                "Optional. Hosted models for Ion Agent, paid with your own key. Nothing in Ion needs it.",
             ),
             (
                 Kind::ComposioScopedProjectKey,
@@ -1193,6 +1193,7 @@ impl Waku {
             }
             content = content.child(card);
         }
+        content = content.child(self.render_cloud_account(cx));
         let mut speech = div()
             .w_full()
             .p(px(18.0))

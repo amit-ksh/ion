@@ -286,7 +286,7 @@ impl Executor for NativeExecutor {
         }
         ensure!(
             profile.provider == ProviderKind::Nebius,
-            "{} does not yet expose a verified Teams completion contract. Supported Teams harnesses: Nebius, Claude, Codex, OpenCode, Pi, Oh My Pi, DeepSeek, Kimi, Grok, OpenCode 2, Antigravity and Fx. The selected harness is retained",
+            "{} does not yet expose a verified Teams completion contract. Supported Teams harnesses: Ion Agent, Claude, Codex, OpenCode, Pi, Oh My Pi, DeepSeek, Kimi, Grok, OpenCode 2, Antigravity and Fx. The selected harness is retained",
             profile.provider.display_name()
         );
         let model = profile
@@ -294,6 +294,21 @@ impl Executor for NativeExecutor {
             .as_deref()
             .filter(|m| !m.trim().is_empty())
             .context("Select an explicit model for this agent")?;
+        if let Some(server) = crate::model_servers::connect(Some(model))?.server {
+            let key = format!("local:server:{model}");
+            self.cached_ready(key, || {
+                let name = model.rsplit_once(&format!("{}/", server.id)).map_or(model, |m| m.1);
+                ensure!(
+                    crate::model_servers::list(&server)?
+                        .iter()
+                        .any(|listed| listed.id == name),
+                    "{} no longer offers {name}. Load it there, or choose another model for this agent",
+                    server.name
+                );
+                Ok(())
+            })?;
+            return local_host(profile);
+        }
         let mut cache = self.catalog.lock();
         if cache
             .as_ref()

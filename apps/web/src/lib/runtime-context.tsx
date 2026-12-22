@@ -1487,7 +1487,7 @@ function providerName(provider: AgentSession['provider']) {
       openCode2: 'OpenCode 2',
       grok: 'Grok',
       kimi: 'Kimi',
-      nebius: 'Nebius',
+      nebius: 'Ion Agent',
       ohMyPi: 'Oh My Pi',
       pi: 'Pi',
     } as const

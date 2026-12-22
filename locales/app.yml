@@ -448,6 +448,48 @@ handoff.limit_reached:
   en: Your %{provider} plan limit is used up
 handoff.limit_reached_account:
   en: The %{provider} plan limit for %{account} is used up
+model_servers.title:
+  en: Models on your own computer
+model_servers.description:
+  en: Ion Agent can use any server that speaks the OpenAI-compatible API. One on this computer needs no key and costs nothing. Start it first, then add it here.
+model_servers.name:
+  en: Name
+model_servers.name_placeholder:
+  en: Such as Ollama
+model_servers.address:
+  en: Address, ending in /v1 for most servers
+model_servers.key:
+  en: Key, only if the server asks for one
+model_servers.key_placeholder:
+  en: Leave empty for none
+model_servers.key_saved:
+  en: Key saved. Type a new one to replace it
+model_servers.remove_key:
+  en: Remove key
+model_servers.models:
+  en: Models, only if the server cannot list its own
+model_servers.models_placeholder:
+  en: Names, separated by commas
+model_servers.context:
+  en: Context size in tokens, only if yours differs
+model_servers.context_invalid:
+  en: Write the context size as a number, such as 32768
+model_servers.add:
+  en: Add %{name}
+model_servers.add_other:
+  en: Another server
+model_servers.edit:
+  en: Edit
+model_servers.save:
+  en: Save and check
+model_servers.checking:
+  en: Checking…
+model_servers.check:
+  en: Check again
+model_servers.offers:
+  en: "Ready: %{models}"
+model_servers.failed:
+  en: The servers could not be updated. Try again
 accounts.title:
   en: Accounts
 accounts.account:

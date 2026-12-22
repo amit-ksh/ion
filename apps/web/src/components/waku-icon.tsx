@@ -357,7 +357,7 @@ export const PROVIDERS: Array<{
   { id: 'openCode2', name: 'OpenCode 2', shortName: 'OpenCode 2', command: 'opencode2' },
   { id: 'grok', name: 'Grok Build', shortName: 'Grok', command: 'grok' },
   { id: 'kimi', name: 'Kimi Code', shortName: 'Kimi', command: 'kimi' },
-  { id: 'nebius', name: 'Nebius Nemotron', shortName: 'Nebius', command: 'nebius-native' },
+  { id: 'nebius', name: 'Ion Agent', shortName: 'Ion Agent', command: 'nebius-native' },
   { id: 'ohMyPi', name: 'Oh My Pi', shortName: 'Oh My Pi', command: 'omp' },
   { id: 'pi', name: 'Pi', shortName: 'Pi', command: 'pi' },
   { id: 'antigravity', name: 'Antigravity', shortName: 'Antigravity', command: 'agy' },

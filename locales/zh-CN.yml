@@ -217,6 +217,27 @@ handoff.continue_with: 使用其他代理继续…
 handoff.continued_from: 从 %{provider} 继续
 handoff.limit_reached: "%{provider} 套餐额度已用完"
 handoff.limit_reached_account: "%{account} 的 %{provider} 套餐额度已用完"
+model_servers.title: 你自己电脑上的模型
+model_servers.description: Ion Agent 可以使用任何兼容 OpenAI API 的服务器。运行在本机的服务器无需密钥，也不产生费用。请先启动服务器，再在此添加。
+model_servers.name: 名称
+model_servers.name_placeholder: 例如 Ollama
+model_servers.address: 地址，多数服务器以 /v1 结尾
+model_servers.key: 密钥，仅在服务器要求时填写
+model_servers.key_placeholder: 不需要则留空
+model_servers.key_saved: 密钥已保存。输入新密钥可替换
+model_servers.remove_key: 移除密钥
+model_servers.models: 模型，仅在服务器无法列出时填写
+model_servers.models_placeholder: 名称，用逗号分隔
+model_servers.context: 上下文大小（token 数），仅在不同时填写
+model_servers.context_invalid: 请用数字填写上下文大小，例如 32768
+model_servers.add: 添加 %{name}
+model_servers.add_other: 其他服务器
+model_servers.edit: 编辑
+model_servers.save: 保存并检查
+model_servers.checking: 正在检查…
+model_servers.check: 重新检查
+model_servers.offers: 可用：%{models}
+model_servers.failed: 无法更新服务器，请重试
 accounts.title: 账户
 accounts.account: 账户
 accounts.description: 添加其他 %{provider} 登录，并为每个任务或代理选择一个。ion 只保存文件夹位置，登录信息由 %{provider} 保管

@@ -275,10 +275,20 @@ pub fn run_native_team_assignment(
     events: &DriverEventSender,
     cancelled: &AtomicBool,
 ) -> Result<NativeTeamExit> {
-    let key = Inference::runtime()?;
+    let model = match &start {
+        NativeTeamStart::Fresh(c) => &c.profile.model,
+        NativeTeamStart::Resumed(c) => &c.claimed.profile.model,
+    };
+    let connection = crate::model_servers::connect(model.as_deref())?;
+    let (key, server) = (connection.inference, connection.server);
+    let wire_model = connection.model;
     let client = reqwest::blocking::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(120))
+        .timeout(Duration::from_secs(if server.is_some() {
+            3600
+        } else {
+            120
+        }))
         .build()?;
     let account_scope = caller_scope(coordinator, &start)?;
     run_with_completion(
@@ -288,10 +298,25 @@ pub fn run_native_team_assignment(
         events,
         cancelled,
         key.workspace_id().or(account_scope.as_deref()),
-        |model| model_allowance(&client, &key, model),
+        |model| match (&server, &wire_model) {
+            (Some(server), Some(name)) => {
+                let listed = crate::model_servers::list(server)?
+                    .into_iter()
+                    .find(|listed| listed.id == *name)
+                    .with_context(|| format!("{} no longer offers {name}", server.name))?;
+                // The budget holds the whole context, so the answer has to fit in it.
+                Ok(ModelCallAllowance {
+                    model: model.to_owned(),
+                    max_input_tokens: listed.context_tokens,
+                    max_output_tokens: MAX_OUTPUT_TOKENS.min(listed.context_tokens / 2),
+                })
+            }
+            _ => model_allowance(&client, &key, model),
+        },
         |model, system, messages, tools| {
             let mut request = vec![json!({"role":"system","content":system})];
             request.extend_from_slice(messages);
+            let model = wire_model.as_deref().unwrap_or(model);
             let response = key.request(&client, "chat/completions")?.json(&json!({"model":model,"messages":request,"tools":tools,"tool_choice":"auto","stream":true,"stream_options":{"include_usage":true},"max_completion_tokens":MAX_OUTPUT_TOKENS,"n":1})).send().context("Teams completion request failed")?;
             anyhow::ensure!(
                 response.status().is_success(),

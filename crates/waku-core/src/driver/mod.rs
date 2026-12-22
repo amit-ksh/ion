@@ -33,7 +33,7 @@ pub(crate) mod team_opencode2;
 pub(crate) mod team_pi;
 pub(crate) mod team_remote;
 #[cfg(test)]
-mod team_test_http;
+pub(crate) mod team_test_http;
 pub(crate) mod team_worker;
 mod title_refresh;
 

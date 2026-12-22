@@ -48,6 +48,7 @@ pub mod identity;
 pub mod kimi_session;
 pub mod model;
 pub mod model_catalog;
+mod model_servers;
 pub mod native_team_hook;
 pub mod opencode2_api;
 pub mod opencode2_service;

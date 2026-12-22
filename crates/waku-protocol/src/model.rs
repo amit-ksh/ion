@@ -77,7 +77,7 @@ impl ProviderKind {
             Self::OpenCode2 => "OpenCode 2",
             Self::Grok => "Grok Build",
             Self::Kimi => "Kimi Code",
-            Self::Nebius => "Nebius",
+            Self::Nebius => "Ion Agent",
             Self::OhMyPi => "Oh My Pi",
             Self::Pi => "Pi",
         }
@@ -96,7 +96,7 @@ impl ProviderKind {
             Self::OpenCode2 => "OpenCode 2",
             Self::Grok => "Grok",
             Self::Kimi => "Kimi",
-            Self::Nebius => "Nebius",
+            Self::Nebius => "Ion Agent",
             Self::OhMyPi => "Oh My Pi",
             Self::Pi => "Pi",
         }

@@ -48,6 +48,26 @@ such a folder. The code is in [accounts.rs](../crates/waku-core/src/accounts.rs)
 On macOS, Claude Code keeps logins in the keychain. Tasks work with any account
 there, but the plan-limit meter reads only the default one.
 
+## Ion Agent and model servers
+
+Ion Agent is built in. It needs no program, only a model server that speaks the
+OpenAI-compatible API. The code is in
+[model_servers.rs](../crates/waku-core/src/model_servers.rs); the driver and the
+saved provider ID keep their older name, `nebius`.
+
+- Add servers under Settings → Providers. Ollama, LM Studio and llama.cpp are one
+  click; any other address works too. A server on this computer needs no key and
+  costs nothing.
+- A model is saved as `server/<server id>/<model>`, so renaming a server does not
+  break tasks. Nebius Token Factory models keep their plain names.
+- Plain `http` is accepted for this computer and the local network. A key needs
+  `https`, unless the server is on this computer.
+- Keys go to the OS vault. A server without a key never touches the vault.
+- The context size comes from your setting, then from the server
+  (`context_length`, `max_model_len` or `context_window`), then 32,768.
+- For an ordinary task, Ion Agent can read and edit files. It has no shell. Team
+  agents get the tools their saved access allows.
+
 ## The driver contract
 
 `driver::start(provider, DriverStartOptions, Sender<DriverEvent>)` returns a

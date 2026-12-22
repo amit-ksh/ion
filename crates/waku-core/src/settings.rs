@@ -67,6 +67,7 @@ impl DaemonSettingsStore {
             write_atomic(&path, &settings)?;
         }
         crate::accounts::publish(&settings);
+        crate::model_servers::publish(&settings);
         Ok(Self {
             path,
             settings: Mutex::new(settings),
@@ -81,10 +82,12 @@ impl DaemonSettingsStore {
         settings.discard_legacy_app_keys();
         let mut current = self.settings.lock();
         // Clients send the whole document back. One that has not seen a new
-        // account yet must not erase it; accounts have their own commands.
+        // account or model server yet must not erase it; both have their own
+        // commands.
         settings
             .harness_accounts
             .clone_from(&current.harness_accounts);
+        settings.model_servers.clone_from(&current.model_servers);
         write_atomic(&self.path, &settings)?;
         *current = settings;
         Ok(())
@@ -100,6 +103,7 @@ impl DaemonSettingsStore {
         let result = change(&mut next)?;
         write_atomic(&self.path, &next)?;
         crate::accounts::publish(&next);
+        crate::model_servers::publish(&next);
         *current = next;
         Ok(result)
     }

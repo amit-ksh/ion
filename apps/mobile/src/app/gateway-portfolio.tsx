@@ -68,7 +68,7 @@ const statuses = [
   option("resolved", "Resolved"),
 ];
 const providers: [ProviderKind, string][] = [
-  ["nebius", "Nebius"],
+  ["nebius", "Ion Agent"],
   ["claude", "Claude"],
   ["codex", "Codex"],
   ["openCode", "OpenCode"],
