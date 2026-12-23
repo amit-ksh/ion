@@ -29,6 +29,7 @@ macro_rules! tr {
 pub mod accounts;
 pub mod artifact_library;
 pub mod artifact_retention;
+pub mod assets;
 pub mod attachments;
 pub mod blob;
 pub mod board;

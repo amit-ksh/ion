@@ -872,6 +872,13 @@ impl Backend for WakuBackend {
             Command::ReadProjectOrigin { project_id } => Ok(ResponsePayload::ProjectOrigin {
                 origin: crate::project_folder::origin(&self.project_path(project_id)?),
             }),
+            Command::ListProjectAssets { project_id } => {
+                let (assets, more) = crate::assets::list(&self.project_path(project_id)?);
+                Ok(ResponsePayload::ProjectAssets { assets, more })
+            }
+            Command::ReadProjectAsset { project_id, path } => Ok(ResponsePayload::BlobData {
+                bytes: crate::assets::read(&self.project_path(project_id)?, &path)?,
+            }),
             Command::ListWorkflowFiles { project_id } => Ok(ResponsePayload::WorkflowFiles {
                 files: crate::workflow_library::files(&self.project_path(project_id)?)?,
             }),
@@ -3115,6 +3122,8 @@ fn handle_driver_command(
         | Command::GenerateWorkflow { .. }
         | Command::PrepareProject { .. }
         | Command::ReadProjectOrigin { .. }
+        | Command::ListProjectAssets { .. }
+        | Command::ReadProjectAsset { .. }
         | Command::ListWorkflowFiles { .. }
         | Command::OpenWorkflow { .. }
         | Command::ExportWorkflow { .. }

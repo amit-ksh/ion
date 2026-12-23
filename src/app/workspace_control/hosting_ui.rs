@@ -1298,7 +1298,7 @@ impl Waku {
                             } else if deploying_artifact {
                                 "Deploy this artifact to get a link you can share."
                             } else {
-                                "Deploy an HTML artifact from its card in Artifacts to see it here."
+                                "Deploy an HTML artifact from its card in Assets to see it here."
                             }),
                     ),
             );

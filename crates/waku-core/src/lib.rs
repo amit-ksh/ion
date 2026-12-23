@@ -20,6 +20,7 @@ macro_rules! tr {
 pub(crate) mod accounts;
 pub mod acp_session;
 pub mod amp_session;
+mod assets;
 pub mod attachments;
 pub mod blob_store;
 pub mod checkpoint;

@@ -19,7 +19,7 @@ use crate::usage::PlanUsage;
 use crate::usage_history::{UsageHistory, UsageWindow};
 use crate::workspace::{WorkspaceOperation, WorkspaceResult};
 
-pub const PROTOCOL_VERSION: u32 = 55;
+pub const PROTOCOL_VERSION: u32 = 56;
 pub const MAX_WIRE_MESSAGE_BYTES: usize = 48 * 1024 * 1024;
 pub const DAEMON_TOKEN_ENV: &str = "WAKU_DAEMON_TOKEN";
 pub const DAEMON_ADDRESS_ENV: &str = "WAKU_DAEMON_ADDRESS";
@@ -446,6 +446,15 @@ pub enum Command {
     ReadProjectOrigin {
         project_id: Uuid,
     },
+    /// Images, video, audio, 3D files and pages in the project's folder.
+    ListProjectAssets {
+        project_id: Uuid,
+    },
+    /// One listed file, answered with `BlobData`.
+    ReadProjectAsset {
+        project_id: Uuid,
+        path: String,
+    },
     /// Workflow files in the project's `.ion/workflows` folder.
     ListWorkflowFiles {
         project_id: Uuid,
@@ -852,6 +861,11 @@ pub enum ResponsePayload {
     /// `None` when no other computer could clone the project.
     ProjectOrigin {
         origin: Option<ProjectOrigin>,
+    },
+    ProjectAssets {
+        assets: Vec<crate::assets::ProjectAsset>,
+        /// Older files were left out.
+        more: bool,
     },
     WorkflowFiles {
         files: Vec<crate::workflow_files::WorkflowFileEntry>,

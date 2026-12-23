@@ -2244,6 +2244,22 @@ impl Waku {
         browser
     }
 
+    /// Show an address in a new browser tab of the side panel.
+    pub(super) fn open_address_in_right_panel(
+        &mut self,
+        address: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let surface = RightPanelSurface::new_browser();
+        let Some(browser_id) = surface.browser_id() else {
+            return;
+        };
+        let browser = self.ensure_right_panel_browser(browser_id, window, cx);
+        browser.update(cx, |browser, cx| browser.navigate_to_url(address, cx));
+        self.open_right_panel_surface(surface, cx);
+    }
+
     /// Drop browser views whose tab no longer exists in any session.
     pub(super) fn retain_right_panel_browsers(&mut self) {
         let retained_browser_ids = self

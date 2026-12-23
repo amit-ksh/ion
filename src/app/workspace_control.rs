@@ -100,7 +100,7 @@ impl Page {
             Self::Teams => "Teams",
             Self::Routines => "Routines",
             Self::Workflows => "Workflows",
-            Self::Artifacts => "Artifacts",
+            Self::Artifacts => "Assets",
             Self::Apps => "Apps",
             Self::Harnesses => "Harnesses",
         }
@@ -114,7 +114,7 @@ impl Page {
             Self::Teams => "icons/fork.svg",
             Self::Routines => "icons/rotate-cw.svg",
             Self::Workflows => "icons/git-branch.svg",
-            Self::Artifacts => "icons/file.svg",
+            Self::Artifacts => "icons/image.svg",
             Self::Apps => "icons/package.svg",
             Self::Harnesses => "icons/bot.svg",
         }
@@ -1129,6 +1129,9 @@ impl Waku {
         if page == Page::Board {
             self.refresh_board(cx);
         }
+        if page == Page::Artifacts {
+            self.refresh_assets(cx);
+        }
         if page == Page::Workflows {
             self.refresh_workflow_files(cx);
         }
@@ -1889,6 +1892,9 @@ impl Waku {
                 }
                 if this.control_ui.page == Some(Page::Board) {
                     this.refresh_board(cx);
+                }
+                if this.control_ui.page == Some(Page::Artifacts) {
+                    this.refresh_assets(cx);
                 }
             })
             .size(px(32.0))
