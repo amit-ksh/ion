@@ -1729,7 +1729,7 @@ impl Waku {
                     .child(
                         div()
                             .mt(px(12.0))
-                            .text_size(sp(13.0))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text_secondary)
                             .child(title),
@@ -1739,7 +1739,7 @@ impl Waku {
                             div()
                                 .max_w(px(540.0))
                                 .mt(px(5.0))
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .text_color(theme.text_tertiary)
                                 .child(hint),
                         )
@@ -1760,7 +1760,7 @@ impl Waku {
                                 ))
                                 .child(
                                     div()
-                                        .text_size(sp(12.5))
+                                        .text_body()
                                         .text_color(theme.text_secondary)
                                         .child(provider.display_name().to_owned()),
                                 ),
@@ -1774,7 +1774,7 @@ impl Waku {
                                 .mt(px(12.0))
                                 .h(px(28.0))
                                 .px(px(9.0))
-                                .rounded(px(8.0))
+                                .rounded(radius::MEDIUM)
                                 .border_1()
                                 .border_color(theme.border)
                                 .flex()
@@ -1791,7 +1791,7 @@ impl Waku {
                                 ))
                                 .child(
                                     div()
-                                        .text_size(sp(12.5))
+                                        .text_body()
                                         .text_color(theme.text_secondary)
                                         .child(provider.display_name().to_owned()),
                                 )
@@ -1816,7 +1816,7 @@ impl Waku {
                                 .pt(px(10.0))
                                 .flex()
                                 .items_center()
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text_tertiary)
                                 .child(item.section.label()),
@@ -1862,7 +1862,7 @@ impl Waku {
                         )
                         .h(px(command_palette_row_height(item)))
                         .px(px(11.0))
-                        .rounded(px(9.0))
+                        .rounded(radius::MEDIUM)
                         .border_1()
                         .border_color(if highlighted {
                             theme.border_strong
@@ -1916,7 +1916,7 @@ impl Waku {
                                             div()
                                                 .min_w_0()
                                                 .truncate()
-                                                .text_size(sp(14.0))
+                                                .text_title()
                                                 .font_weight(if highlighted {
                                                     FontWeight::MEDIUM
                                                 } else {
@@ -1934,7 +1934,7 @@ impl Waku {
                                                 div()
                                                     .min_w_0()
                                                     .truncate()
-                                                    .text_size(sp(12.5))
+                                                    .text_body()
                                                     .text_color(theme.text_tertiary)
                                                     .child(detail),
                                             )
@@ -1947,7 +1947,7 @@ impl Waku {
                                             .w_full()
                                             .overflow_hidden()
                                             .whitespace_nowrap()
-                                            .text_size(sp(12.5))
+                                            .text_body()
                                             .child(palette_content_match_text(
                                                 &matched,
                                                 &search_query,
@@ -1963,13 +1963,13 @@ impl Waku {
                                     .h(px(22.0))
                                     .min_w(px(28.0))
                                     .px(px(7.0))
-                                    .rounded(px(7.0))
+                                    .rounded(radius::SMALL)
                                     .flex_none()
                                     .flex()
                                     .items_center()
                                     .justify_center()
                                     .bg(theme.overlay_strong)
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .text_color(theme.text_tertiary)
                                     .child(shortcut),
                             )
@@ -2011,7 +2011,7 @@ impl Waku {
                 .max_w(px(680.0))
                 .h(px(card_height))
                 .overflow_hidden()
-                .rounded(px(15.0))
+                .rounded(radius::PANEL)
                 .bg(theme.raised)
                 .shadow(elevation(&theme, Elevation::Float))
                 .relative()
@@ -2027,7 +2027,7 @@ impl Waku {
                         .items_center()
                         .border_b_1()
                         .border_color(theme.border)
-                        .text_size(sp(15.5))
+                        .text_heading()
                         .text_color(theme.text)
                         .child(
                             div()

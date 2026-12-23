@@ -462,7 +462,7 @@ impl Waku {
                 actions = actions.child(self.control_button_tone(
                     format!("automation-open-{id}"),
                     "Open",
-                    ControlTone::Ghost,
+                    Tone::Ghost,
                     cx,
                     move |this, _, cx| this.open_control_automation(value.clone(), cx),
                 ));
@@ -519,7 +519,7 @@ impl Waku {
                 actions = actions.child(self.control_button_tone(
                     format!("automation-stop-{id}"),
                     "Stop",
-                    ControlTone::Ghost,
+                    Tone::Ghost,
                     cx,
                     move |this, _, cx| {
                         this.control_request(
@@ -541,7 +541,7 @@ impl Waku {
             .mb(px(8.0))
             .px(px(16.0))
             .py(px(12.0))
-            .rounded(px(12.0))
+            .rounded(radius::LARGE)
             .border_1()
             .border_color(theme.ticket_border)
             .bg(theme.ticket)
@@ -564,14 +564,14 @@ impl Waku {
                     .gap(px(5.0))
                     .child(
                         div()
-                            .text_size(sp(13.5))
+                            .text_body()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text)
                             .child(title),
                     )
                     .child(
                         div()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .line_height(sp(18.0))
                             .text_color(theme.text_secondary)
                             .child(detail),
@@ -624,7 +624,7 @@ impl Waku {
             .mb(px(8.0))
             .px(px(16.0))
             .py(px(12.0))
-            .rounded(px(12.0))
+            .rounded(radius::LARGE)
             .border_1()
             .border_color(theme.ticket_border)
             .bg(theme.ticket)
@@ -660,7 +660,7 @@ impl Waku {
                                 div()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(sp(13.5))
+                                    .text_body()
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.text)
                                     .child(run.name.clone()),
@@ -669,7 +669,7 @@ impl Waku {
                                 div()
                                     .flex_none()
                                     .font_family(crate::md::render::MONO_FAMILY)
-                                    .text_size(sp(11.0))
+                                    .text_meta()
                                     .text_color(theme.text_tertiary)
                                     .child(short_id),
                             )
@@ -704,7 +704,7 @@ impl Waku {
                                 div()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(sp(12.0))
+                                    .text_body()
                                     .text_color(theme.text_secondary)
                                     .child(facts.join(" · ")),
                             ),

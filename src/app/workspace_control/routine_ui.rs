@@ -506,7 +506,7 @@ impl Waku {
         if let Some(error) = &r.error {
             form = form.child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text)
                     .child(error.clone()),
             );
@@ -515,13 +515,13 @@ impl Waku {
             for fire in &preview.fires {
                 form = form.child(
                     div()
-                        .text_size(sp(13.0))
+                        .text_body()
                         .text_color(theme.text)
                         .child(fire.display.clone()),
                 );
             }
         }
-        form.child(div().text_size(sp(12.5)).text_color(theme.text_secondary).child("Saved routines stay paused until enabled. Calendar times follow the selected zone; unavailable dates and daylight-saving gaps are skipped. Repeated times fire once."))
+        form.child(div().text_body().text_color(theme.text_secondary).child("Saved routines stay paused until enabled. Calendar times follow the selected zone; unavailable dates and daylight-saving gaps are skipped. Repeated times fire once."))
     }
 }
 #[cfg(test)]

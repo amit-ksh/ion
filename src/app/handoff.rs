@@ -188,7 +188,7 @@ impl Waku {
                 .flex_wrap()
                 .items_center()
                 .gap(px(8.0))
-                .text_size(sp(12.5))
+                .text_body()
                 .child(icon("icons/alert.svg", 12.0, theme.warning))
                 .child(
                     div()

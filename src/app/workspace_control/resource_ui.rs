@@ -243,8 +243,8 @@ impl Waku {
             .flex_col()
             .gap(px(12.0))
             .p_0();
-        body=body.child(div().text_size(sp(18.0)).font_weight(FontWeight::SEMIBOLD).child("Command resources"))
-            .child(div().text_size(sp(13.0)).text_color(theme.text_secondary).child("Approval limits apply to command allocations across runs. Compute stays held until a verified original result; storage remains held after command completion."));
+        body=body.child(div().text_page().font_weight(FontWeight::SEMIBOLD).child("Command resources"))
+            .child(div().text_body().text_color(theme.text_secondary).child("Approval limits apply to command allocations across runs. Compute stays held until a verified original result; storage remains held after command completion."));
         if ui.busy {
             body = body.child(div().child("Loading command resource reservations…"));
         }
@@ -254,7 +254,7 @@ impl Waku {
         if let Some(note) = &ui.note {
             body = body.child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(note.clone()),
             );
@@ -262,7 +262,7 @@ impl Waku {
         let header = div()
             .flex()
             .gap(px(12.0))
-            .text_size(sp(12.0))
+            .text_body()
             .text_color(theme.text_secondary)
             .child(div().flex_1().child("Resource"))
             .child(div().w(px(140.0)).child("Held"))
@@ -277,7 +277,7 @@ impl Waku {
                     .py(px(12.0))
                     .border_b_1()
                     .border_color(theme.border)
-                    .text_size(sp(13.0))
+                    .text_body()
                     .child(div().flex_1().child(name.clone()))
                     .child(div().w(px(140.0)).child(held.clone()))
                     .child(div().w(px(160.0)).child(limit.clone()))

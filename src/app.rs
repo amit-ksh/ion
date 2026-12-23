@@ -59,7 +59,10 @@ use crate::persistence::{
 use crate::query::{Query, QueryCache};
 use crate::review_diff::{Snapshot as ReviewDiffSnapshot, Source as ReviewDiffSource};
 use crate::terminal::TerminalView;
-use crate::theme::{Theme, ThemePreference, sp};
+use crate::theme::{Theme, ThemePreference, TypeScale, radius, sp, type_size};
+use crate::ui::parts::{
+    Tone, button, card, empty_state, icon_label_button, loading_bar, shortcut_pill,
+};
 use crate::ui::text_field::TextField;
 use crate::ui::{
     ActivationExt, Elevation, MenuChip, ProjectNameSelector, activity_icon, activity_noun,
@@ -791,13 +794,13 @@ fn traits_choice(theme: Theme, label: String, is_default: bool, selected: bool) 
                         .h(px(18.0))
                         .px(px(5.0))
                         .flex_none()
-                        .rounded(px(4.0))
+                        .rounded(radius::MARK)
                         .border_1()
                         .border_color(theme.border_strong)
                         .bg(theme.overlay)
                         .flex()
                         .items_center()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(theme.text_tertiary)
                         .child(tr!("common.default")),

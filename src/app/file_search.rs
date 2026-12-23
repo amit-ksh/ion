@@ -888,7 +888,7 @@ impl Waku {
                 div()
                     .min_w(px(56.0))
                     .flex_none()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .whitespace_nowrap()
                     .text_color(if count_is_bad {
                         theme.danger
@@ -987,7 +987,7 @@ impl Waku {
                         .w(px(18.0))
                         .h(px(24.0))
                         .flex_none()
-                        .rounded(px(4.0))
+                        .rounded(radius::MARK)
                         .flex()
                         .items_center()
                         .justify_center()
@@ -1056,7 +1056,7 @@ impl Waku {
             .min_h(px(24.0))
             .px(px(5.0))
             .py(px(2.0))
-            .rounded(px(5.0))
+            .rounded(radius::MARK)
             .border_1()
             .border_color(if invalid {
                 theme.danger
@@ -1069,7 +1069,7 @@ impl Waku {
             .flex()
             .items_center()
             .gap(px(2.0))
-            .text_size(sp(12.5))
+            .text_body()
             .line_height(sp(16.0))
             .child(div().min_w_0().flex_1().child(input.clone()))
     }
@@ -1096,7 +1096,7 @@ fn find_toggle(
         .id(id)
         .size(px(18.0))
         .flex_none()
-        .rounded(px(4.0))
+        .rounded(radius::MARK)
         .flex()
         .items_center()
         .justify_center()
@@ -1141,7 +1141,7 @@ fn find_bar_button(
         .id(id)
         .size(px(22.0))
         .flex_none()
-        .rounded(px(5.0))
+        .rounded(radius::MARK)
         .flex()
         .items_center()
         .justify_center()

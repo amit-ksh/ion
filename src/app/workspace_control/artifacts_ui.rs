@@ -280,7 +280,7 @@ impl Waku {
             .child(
                 div()
                     .ml_auto()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(format!("{} documents", ui.count)),
             );
@@ -403,7 +403,7 @@ impl Waku {
             .id(SharedString::from(format!("artifact-card-{id}")))
             .flex_1()
             .min_w_0()
-            .rounded(px(14.0))
+            .rounded(radius::LARGE)
             .border_1()
             .border_color(theme.ticket_border)
             .bg(theme.ticket)
@@ -422,12 +422,12 @@ impl Waku {
                         div()
                             .h(px(20.0))
                             .px(px(7.0))
-                            .rounded(px(6.0))
+                            .rounded(radius::SMALL)
                             .bg(theme.accent_soft)
                             .flex()
                             .items_center()
                             .font_family(mono)
-                            .text_size(sp(10.5))
+                            .text_meta()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.accent)
                             .child(a.format.to_uppercase()),
@@ -435,17 +435,12 @@ impl Waku {
                     .child(
                         div()
                             .font_family(mono)
-                            .text_size(sp(11.5))
+                            .text_meta()
                             .text_color(theme.text_tertiary)
                             .child(format!("#{short_id}")),
                     )
                     .child(div().flex_1())
-                    .child(
-                        div()
-                            .text_size(sp(11.5))
-                            .text_color(theme.text_tertiary)
-                            .child(age),
-                    ),
+                    .child(div().text_meta().text_color(theme.text_tertiary).child(age)),
             )
             .child(super::super::home::perforation(theme.border_strong))
             .child(
@@ -459,7 +454,7 @@ impl Waku {
                     .child(
                         div()
                             .h(sp(40.0))
-                            .text_size(sp(14.5))
+                            .text_title()
                             .line_height(sp(20.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text)
@@ -471,7 +466,7 @@ impl Waku {
                             .flex()
                             .flex_col()
                             .gap(px(5.0))
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(meta_line("icons/folder.svg", single_line(&card.project)))
                             .child(meta_line("icons/compose.svg", single_line(&card.task))),
@@ -487,7 +482,7 @@ impl Waku {
                                     .flex_1()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(sp(11.5))
+                                    .text_meta()
                                     .text_color(theme.text_tertiary)
                                     .child(origin),
                             )
@@ -498,7 +493,7 @@ impl Waku {
                                         self.control_button_tone(
                                             format!("artifact-publish-{id}"),
                                             "",
-                                            ControlTone::Ghost,
+                                            Tone::Ghost,
                                             cx,
                                             move |this, _, cx| {
                                                 this.open_artifact_hosting(publish.clone(), cx)
@@ -520,7 +515,7 @@ impl Waku {
                                 self.control_button_tone(
                                     format!("artifact-export-{id}"),
                                     "",
-                                    ControlTone::Ghost,
+                                    Tone::Ghost,
                                     cx,
                                     move |this, _, cx| {
                                         this.export_control_artifact(export.clone(), cx)

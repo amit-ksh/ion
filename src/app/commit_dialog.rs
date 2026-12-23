@@ -542,7 +542,7 @@ impl Waku {
                 .h(px(44.0))
                 .w_full()
                 .px(px(12.0))
-                .rounded(px(9.0))
+                .rounded(radius::MEDIUM)
                 .flex()
                 .items_center()
                 .gap(px(10.0))
@@ -554,7 +554,7 @@ impl Waku {
                 .child(
                     div()
                         .size(px(15.0))
-                        .rounded(px(4.0))
+                        .rounded(radius::MARK)
                         .border_1()
                         .border_color(if include_unstaged {
                             theme.border_strong
@@ -577,7 +577,7 @@ impl Waku {
                     div()
                         .min_w_0()
                         .flex_1()
-                        .text_size(sp(14.0))
+                        .text_title()
                         .text_color(if include_enabled {
                             theme.text
                         } else {
@@ -591,7 +591,7 @@ impl Waku {
                         .flex()
                         .items_center()
                         .gap(px(6.0))
-                        .text_size(sp(13.5))
+                        .text_body()
                         .font_weight(FontWeight::MEDIUM)
                         .child(
                             div()
@@ -684,7 +684,7 @@ impl Waku {
             &theme,
         );
 
-        let card = div()
+        let card = crate::ui::parts::dialog(&theme)
             .id("commit-dialog-card")
             .key_context(DIALOG_CONTEXT)
             .on_action(cx.listener(|waku, _: &ConfirmCommitDialog, window, cx| {
@@ -695,14 +695,7 @@ impl Waku {
             }))
             .tab_group()
             .tab_stop(false)
-            .w_full()
             .max_w(px(420.0))
-            .overflow_hidden()
-            .rounded(px(18.0))
-            .bg(theme.composer)
-            .shadow(elevation(&theme, Elevation::Float))
-            .flex()
-            .flex_col()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(
                 div()
@@ -712,7 +705,7 @@ impl Waku {
                     .flex()
                     .items_center()
                     .gap(px(9.0))
-                    .text_size(sp(14.0))
+                    .text_title()
                     .text_color(theme.text)
                     .child(icon("icons/git-branch.svg", 15.0, theme.text))
                     .child(div().min_w_0().truncate().child(branch)),
@@ -722,7 +715,7 @@ impl Waku {
                     .h(px(112.0))
                     .px(px(16.0))
                     .py(px(10.0))
-                    .text_size(sp(14.0))
+                    .text_title()
                     .line_height(sp(21.0))
                     .text_color(theme.text)
                     .child(message),
@@ -733,7 +726,7 @@ impl Waku {
                     div()
                         .px(px(20.0))
                         .pb(px(10.0))
-                        .text_size(sp(12.5))
+                        .text_body()
                         .line_height(sp(16.0))
                         .text_color(theme.danger)
                         .child(error),
@@ -809,12 +802,12 @@ fn render_commit_action_row(
         .h(px(38.0))
         .w_full()
         .px(px(10.0))
-        .rounded(px(9.0))
+        .rounded(radius::MEDIUM)
         .flex()
         .items_center()
         .gap(px(10.0))
         .cursor_default()
-        .text_size(sp(14.0))
+        .text_title()
         .text_color(foreground)
         .focus_visible(|style| style.border_1().border_color(theme.accent))
         .when(enabled, |row| {
@@ -823,25 +816,7 @@ fn render_commit_action_row(
         .child(indicator)
         .child(div().min_w_0().flex_1().truncate().child(label))
         .when_some(shortcut, |row, shortcut| {
-            row.child(
-                div()
-                    .h(px(22.0))
-                    .min_w(px(34.0))
-                    .px(px(7.0))
-                    .rounded(px(11.0))
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .bg(theme.overlay_strong)
-                    .text_size(sp(12.5))
-                    .text_color(if enabled {
-                        theme.text_secondary
-                    } else {
-                        theme.text_ghost
-                    })
-                    .child(shortcut),
-            )
+            row.child(shortcut_pill(shortcut, enabled, theme))
         })
         .when(enabled, |row| {
             row.on_click(move |_, window, cx| {

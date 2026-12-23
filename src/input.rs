@@ -15,7 +15,7 @@ use gpui::{
 };
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::theme::{Theme, sp};
+use crate::theme::{Theme, TypeScale, sp};
 
 actions!(
     composer,
@@ -2908,7 +2908,7 @@ impl Render for TextInput {
                     .track_scroll(&scroll_handle)
                     .px(padding_x)
                     .line_height(sp(22.0))
-                    .text_size(sp(13.5))
+                    .text_body()
             })
             // A single-line field never wraps: the overlong remainder slides
             // horizontally under this clipped viewport to follow the caret —

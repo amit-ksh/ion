@@ -402,13 +402,13 @@ impl Waku {
             )
             .child(
                 div()
-                    .text_size(sp(18.0))
+                    .text_page()
                     .text_color(theme.text)
                     .child(artifact.name.clone()),
             )
             .child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(if ui.busy {
                         "Preparing document…"

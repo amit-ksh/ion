@@ -380,7 +380,7 @@ impl Waku {
         });
         let weak = cx.entity().downgrade();
 
-        let mut card = div()
+        let mut card = crate::ui::parts::dialog(&theme)
             .id("goal-dialog-card")
             .key_context(DIALOG_CONTEXT)
             .on_action(cx.listener(|waku, _: &ConfirmGoalDialog, window, cx| {
@@ -391,14 +391,7 @@ impl Waku {
             }))
             .tab_group()
             .tab_stop(false)
-            .w_full()
             .max_w(px(420.0))
-            .overflow_hidden()
-            .rounded(px(18.0))
-            .bg(theme.composer)
-            .shadow(elevation(&theme, Elevation::Float))
-            .flex()
-            .flex_col()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(
                 div()
@@ -408,7 +401,7 @@ impl Waku {
                     .flex()
                     .items_center()
                     .gap(px(9.0))
-                    .text_size(sp(14.0))
+                    .text_title()
                     .text_color(theme.text)
                     .child(icon("icons/target.svg", 15.0, theme.text))
                     .child(div().child(tr!("goal.title")))
@@ -419,9 +412,9 @@ impl Waku {
                                     .flex_none()
                                     .px(px(7.0))
                                     .py(px(2.0))
-                                    .rounded(px(9.0))
+                                    .rounded(radius::MEDIUM)
                                     .bg(theme.overlay)
-                                    .text_size(sp(12.0))
+                                    .text_body()
                                     .text_color(color)
                                     .child(label),
                             )
@@ -430,7 +423,7 @@ impl Waku {
                                     div()
                                         .min_w_0()
                                         .truncate()
-                                        .text_size(sp(12.0))
+                                        .text_body()
                                         .text_color(theme.text_secondary)
                                         .child(usage),
                                 )
@@ -442,7 +435,7 @@ impl Waku {
                     .h(px(112.0))
                     .px(px(16.0))
                     .py(px(10.0))
-                    .text_size(sp(14.0))
+                    .text_title()
                     .line_height(sp(21.0))
                     .text_color(theme.text)
                     .child(dialog.objective.clone()),
@@ -452,7 +445,7 @@ impl Waku {
                 div()
                     .px(px(20.0))
                     .pb(px(10.0))
-                    .text_size(sp(12.5))
+                    .text_body()
                     .line_height(sp(16.0))
                     .text_color(theme.warning)
                     .child(tr!("goal.replace_notice")),
@@ -553,12 +546,12 @@ fn render_goal_action_row(
         .h(px(38.0))
         .w_full()
         .px(px(10.0))
-        .rounded(px(9.0))
+        .rounded(radius::MEDIUM)
         .flex()
         .items_center()
         .gap(px(10.0))
         .cursor_default()
-        .text_size(sp(14.0))
+        .text_title()
         .text_color(foreground)
         .focus_visible(|style| style.border_1().border_color(theme.accent))
         .when(enabled, |row| {
@@ -567,25 +560,7 @@ fn render_goal_action_row(
         .child(icon(icon_path, 15.0, foreground))
         .child(div().min_w_0().flex_1().truncate().child(label))
         .when_some(shortcut, |row, shortcut| {
-            row.child(
-                div()
-                    .h(px(22.0))
-                    .min_w(px(34.0))
-                    .px(px(7.0))
-                    .rounded(px(11.0))
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .bg(theme.overlay_strong)
-                    .text_size(sp(12.5))
-                    .text_color(if enabled {
-                        theme.text_secondary
-                    } else {
-                        theme.text_ghost
-                    })
-                    .child(shortcut),
-            )
+            row.child(shortcut_pill(shortcut, enabled, theme))
         })
         .when(enabled, |row| {
             row.on_click(move |_, window, cx| {

@@ -416,7 +416,7 @@ impl Waku {
                     .child(
                         div()
                             .truncate()
-                            .text_size(sp(15.0))
+                            .text_heading()
                             .line_height(sp(20.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(artifact.name.clone()),
@@ -426,18 +426,18 @@ impl Waku {
                             .flex()
                             .items_center()
                             .gap(px(8.0))
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(
                                 div()
                                     .h(px(20.0))
                                     .px(px(7.0))
-                                    .rounded(px(6.0))
+                                    .rounded(radius::SMALL)
                                     .bg(theme.accent_soft)
                                     .flex()
                                     .items_center()
                                     .font_family(crate::md::render::MONO_FAMILY)
-                                    .text_size(sp(10.5))
+                                    .text_meta()
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.accent)
                                     .child(artifact.format.to_uppercase()),
@@ -483,7 +483,7 @@ impl Waku {
                         .flex()
                         .flex_col()
                         .gap(px(8.0))
-                        .child(div().text_size(sp(12.5)).child("Publish as"))
+                        .child(div().text_body().child("Publish as"))
                         // A row parent keeps the track at its content width.
                         .child(div().flex().child(modes))
                         .child(hosting_hint(runtime_copy(ui.runtime).1, &theme)),
@@ -510,7 +510,7 @@ impl Waku {
                         .gap(px(6.0))
                         .child(
                             div()
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .child(format!("Files ({})", bundle.paths.len())),
                         )
                         .child(
@@ -518,7 +518,7 @@ impl Waku {
                                 .h(px(visible * 24.0 + 14.0))
                                 .px(px(12.0))
                                 .py(px(6.0))
-                                .rounded(px(8.0))
+                                .rounded(radius::MEDIUM)
                                 .bg(theme.inset)
                                 .border_1()
                                 .border_color(theme.border)
@@ -539,7 +539,7 @@ impl Waku {
                                                 div()
                                                     .min_w_0()
                                                     .truncate()
-                                                    .text_size(sp(12.5))
+                                                    .text_body()
                                                     .text_color(theme.text_secondary)
                                                     .child(snapshot.paths[index].clone()),
                                             )
@@ -615,7 +615,7 @@ impl Waku {
                     .flex()
                     .items_center()
                     .gap(px(8.0))
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(crate::ui::motion::spin(icon(
                         "icons/loader-circle.svg",
@@ -639,7 +639,7 @@ impl Waku {
             self.control_button_tone(
                 "hosting-publish",
                 "Working…",
-                ControlTone::Primary,
+                Tone::Primary,
                 cx,
                 |this, _, cx| this.publish_hosting(cx),
             )
@@ -654,7 +654,7 @@ impl Waku {
                 "hosting-publish",
                 "icons/cloud-upload.svg",
                 "Deploy",
-                ControlTone::Primary,
+                Tone::Primary,
                 cx,
                 |this, _, cx| this.publish_hosting(cx),
             )
@@ -672,14 +672,14 @@ impl Waku {
                     .flex_1()
                     .min_w_0()
                     .whitespace_normal()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(
                         "Uploads this exact verified snapshot. Deploying again keeps the same link.",
                     ),
             )
             .child(deploy.when(ui.bundle.is_none(), |button| button.opacity(0.55)));
-        hosting_card(&theme)
+        card(&theme)
             .child(header)
             .children(body)
             .children(error)
@@ -788,7 +788,7 @@ impl Waku {
                                 div()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(sp(14.0))
+                                    .text_title()
                                     .line_height(sp(20.0))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .child(site["title"].as_str().unwrap_or("Deployment").to_owned()),
@@ -808,7 +808,7 @@ impl Waku {
                     .child(
                         div()
                             .truncate()
-                            .text_size(sp(12.0))
+                            .text_body()
                             .text_color(theme.text_tertiary)
                             .child(facts.join(" · ")),
                     ),
@@ -827,7 +827,7 @@ impl Waku {
                             "icons/globe.svg"
                         },
                         if public { "Make private" } else { "Make public" },
-                        ControlTone::Ghost,
+                        Tone::Ghost,
                         cx,
                         move |this, _, cx| {
                             this.hosting_action(
@@ -846,7 +846,7 @@ impl Waku {
                             "icons/stop.svg"
                         },
                         if stopped { "Republish" } else { "Unpublish" },
-                        ControlTone::Ghost,
+                        Tone::Ghost,
                         cx,
                         move |this, _, cx| {
                             this.hosting_action(
@@ -871,7 +871,7 @@ impl Waku {
                     .h(px(36.0))
                     .pl(px(12.0))
                     .pr(px(4.0))
-                    .rounded(px(8.0))
+                    .rounded(radius::MEDIUM)
                     .bg(theme.inset)
                     .border_1()
                     .border_color(theme.border)
@@ -893,7 +893,7 @@ impl Waku {
                             .min_w_0()
                             .truncate()
                             .font_family(crate::md::render::MONO_FAMILY)
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text)
                             .child(
                                 url.trim_start_matches("https://")
@@ -905,7 +905,7 @@ impl Waku {
                         self.control_button_tone(
                             format!("hosting-copy-{id}"),
                             "",
-                            ControlTone::Ghost,
+                            Tone::Ghost,
                             cx,
                             move |this, _, cx| {
                                 cx.write_to_clipboard(ClipboardItem::new_string(copy_url.clone()));
@@ -930,7 +930,7 @@ impl Waku {
                 format!("hosting-view-{id}"),
                 "icons/external-link.svg",
                 "Open",
-                ControlTone::Secondary,
+                Tone::Secondary,
                 cx,
                 move |this, _, cx| {
                     this.hosting_action(view.clone(), "view", serde_json::json!({}), cx)
@@ -949,7 +949,7 @@ impl Waku {
                 .child(
                     div()
                         .pb(px(2.0))
-                        .text_size(sp(12.0))
+                        .text_body()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text_tertiary)
                         .child("Versions"),
@@ -959,7 +959,7 @@ impl Waku {
             }
             versions = Some(rows);
         }
-        hosting_card(&theme)
+        card(&theme)
             .child(header)
             .child(link)
             .children(versions)
@@ -995,11 +995,11 @@ impl Waku {
                 div()
                     .flex_none()
                     .font_family(crate::md::render::MONO_FAMILY)
-                    .text_size(sp(11.5))
+                    .text_meta()
                     .text_color(theme.text_tertiary)
                     .child(format!("#{}", &rid[..rid.len().min(8)])),
             )
-            .child(div().flex_none().text_size(sp(12.5)).child(label))
+            .child(div().flex_none().text_body().child(label))
             .when(current, |row| {
                 row.child(
                     div()
@@ -1010,7 +1010,7 @@ impl Waku {
                         .bg(theme.accent_soft)
                         .flex()
                         .items_center()
-                        .text_size(sp(11.0))
+                        .text_meta()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.accent)
                         .child("Current"),
@@ -1021,7 +1021,7 @@ impl Waku {
                     div()
                         .min_w_0()
                         .truncate()
-                        .text_size(sp(12.0))
+                        .text_body()
                         .text_color(theme.text_tertiary)
                         .child(hosting_ago(at)),
                 )
@@ -1033,7 +1033,7 @@ impl Waku {
                         format!("hosting-rollback-{rid}"),
                         "icons/rewind.svg",
                         "Roll back",
-                        ControlTone::Ghost,
+                        Tone::Ghost,
                         cx,
                         move |this, _, cx| {
                             this.hosting_action(
@@ -1046,7 +1046,7 @@ impl Waku {
                     )
                     .h(px(28.0))
                     .px(px(10.0))
-                    .text_size(sp(12.5))
+                    .text_body()
                     .tooltip(Tooltip::text("Make this the live version")),
                 )
             })
@@ -1055,7 +1055,7 @@ impl Waku {
                     self.control_button_tone(
                         format!("hosting-clean-{rid}"),
                         "",
-                        ControlTone::Ghost,
+                        Tone::Ghost,
                         cx,
                         move |this, _, cx| {
                             this.remove_hosting_version(
@@ -1084,7 +1084,7 @@ impl Waku {
                         .pl(px(23.0))
                         .pb(px(8.0))
                         .whitespace_normal()
-                        .text_size(sp(12.0))
+                        .text_body()
                         .line_height(sp(17.0))
                         .text_color(theme.text_secondary)
                         .child(logs),
@@ -1117,7 +1117,7 @@ impl Waku {
                         div()
                             .size(px(32.0))
                             .flex_none()
-                            .rounded(px(9.0))
+                            .rounded(radius::MEDIUM)
                             .bg(theme.accent_soft)
                             .flex()
                             .items_center()
@@ -1126,7 +1126,7 @@ impl Waku {
                     )
                     .child(
                         div()
-                            .text_size(sp(22.0))
+                            .text_page()
                             .line_height(sp(28.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(if deploying_artifact {
@@ -1140,7 +1140,7 @@ impl Waku {
                 "hosting-back",
                 "icons/arrow-left.svg",
                 "Back",
-                ControlTone::Secondary,
+                Tone::Secondary,
                 cx,
                 |this, _, cx| {
                     let ui = &mut this.control_ui.hosting;
@@ -1176,17 +1176,11 @@ impl Waku {
             })
             .collect();
         let refresh = self
-            .control_button_tone(
-                "hosting-refresh",
-                "",
-                ControlTone::Ghost,
-                cx,
-                |this, _, cx| {
-                    if !this.control_ui.hosting.busy {
-                        this.run_hosting_request("GET", "/v1/hosting/sites".into(), None, None, cx);
-                    }
-                },
-            )
+            .control_button_tone("hosting-refresh", "", Tone::Ghost, cx, |this, _, cx| {
+                if !this.control_ui.hosting.busy {
+                    this.run_hosting_request("GET", "/v1/hosting/sites".into(), None, None, cx);
+                }
+            })
             .size(px(32.0))
             .px_0()
             .gap(px(0.0))
@@ -1209,7 +1203,7 @@ impl Waku {
                 .gap(px(8.0))
                 .child(
                     div()
-                        .text_size(sp(15.0))
+                        .text_heading()
                         .line_height(sp(20.0))
                         .font_weight(FontWeight::SEMIBOLD)
                         .child(if deploying_artifact {
@@ -1227,7 +1221,7 @@ impl Waku {
                             .bg(theme.overlay_strong)
                             .flex()
                             .items_center()
-                            .text_size(sp(11.5))
+                            .text_meta()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text_secondary)
                             .child(sites.len().to_string()),
@@ -1240,14 +1234,14 @@ impl Waku {
             section = section.child(
                 div()
                     .h(px(72.0))
-                    .rounded(px(14.0))
+                    .rounded(radius::LARGE)
                     .border_1()
                     .border_color(theme.border)
                     .flex()
                     .items_center()
                     .justify_center()
                     .gap(px(8.0))
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(crate::ui::motion::spin(icon(
                         "icons/loader-circle.svg",
@@ -1262,7 +1256,7 @@ impl Waku {
                 div()
                     .py(px(32.0))
                     .px(px(24.0))
-                    .rounded(px(14.0))
+                    .rounded(radius::LARGE)
                     .border_1()
                     .border_dashed()
                     .border_color(theme.border_strong)
@@ -1284,7 +1278,7 @@ impl Waku {
                     .child(
                         div()
                             .mt(px(4.0))
-                            .text_size(sp(14.0))
+                            .text_title()
                             .font_weight(FontWeight::MEDIUM)
                             .child(if failed {
                                 "Deployments unavailable"
@@ -1297,7 +1291,7 @@ impl Waku {
                             .max_w(px(420.0))
                             .text_center()
                             .whitespace_normal()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(if failed {
                                 "Check the message above, then refresh."
@@ -1372,12 +1366,12 @@ fn hosting_error(error: &str, theme: &Theme) -> Div {
         .overflow_hidden()
         .px(px(12.0))
         .py(px(10.0))
-        .rounded(px(10.0))
+        .rounded(radius::MEDIUM)
         .bg(theme.danger_soft)
         .flex()
         .items_start()
         .gap(px(8.0))
-        .text_size(sp(12.5))
+        .text_body()
         .line_height(sp(18.0))
         .text_color(theme.danger)
         .child(div().h(sp(18.0)).flex().items_center().child(icon(
@@ -1394,24 +1388,11 @@ fn hosting_error(error: &str, theme: &Theme) -> Div {
         )
 }
 
-/// Card stock shared by the deploy card and each site card.
-fn hosting_card(theme: &Theme) -> Div {
-    div()
-        .w_full()
-        .flex()
-        .flex_col()
-        .rounded(px(14.0))
-        .border_1()
-        .border_color(theme.ticket_border)
-        .bg(theme.ticket)
-        .shadow(elevation(theme, Elevation::Rest))
-}
-
 /// A quiet explanatory line under a form control.
 fn hosting_hint(text: &'static str, theme: &Theme) -> Div {
     div()
         .whitespace_normal()
-        .text_size(sp(12.0))
+        .text_body()
         .line_height(sp(17.0))
         .text_color(theme.text_secondary)
         .child(text)

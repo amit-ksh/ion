@@ -34,7 +34,7 @@ use gpui::{
 use gpui::{AsyncApp, ForegroundExecutor, WeakEntity};
 
 use crate::input::{InputEvent, TextInput};
-use crate::theme::{Theme, sp};
+use crate::theme::{Theme, TypeScale, radius, sp};
 use crate::ui::icon;
 use crate::ui::text_field::TextField;
 use crate::ui::tooltip::Tooltip;
@@ -2220,7 +2220,7 @@ impl BrowserView {
         let base = div()
             .id(id)
             .size(px(26.0))
-            .rounded(px(6.0))
+            .rounded(radius::SMALL)
             .flex_none()
             .flex()
             .items_center()
@@ -2359,7 +2359,7 @@ impl BrowserView {
             .child(
                 div()
                     .mt(px(14.0))
-                    .text_size(sp(13.0))
+                    .text_body()
                     .font_weight(gpui::FontWeight::MEDIUM)
                     .text_color(theme.text)
                     .child(tr!("browser.browse_web")),
@@ -2369,7 +2369,7 @@ impl BrowserView {
                     .mt(px(6.0))
                     .max_w(px(310.0))
                     .text_center()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .line_height(sp(17.0))
                     .text_color(theme.text_tertiary)
                     .whitespace_normal()
@@ -2394,7 +2394,7 @@ impl BrowserView {
             .child(
                 div()
                     .mt(px(14.0))
-                    .text_size(sp(13.0))
+                    .text_body()
                     .font_weight(gpui::FontWeight::MEDIUM)
                     .text_color(theme.text)
                     .child(tr!("browser.unavailable")),
@@ -2404,7 +2404,7 @@ impl BrowserView {
                     .mt(px(6.0))
                     .max_w(px(340.0))
                     .text_center()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .line_height(sp(17.0))
                     .text_color(theme.text_tertiary)
                     .whitespace_normal()

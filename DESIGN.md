@@ -71,16 +71,21 @@ typography:
     fontSize: "28px"
     fontWeight: 400
     lineHeight: "38px"
+  desktop-page:
+    fontFamily: ".SystemUIFont"
+    fontSize: "20px"
+    fontWeight: 600
+  desktop-heading:
+    fontFamily: ".SystemUIFont"
+    fontSize: "16px"
+    fontWeight: 600
   desktop-ticket-title:
     fontFamily: ".SystemUIFont"
-    fontSize: "13.5px"
+    fontSize: "14px"
     fontWeight: 500
-  desktop-body:
-    fontFamily: ".SystemUIFont"
-    fontSize: "13px"
   desktop-control:
     fontFamily: ".SystemUIFont"
-    fontSize: "12.5px"
+    fontSize: "13px"
     fontWeight: 500
     lineHeight: "16px"
   desktop-field-comfortable:
@@ -148,11 +153,11 @@ typography:
     fontWeight: 650
     letterSpacing: "0.06em"
 rounded:
-  tiny: "6px"
-  small: "8px"
-  medium: "12px"
-  large: "16px"
-  composer: "18px"
+  mark: "4px"
+  small: "6px"
+  medium: "8px"
+  large: "12px"
+  panel: "16px"
   pill: "999px"
   site-block: "2px"
 spacing:
@@ -170,19 +175,19 @@ components:
     backgroundColor: "{colors.dark-ticket}"
     textColor: "{colors.dark-text}"
     typography: "{typography.desktop-ticket-title}"
-    rounded: "{rounded.medium}"
+    rounded: "{rounded.large}"
     padding: "9px 12px 12px"
   desktop-ticket-needs-you-light:
     backgroundColor: "{colors.light-ticket}"
     textColor: "{colors.light-text}"
     typography: "{typography.desktop-ticket-title}"
-    rounded: "{rounded.medium}"
+    rounded: "{rounded.large}"
     padding: "9px 12px 12px"
   desktop-pass-allow:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
     typography: "{typography.desktop-control}"
-    rounded: "{rounded.small}"
+    rounded: "{rounded.medium}"
     height: "30px"
   desktop-menu-chip-filled-dark:
     backgroundColor: "{colors.dark-overlay}"
@@ -194,7 +199,7 @@ components:
   desktop-composer-dark:
     backgroundColor: "{colors.dark-composer}"
     textColor: "{colors.dark-text}"
-    rounded: "{rounded.composer}"
+    rounded: "{rounded.panel}"
     padding: "12px 0 10px"
   desktop-send:
     backgroundColor: "{colors.primary}"
@@ -205,21 +210,21 @@ components:
     backgroundColor: "{colors.dark-inset}"
     textColor: "{colors.dark-text}"
     typography: "{typography.desktop-control}"
-    rounded: "{rounded.tiny}"
+    rounded: "{rounded.small}"
     padding: "0 8px"
     height: "28px"
   desktop-field-toolbar-dark:
     backgroundColor: "{colors.dark-inset}"
     textColor: "{colors.dark-text}"
     typography: "{typography.desktop-control}"
-    rounded: "{rounded.large}"
+    rounded: "{rounded.panel}"
     padding: "0 12px"
     height: "32px"
   desktop-field-comfortable-dark:
     backgroundColor: "{colors.dark-inset}"
     textColor: "{colors.dark-text}"
     typography: "{typography.desktop-field-comfortable}"
-    rounded: "{rounded.small}"
+    rounded: "{rounded.medium}"
     padding: "0 12px"
     height: "42px"
   desktop-toggle-on:
@@ -239,13 +244,13 @@ components:
     backgroundColor: "{colors.dark-raised}"
     textColor: "{colors.dark-text}"
     typography: "{typography.desktop-control}"
-    rounded: "{rounded.medium}"
+    rounded: "{rounded.large}"
     padding: "6px"
   mobile-ticket-light:
     backgroundColor: "{colors.light-ticket}"
     textColor: "{colors.light-text}"
     typography: "{typography.mobile-ticket-title}"
-    rounded: "{rounded.medium}"
+    rounded: "{rounded.large}"
     padding: "10px 14px 14px"
   mobile-chip-dark:
     backgroundColor: "{colors.dark-overlay}"
@@ -351,13 +356,18 @@ Desktop chrome sizes are authored at the 14px default and pass through `sp()`, s
 
 ### Hierarchy
 
-- **Headline** (mono, 28px; desktop 400 / 38px line, Android 500 / 36px): the home question and onboarding. One per screen.
-- **Ticket title** (desktop 13.5px / 500; Android 15.5px / 500 / 21px): two lines max.
-- **Control** (desktop 12.5px / 500, the workhorse: 329 uses; Android 13.5px / 500): chips, segments, menu items, fields.
-- **Body** (desktop 13px; Android 15px / 22px): rows, descriptions, rail empty state.
-- **Meta** (desktop 11.5px / 500; Android 12px / 600): status pills, rail counters, legend labels.
-- **Ticket number** (mono 11.5px desktop, 12px Android, tabular): `#` plus the first four hex digits of the id, stable across renders.
+Desktop chrome has six sizes, set with `TypeScale` in `src/theme.rs`:
+
+- **Display** 28px (`text_display`): the home question and onboarding, in mono. One per screen. Android 28px / 500 / 36px line.
+- **Page** 20px (`text_page`): the name of a page.
+- **Heading** 16px (`text_heading`): panels and dialogs.
+- **Title** 14px / 500 (`text_title`): cards, tickets and form sections, two lines max. Android 15.5px / 500 / 21px.
+- **Body** 13px (`text_body`): controls, rows, fields and descriptions; the workhorse. Android 13.5px controls, 15px / 22px text.
+- **Meta** 11.5px (`text_meta`): ages, counts and states. Android 12px / 600. Ticket numbers use it in mono: `#` plus the first four hex digits of the id, stable across renders.
+
 - **Website display** (Geist 760, uppercase, -0.045em, 0.88 line): `display-xl/lg/md` clamps from 2rem to 8.75rem, with one bracketed word in `--bracket` grey (lime in night bands).
+
+**The Six Sizes Rule.** Chrome text never sets its own number. A test refuses literal sizes and corners outside `src/theme.rs`.
 
 **The Mono Means Identity Rule.** Mono marks things with an identity (ticket numbers, the home question, `@` sigils, code). It is not used for ordinary labels.
 
@@ -384,14 +394,21 @@ Android encodes Rest and Float as `elevationRest` / `elevationFloat` box-shadow 
 
 ## Shapes
 
-- **Pill** (999): chips, segments and their track, toggles, send, status pills, icon discs.
-- **12px** (`medium`): tickets, menus, cards, permission card. Ticket stub top corners are 11px inside the 1px border.
-- **8px** (`small`): ticket pass buttons, icon buttons (28px), comfortable fields.
-- **6-7px** (`tiny`): default fields, menu items, inline composer controls.
-- **16px / 18px**: toolbar search field and org canvas frame / the desktop composer.
+Desktop has five corners, in `theme::radius`, and full pills:
+
+- **Pill** (999): buttons, chips, segments and their track, toggles, send, status pills, toolbar search, icon discs.
+- **Panel** (16px): dialogs, the composer, the org canvas frame.
+- **Large** (12px): cards, tickets, menus and popovers. Something flush inside a one-pixel border uses `radius::inside`.
+- **Medium** (8px): icon buttons, tiles, comfortable fields and ticket pass buttons.
+- **Small** (6px): rows, menu items and default fields inside another surface.
+- **Mark** (4px): inline code, checkboxes and key hints.
 - **Website**: 2px CTA blocks, 14px tickets, 20-22px hero composer and night panels.
 
 ## Components
+
+### Shared parts
+
+`src/ui/parts.rs` holds the button (Primary, Secondary, Ghost), card, dialog, empty state, loading bar and shortcut pill. Pages use them instead of drawing their own. `ION_DESIGN_GALLERY=1` opens a development build on a page that shows every part in light and dark.
 
 ### Ticket card
 
@@ -399,11 +416,11 @@ Stub, perforation, body. The stub holds the mono number and an age or running cl
 
 ### Chips
 
-Desktop `MenuChip`: 28px pill (30px outlined), 10px padding, 12.5px medium. `.filled()` sits on `overlay` with a hairline border; selected moves to `overlay_strong` and `border_strong`. Composer model, effort and access chips are filled. Android `Chip`: 36px pill in a 48px target, hairline border, active = accent-soft fill and accent text, quiet = transparent.
+Desktop `MenuChip`: 28px pill (30px outlined), 10px padding, 13px medium. `.filled()` sits on `overlay` with a hairline border; selected moves to `overlay_strong` and `border_strong`. Composer model, effort and access chips are filled. Android `Chip`: 36px pill in a 48px target, hairline border, active = accent-soft fill and accent text, quiet = transparent.
 
 ### Composer
 
-Desktop: 18px card on `composer`, hairline border, Lifted, max 720px; chips row and a 32px round send that is lime when sendable and `overlay_strong` otherwise. Files dragged in light the card with an accent ring. Android: white/charcoal card with Float, 36px icon discs in 48px targets (active = accent-soft).
+Desktop: 16px-cornered card on `composer`, hairline border, Lifted, max 720px; chips row and a 32px round send that is lime when sendable and `overlay_strong` otherwise. Files dragged in light the card with an accent ring. Android: white/charcoal card with Float, 36px icon discs in 48px targets (active = accent-soft).
 
 ### Mention picker
 
@@ -419,7 +436,7 @@ A fixed 18px icon column so files, teams and apps line up. A 32px footer legend 
 
 ### Workspace
 
-- **Teams org canvas**: dotted grid, raised nodes with Lifted shadow and 14px corners scaled by zoom, connector lines in `border_strong`, a Ready / Harness missing legend.
+- **Teams org canvas**: dotted grid, raised nodes with Lifted shadow and corners scaled by zoom, connector lines in `border_strong`, a Ready / Harness missing legend.
 - **Apps**: cards with the app's identity mark from bundled marks first, then a CompanyEnrich logo fetched once and cached on disk, then a generic glyph. Never fetched from a URL during a frame.
 - **Workflows, routines**: pipelines and rows on the same raised/border vocabulary.
 

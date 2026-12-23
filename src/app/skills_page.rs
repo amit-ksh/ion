@@ -506,7 +506,7 @@ impl Waku {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_ghost)
                     .child(SharedString::from(footer)),
             )
@@ -712,14 +712,14 @@ impl Waku {
                     .gap(px(6.0))
                     .child(
                         div()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text_tertiary)
                             .child(SharedString::from(label.to_uppercase())),
                     )
                     .child(
                         div()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_ghost)
                             .child(SharedString::from(count.to_string())),
                     )
@@ -763,7 +763,7 @@ impl Waku {
                     .w_full()
                     .px(px(9.0))
                     .py(px(7.0))
-                    .rounded(px(8.0))
+                    .rounded(radius::MEDIUM)
                     .cursor_default()
                     .when(selected, |element| {
                         element.bg(theme.sidebar_item_background)
@@ -779,7 +779,7 @@ impl Waku {
                             .w(px(26.0))
                             .h(px(26.0))
                             .flex_none()
-                            .rounded(px(6.0))
+                            .rounded(radius::SMALL)
                             .bg(theme.overlay)
                             .flex()
                             .items_center()
@@ -806,7 +806,7 @@ impl Waku {
                                             .flex_1()
                                             .min_w_0()
                                             .truncate()
-                                            .text_size(sp(12.5))
+                                            .text_body()
                                             .font_weight(FontWeight::MEDIUM)
                                             .text_color(if enabled {
                                                 theme.text
@@ -819,7 +819,7 @@ impl Waku {
                                         element.child(
                                             div()
                                                 .flex_none()
-                                                .text_size(sp(12.5))
+                                                .text_body()
                                                 .text_color(theme.warning)
                                                 .child(tr!("skills.disabled_badge")),
                                         )
@@ -828,7 +828,7 @@ impl Waku {
                             .child(
                                 div()
                                     .mt(px(1.0))
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .text_color(theme.text_tertiary)
                                     .truncate()
                                     .child(SharedString::from(if skill.description.is_empty() {
@@ -966,7 +966,7 @@ impl Waku {
                 .focus_visible(|style| style.border_color(theme.accent))
                 .h(px(26.0))
                 .px(px(10.0))
-                .rounded(px(6.0))
+                .rounded(radius::SMALL)
                 .border_1()
                 .border_color(theme.border_strong)
                 .flex()
@@ -974,7 +974,7 @@ impl Waku {
                 .items_center()
                 .gap(px(5.0))
                 .cursor_default()
-                .text_size(sp(12.5))
+                .text_body()
                 .text_color(theme.text_secondary)
                 .hover(|element| element.bg(theme.overlay))
                 .child(icon(icon_path, 11.0, theme.text_tertiary))
@@ -1048,7 +1048,7 @@ impl Waku {
             .focus_visible(|style| style.border_color(theme.accent))
             .h(px(26.0))
             .px(px(10.0))
-            .rounded(px(6.0))
+            .rounded(radius::SMALL)
             .border_1()
             .border_color(if armed {
                 theme.danger
@@ -1061,7 +1061,7 @@ impl Waku {
             .items_center()
             .gap(px(5.0))
             .cursor_default()
-            .text_size(sp(12.5))
+            .text_body()
             .text_color(if armed {
                 theme.danger
             } else {
@@ -1127,7 +1127,7 @@ impl Waku {
                 .child(
                     div()
                         .font_family(crate::md::render::MONO_FAMILY)
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text_ghost)
                         .child("SKILL.md"),
                 )
@@ -1171,7 +1171,7 @@ impl Waku {
                             .w(px(38.0))
                             .h(px(38.0))
                             .flex_none()
-                            .rounded(px(9.0))
+                            .rounded(radius::MEDIUM)
                             .bg(theme.overlay)
                             .flex()
                             .items_center()
@@ -1197,7 +1197,7 @@ impl Waku {
                                         div()
                                             .min_w_0()
                                             .truncate()
-                                            .text_size(sp(15.0))
+                                            .text_heading()
                                             .font_weight(FontWeight::MEDIUM)
                                             .text_color(if enabled {
                                                 theme.text
@@ -1210,7 +1210,7 @@ impl Waku {
                                         element.child(
                                             div()
                                                 .flex_none()
-                                                .text_size(sp(12.5))
+                                                .text_body()
                                                 .text_color(theme.warning)
                                                 .child(tr!("skills.disabled_badge")),
                                         )
@@ -1219,7 +1219,7 @@ impl Waku {
                             .child(
                                 div()
                                     .mt(px(2.0))
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .text_color(theme.text_tertiary)
                                     .truncate()
                                     .child(SharedString::from(caption)),
@@ -1230,7 +1230,7 @@ impl Waku {
             .child(
                 div()
                     .mt(px(14.0))
-                    .text_size(sp(12.5))
+                    .text_body()
                     .line_height(sp(17.0))
                     .text_color(theme.text_secondary)
                     .child(SharedString::from(if skill.description.is_empty() {
@@ -1248,7 +1248,7 @@ impl Waku {
                         .items_center()
                         .gap(px(6.0))
                         .child(icon("icons/alert.svg", 11.0, theme.warning))
-                        .child(div().text_size(sp(12.5)).text_color(theme.warning).child(
+                        .child(div().text_body().text_color(theme.warning).child(
                             SharedString::from(if skill.duplicates == 1 {
                                 tr!("skills.duplicate_one")
                             } else {
@@ -1286,42 +1286,12 @@ impl Waku {
 }
 
 fn skills_empty_state(theme: &Theme) -> Div {
-    div()
-        .size_full()
-        .flex()
-        .flex_col()
-        .items_center()
-        .justify_center()
-        .gap(px(10.0))
-        .px(px(40.0))
-        .py(px(40.0))
-        .child(
-            div()
-                .w(px(44.0))
-                .h(px(44.0))
-                .rounded(px(11.0))
-                .bg(theme.overlay)
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(icon("icons/package.svg", 21.0, theme.text_tertiary)),
-        )
-        .child(
-            div()
-                .text_size(sp(13.0))
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(theme.text)
-                .child(tr!("skills.empty_title")),
-        )
-        .child(
-            div()
-                .max_w(px(420.0))
-                .text_size(sp(12.5))
-                .line_height(sp(17.0))
-                .text_color(theme.text_secondary)
-                .text_center()
-                .child(tr!("skills.empty_description")),
-        )
+    empty_state(
+        "icons/package.svg",
+        tr!("skills.empty_title"),
+        tr!("skills.empty_description"),
+        theme,
+    )
 }
 
 fn skills_detail_placeholder(theme: &Theme) -> Div {
@@ -1336,7 +1306,7 @@ fn skills_detail_placeholder(theme: &Theme) -> Div {
         .child(icon("icons/package.svg", 22.0, theme.text_ghost))
         .child(
             div()
-                .text_size(sp(12.5))
+                .text_body()
                 .text_color(theme.text_ghost)
                 .child(tr!("skills.select_placeholder")),
         )
@@ -1356,7 +1326,7 @@ fn skill_info_row(theme: &Theme, label: String, value: AnyElement, last: bool) -
             div()
                 .w(px(84.0))
                 .flex_none()
-                .text_size(sp(12.5))
+                .text_body()
                 .text_color(theme.text_tertiary)
                 .child(SharedString::from(label)),
         )
@@ -1365,7 +1335,7 @@ fn skill_info_row(theme: &Theme, label: String, value: AnyElement, last: bool) -
 
 fn plain_info_value(theme: &Theme, value: String) -> AnyElement {
     div()
-        .text_size(sp(12.5))
+        .text_body()
         .text_color(theme.text_secondary)
         .child(SharedString::from(value))
         .into_any_element()
@@ -1396,7 +1366,7 @@ fn skills_status_row(theme: &Theme, message: String) -> Div {
     div()
         .px(px(18.0))
         .py(px(16.0))
-        .text_size(sp(12.5))
+        .text_body()
         .text_color(theme.text_tertiary)
         .child(SharedString::from(message))
 }

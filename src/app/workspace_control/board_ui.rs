@@ -548,7 +548,7 @@ impl Waku {
         if let Some(error) = &ui.error {
             page = page.child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.danger)
                     .child(SharedString::from(error.clone())),
             );
@@ -563,7 +563,7 @@ impl Waku {
                 .gap(px(8.0))
                 .child(
                     div()
-                        .text_size(sp(16.0))
+                        .text_heading()
                         .text_color(theme.text)
                         .child("Write down the first task"),
                 )
@@ -571,7 +571,7 @@ impl Waku {
                     div()
                         .max_w(px(420.0))
                         .text_center()
-                        .text_size(sp(13.0))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .child("Give it to an agent, or keep it for yourself. Goals and subtasks are there when you need them."),
                 )
@@ -600,7 +600,7 @@ impl Waku {
                         .h_full()
                         .overflow_y_scroll()
                         .p(px(16.0))
-                        .rounded(px(12.0))
+                        .rounded(radius::LARGE)
                         .border_1()
                         .border_color(theme.border)
                         .bg(theme.raised)
@@ -714,9 +714,7 @@ impl Waku {
         let menu = self.menu_handle(id, cx);
         let choose = Rc::new(choose);
         dropdown_menu(
-            form_select(id, label, &theme)
-                .h(px(34.0))
-                .text_size(sp(13.0)),
+            form_select(id, label, &theme).h(px(34.0)).text_body(),
             id,
             &menu,
             MenuAlign::BelowLeft,
@@ -764,7 +762,7 @@ impl Waku {
                         .flex()
                         .items_center()
                         .gap(px(7.0))
-                        .text_size(sp(12.5))
+                        .text_body()
                         .child(div().size(px(8.0)).rounded_full().bg(color))
                         .child(
                             div()
@@ -786,7 +784,7 @@ impl Waku {
                         .tab_index(0)
                         .focus_visible(|style| style.border_color(theme.accent))
                         .p(px(11.0))
-                        .rounded(px(10.0))
+                        .rounded(radius::MEDIUM)
                         .border_1()
                         .border_color(if open == Some(id) {
                             theme.accent
@@ -802,40 +800,37 @@ impl Waku {
                         .on_activation(cx, move |this, _, cx| this.open_board_task(id, cx))
                         .child(
                             div()
-                                .text_size(sp(13.0))
+                                .text_body()
                                 .text_color(theme.text)
                                 .child(SharedString::from(card.title.clone())),
                         )
                         .child(
                             div()
-                                .text_size(sp(12.0))
+                                .text_body()
                                 .text_color(theme.text_tertiary)
                                 .child(SharedString::from(card.detail.clone())),
                         )
                         .children(card.subtasks.map(|(done, all)| {
                             div()
-                                .text_size(sp(12.0))
+                                .text_body()
                                 .text_color(theme.text_tertiary)
                                 .child(format!("{done} of {all} subtasks done"))
                         }))
                         .children(card.note.clone().map(|note| {
                             div()
-                                .text_size(sp(12.0))
+                                .text_body()
                                 .text_color(theme.text_secondary)
                                 .child(SharedString::from(note))
                         })),
                 );
             }
             if *total > cards.len() {
-                column = column.child(
-                    div()
-                        .text_size(sp(12.0))
-                        .text_color(theme.text_tertiary)
-                        .child(format!(
-                            "{} more. Choose a project or goal to narrow this down.",
-                            total - cards.len()
-                        )),
-                );
+                column = column.child(div().text_body().text_color(theme.text_tertiary).child(
+                    format!(
+                        "{} more. Choose a project or goal to narrow this down.",
+                        total - cards.len()
+                    ),
+                ));
             }
             row = row.child(column);
         }
@@ -858,7 +853,7 @@ impl Waku {
             .is_some_and(|task| task.state == BoardState::Working && task.owner.is_some());
         let label = |text: &'static str| {
             div()
-                .text_size(sp(12.5))
+                .text_body()
                 .text_color(theme.text_secondary)
                 .child(text)
         };
@@ -873,7 +868,7 @@ impl Waku {
                 .child(
                     div()
                         .flex_1()
-                        .text_size(sp(13.0))
+                        .text_body()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text)
                         .child(SharedString::from(heading)),
@@ -890,9 +885,9 @@ impl Waku {
             panel = panel.child(
                 div()
                     .p(px(10.0))
-                    .rounded(px(8.0))
+                    .rounded(radius::MEDIUM)
                     .bg(theme.inset)
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text)
                     .child(SharedString::from(note)),
             );
@@ -916,7 +911,7 @@ impl Waku {
             return panel
                 .child(
                     div()
-                        .text_size(sp(14.0))
+                        .text_title()
                         .text_color(theme.text)
                         .child(SharedString::from(
                             task.as_ref()
@@ -1210,14 +1205,14 @@ impl Waku {
             .gap(px(10.0))
             .child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.text)
                     .child(if id.is_some() { "Goal" } else { "New goal" }),
             )
             .children(project.map(|id| {
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_tertiary)
                     .child(SharedString::from(self.board_project(id)))
             }))
@@ -1289,14 +1284,14 @@ impl Waku {
             .gap(px(14.0))
             .child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.text)
                     .child("Agents"),
             )
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_tertiary)
                     .child("Agents start when you give them a task. Budgets count work Ion starts, by calendar month."),
             );
@@ -1341,7 +1336,7 @@ impl Waku {
         panel = panel.child(
             div()
                 .mt(px(6.0))
-                .text_size(sp(13.0))
+                .text_body()
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(theme.text)
                 .child("Projects"),
@@ -1378,7 +1373,7 @@ impl Waku {
         let id = key.id;
         let line = |text: String, color: Hsla| {
             div()
-                .text_size(sp(12.0))
+                .text_body()
                 .text_color(color)
                 .child(SharedString::from(text))
         };
@@ -1388,7 +1383,7 @@ impl Waku {
             .gap(px(5.0))
             .child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.text)
                     .child(SharedString::from(name)),
             )

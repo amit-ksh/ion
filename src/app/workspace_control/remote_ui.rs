@@ -226,20 +226,20 @@ impl Waku {
             })
             .child(
                 div()
-                    .text_size(sp(14.0))
+                    .text_title()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(theme.text)
                     .child(row.title.clone()),
             )
             .child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.text)
                     .child(row.detail.clone()),
             )
             .child(
                 div()
-                    .text_size(sp(12.0))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(row.handle.clone()),
             )
@@ -344,9 +344,25 @@ impl Waku {
                 this.reset_remote_executions(cx);
             },
         ));
-        let mut body=div().track_focus(&self.control_ui.focus).tab_group().flex_1().min_h_0().flex().flex_col().gap(px(12.0)).p_0().child(bar)
-   .child(div().text_size(sp(18.0)).text_color(theme.text).child("Remote executions"))
-   .child(div().text_size(sp(13.0)).text_color(theme.text_secondary).child("Saved sandbox records. Open a run to stop work or verify its original operation."));
+        let mut body = div()
+            .track_focus(&self.control_ui.focus)
+            .tab_group()
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .gap(px(12.0))
+            .p_0()
+            .child(bar)
+            .child(
+                div()
+                    .text_page()
+                    .text_color(theme.text)
+                    .child("Remote executions"),
+            )
+            .child(div().text_body().text_color(theme.text_secondary).child(
+                "Saved sandbox records. Open a run to stop work or verify its original operation.",
+            ));
         if ui.busy {
             body = body.child(
                 div()

@@ -554,7 +554,7 @@ impl Waku {
                 div()
                     .px(px(8.0))
                     .py(px(6.0))
-                    .text_size(sp(12.0))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child("Apps unavailable. Check connections in Apps, then type @@@ to retry."),
             );
@@ -567,7 +567,7 @@ impl Waku {
                     .flex()
                     .items_center()
                     .gap(px(8.0))
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_tertiary)
                     .when(loading, |row| {
                         row.child(crate::ui::motion::spin(icon(
@@ -605,7 +605,7 @@ impl Waku {
                             .occlude()
                             .w(card_bounds.size.width)
                             .max_h(px(302.0))
-                            .rounded(px(11.0))
+                            .rounded(radius::LARGE)
                             .border_1()
                             .border_color(theme.border_strong)
                             .bg(theme.raised)
@@ -643,7 +643,7 @@ impl Waku {
             .id(index)
             .h(px(30.0))
             .px(px(8.0))
-            .rounded(px(6.0))
+            .rounded(radius::SMALL)
             .flex()
             .items_center()
             .gap(px(8.0))
@@ -679,7 +679,7 @@ impl Waku {
                             .flex_none()
                             .max_w(px(260.0))
                             .truncate()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .child(matched_text(
                                 composer_text,
                                 name_ranges,
@@ -692,7 +692,7 @@ impl Waku {
                         element.child(
                             div()
                                 .flex_none()
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .text_color(theme.text_ghost)
                                 .child(hint),
                         )
@@ -702,7 +702,7 @@ impl Waku {
                             .flex_1()
                             .min_w_0()
                             .truncate()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_tertiary)
                             .child(SharedString::from(command.description.clone())),
                     )
@@ -711,12 +711,12 @@ impl Waku {
                             .h(px(18.0))
                             .px(px(5.0))
                             .flex_none()
-                            .rounded(px(4.0))
+                            .rounded(radius::MARK)
                             .border_1()
                             .border_color(theme.border)
                             .flex()
                             .items_center()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text_tertiary)
                             .child(command.scope.label()),
@@ -730,7 +730,7 @@ impl Waku {
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text)
                         .child(super::workspace_control::app_icons::display_name(
                             &scored.item.slug,
@@ -739,7 +739,7 @@ impl Waku {
                 )
                 .child(
                     div()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .child("Connected app"),
                 )
@@ -748,7 +748,7 @@ impl Waku {
                 .child(row_icon(
                     div()
                         .size(px(18.0))
-                        .rounded(px(5.0))
+                        .rounded(radius::MARK)
                         .bg(theme.accent_soft)
                         .flex()
                         .items_center()
@@ -760,31 +760,26 @@ impl Waku {
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text)
                         .child(scored.item.name.clone()),
                 )
-                .child(
-                    div()
-                        .text_size(sp(12.5))
-                        .text_color(theme.text_secondary)
-                        .child({
-                            let count = scored.item.members.len();
-                            let size = format!(
-                                "Team · {count} {}",
-                                if count == 1 { "agent" } else { "agents" }
-                            );
-                            if self
-                                .control_ui
-                                .duplicate_team_names
-                                .contains(&scored.item.name.trim().to_lowercase())
-                            {
-                                format!("{size} · {}", &scored.item.id.to_string()[..8])
-                            } else {
-                                size
-                            }
-                        }),
-                )
+                .child(div().text_body().text_color(theme.text_secondary).child({
+                    let count = scored.item.members.len();
+                    let size = format!(
+                        "Team · {count} {}",
+                        if count == 1 { "agent" } else { "agents" }
+                    );
+                    if self
+                        .control_ui
+                        .duplicate_team_names
+                        .contains(&scored.item.name.trim().to_lowercase())
+                    {
+                        format!("{size} · {}", &scored.item.id.to_string()[..8])
+                    } else {
+                        size
+                    }
+                }))
                 .into_any_element(),
             AutocompleteRow::File(scored) => {
                 let file = &scored.item;
@@ -810,7 +805,7 @@ impl Waku {
                             .flex_none()
                             .max_w(px(300.0))
                             .truncate()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .child(matched_text(
                                 name.to_owned(),
                                 highlight_byte_ranges(name, &scored.positions, name_char_offset),
@@ -820,20 +815,15 @@ impl Waku {
                             )),
                     )
                     .when(!parent.is_empty(), |element| {
-                        element.child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .truncate()
-                                .text_size(sp(12.5))
-                                .child(matched_text(
-                                    parent.to_owned(),
-                                    highlight_byte_ranges(parent, &scored.positions, 0),
-                                    theme.text_ghost,
-                                    theme.accent,
-                                    font,
-                                )),
-                        )
+                        element.child(div().flex_1().min_w_0().truncate().text_body().child(
+                            matched_text(
+                                parent.to_owned(),
+                                highlight_byte_ranges(parent, &scored.positions, 0),
+                                theme.text_ghost,
+                                theme.accent,
+                                font,
+                            ),
+                        ))
                     })
                     .into_any_element()
             }
@@ -945,14 +935,14 @@ fn mention_legend(active: TriggerKind, theme: &Theme) -> Div {
                 div()
                     .h(px(18.0))
                     .px(px(5.0))
-                    .rounded(px(4.0))
+                    .rounded(radius::MARK)
                     .border_1()
                     .border_color(if lit { theme.accent } else { theme.border })
                     .when(lit, |key| key.bg(theme.accent_soft))
                     .flex()
                     .items_center()
                     .font_family(crate::md::render::MONO_FAMILY)
-                    .text_size(sp(11.0))
+                    .text_meta()
                     .text_color(if lit {
                         theme.accent
                     } else {
@@ -962,7 +952,7 @@ fn mention_legend(active: TriggerKind, theme: &Theme) -> Div {
             )
             .child(
                 div()
-                    .text_size(sp(11.5))
+                    .text_meta()
                     .text_color(if lit {
                         theme.text_secondary
                     } else {

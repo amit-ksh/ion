@@ -662,7 +662,7 @@ impl Waku {
                     .gap(px(6.0))
                     .child(
                         div()
-                            .text_size(sp(18.0))
+                            .text_page()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text)
                             .child(heading),
@@ -670,7 +670,7 @@ impl Waku {
                     .child(
                         div()
                             .max_w(px(620.0))
-                            .text_size(sp(13.5))
+                            .text_body()
                             .line_height(sp(20.0))
                             .text_color(theme.text_secondary)
                             .child(note),
@@ -737,7 +737,7 @@ impl Waku {
                     .bg(theme.overlay)
                     .flex()
                     .items_center()
-                    .text_size(sp(11.5))
+                    .text_meta()
                     .text_color(theme.text_secondary)
                     .child(part),
             );
@@ -747,7 +747,7 @@ impl Waku {
             .tab_index(0)
             .flex_1()
             .min_w_0()
-            .rounded(px(14.0))
+            .rounded(radius::LARGE)
             .border_1()
             .border_color(theme.ticket_border)
             .bg(theme.ticket)
@@ -772,14 +772,14 @@ impl Waku {
                     .child(
                         div()
                             .font_family(mono)
-                            .text_size(sp(11.5))
+                            .text_meta()
                             .text_color(theme.text_tertiary)
                             .child(starter.summary.clone()),
                     )
                     .child(div().flex_1())
                     .child(
                         div()
-                            .text_size(sp(11.5))
+                            .text_meta()
                             .text_color(theme.text_tertiary)
                             .child(starter.origin),
                     ),
@@ -810,14 +810,14 @@ impl Waku {
                                     .gap(px(4.0))
                                     .child(
                                         div()
-                                            .text_size(sp(14.5))
+                                            .text_title()
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(theme.text)
                                             .child(starter.title.clone()),
                                     )
                                     .child(
                                         div()
-                                            .text_size(sp(13.0))
+                                            .text_body()
                                             .line_height(sp(19.0))
                                             .text_color(theme.text_secondary)
                                             .child(starter.description.clone()),
@@ -832,7 +832,7 @@ impl Waku {
                             .items_center()
                             .justify_end()
                             .gap(px(6.0))
-                            .text_size(sp(12.5))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.accent)
                             .child(starter.verb)

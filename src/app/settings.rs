@@ -967,50 +967,32 @@ impl Waku {
     ) -> AnyElement {
         let theme = Theme::current(cx);
         let id = SharedString::from(format!("credential-{}-{label}", kind.account()));
-        div()
-            .id(id)
-            .tab_group()
-            .tab_index(0)
-            .tab_stop(true)
-            .focus_visible(|style| style.border_color(theme.accent))
-            .h(px(34.0))
-            .px(px(12.0))
-            .rounded(px(7.0))
-            .border_1()
-            .border_color(theme.border_strong)
-            .flex()
-            .items_center()
-            .gap(px(7.0))
-            .text_size(sp(12.5))
-            .text_color(theme.text)
-            .hover(|element| element.bg(theme.overlay))
-            .opacity(if self.credential_busy.contains(&kind) {
-                0.5
-            } else {
-                1.0
-            })
-            .child(icon(
-                match action {
-                    CredentialAction::Set => "icons/check.svg",
-                    CredentialAction::Test => "icons/rotate-cw.svg",
-                    CredentialAction::Delete => "icons/trash.svg",
-                },
-                14.0,
-                theme.text_secondary,
-            ))
-            .child(label)
-            .on_click(
-                cx.listener(move |this, _, _, cx| this.run_credential_action(kind, action, cx)),
-            )
-            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
-                if !event.keystroke.modifiers.modified()
-                    && matches!(event.keystroke.key.as_str(), "enter" | "space")
-                {
-                    this.run_credential_action(kind, action, cx);
-                    cx.stop_propagation();
-                }
-            }))
-            .into_any_element()
+        icon_label_button(
+            id,
+            match action {
+                CredentialAction::Set => "icons/check.svg",
+                CredentialAction::Test => "icons/rotate-cw.svg",
+                CredentialAction::Delete => "icons/trash.svg",
+            },
+            label,
+            Tone::Secondary,
+            &theme,
+        )
+        .opacity(if self.credential_busy.contains(&kind) {
+            0.5
+        } else {
+            1.0
+        })
+        .on_click(cx.listener(move |this, _, _, cx| this.run_credential_action(kind, action, cx)))
+        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+            if !event.keystroke.modifiers.modified()
+                && matches!(event.keystroke.key.as_str(), "enter" | "space")
+            {
+                this.run_credential_action(kind, action, cx);
+                cx.stop_propagation();
+            }
+        }))
+        .into_any_element()
     }
 
     pub(super) fn gateway_button(
@@ -1023,24 +1005,9 @@ impl Waku {
         let busy = self
             .credential_busy
             .contains(&crate::credentials::CredentialKind::GatewayPairingToken);
-        div()
-            .id(SharedString::from(format!("gateway-{label}")))
-            .tab_group()
-            .tab_index(0)
-            .tab_stop(true)
-            .focus_visible(|style| style.border_color(theme.accent))
-            .h(px(30.0))
-            .px(px(12.0))
-            .rounded(px(7.0))
-            .border_1()
-            .border_color(theme.border_strong)
-            .flex()
-            .items_center()
-            .text_size(sp(12.5))
-            .text_color(theme.text)
-            .hover(|element| element.bg(theme.overlay))
+        let id = SharedString::from(format!("gateway-{label}"));
+        button(id, label, Tone::Secondary, &theme)
             .opacity(if busy { 0.5 } else { 1.0 })
-            .child(label)
             .on_click(cx.listener(move |this, _, _, cx| match action {
                 GatewayAction::Pair => this.pair_gateway(cx),
                 GatewayAction::Accounts => this.refresh_gateway_accounts(cx),
@@ -1112,21 +1079,21 @@ impl Waku {
             let mut card = div()
                 .w_full()
                 .p(px(18.0))
-                .rounded(px(12.0))
+                .rounded(radius::LARGE)
                 .bg(theme.raised)
                 .flex()
                 .flex_col()
                 .gap(px(8.0))
                 .child(
                     div()
-                        .text_size(sp(14.0))
+                        .text_title()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text)
                         .child(title),
                 )
                 .child(
                     div()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .child(description),
                 )
@@ -1152,14 +1119,14 @@ impl Waku {
                 )
                 .child(
                     div()
-                        .text_size(sp(12.0))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .child(status),
                 );
             if let Some(feedback) = self.credential_feedback.get(&kind) {
                 card = card.child(
                     div()
-                        .text_size(sp(12.0))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .child(feedback.clone()),
                 );
@@ -1186,7 +1153,7 @@ impl Waku {
                     .join(" · ");
                 card = card.child(
                     div()
-                        .text_size(sp(12.0))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .child(format!("Available models: {models}")),
                 );
@@ -1197,15 +1164,15 @@ impl Waku {
         let mut speech = div()
             .w_full()
             .p(px(18.0))
-            .rounded(px(12.0))
+            .rounded(radius::LARGE)
             .bg(theme.raised)
             .flex()
             .flex_col()
             .gap(px(8.0))
-            .child(div().text_size(sp(14.0)).font_weight(FontWeight::MEDIUM).text_color(theme.text).child("Speech"))
-            .child(div().text_size(sp(12.5)).text_color(theme.text_secondary)
+            .child(div().text_title().font_weight(FontWeight::MEDIUM).text_color(theme.text).child("Speech"))
+            .child(div().text_body().text_color(theme.text_secondary)
                 .child("Dictation runs on this computer with NVIDIA Parakeet TDT-CTC 110M. The first use downloads about 146 MB; later recognition uses the saved model on this computer. Paired phones send recordings here. English dictation with punctuation. Other languages are unavailable."))
-            .child(div().text_size(sp(12.0)).text_color(theme.text_secondary)
+            .child(div().text_body().text_color(theme.text_secondary)
                 .child(self.speech_runtime_status.clone().unwrap_or_else(|| "Checking local speech runtime…".into())))
             .child(self.control_button("speech-prepare-model", if self.speech_busy { "Cancel dictation setup" } else { "Download / verify Parakeet" }, cx, |this, _, cx| {
                 if this.speech_busy { this.cancel_speech_recording(cx); } else { this.prepare_local_speech_model(cx); }
@@ -1218,12 +1185,12 @@ impl Waku {
                 .focus_visible(|style| style.border_color(theme.accent))
                 .h(px(34.0))
                 .px(px(12.0))
-                .rounded(px(7.0))
+                .rounded(radius::SMALL)
                 .border_1()
                 .border_color(theme.border_strong)
                 .flex()
                 .items_center()
-                .text_size(sp(12.5))
+                .text_body()
                 .text_color(theme.text)
                 .child(if self.speech_busy { "Transcribing…" } else { "Transcribe WAV…" })
                 .on_click(cx.listener(|this, _, _, cx| this.choose_speech_wav(cx)))
@@ -1238,7 +1205,7 @@ impl Waku {
         if let Some(feedback) = &self.speech_feedback {
             speech = speech.child(
                 div()
-                    .text_size(sp(12.0))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(feedback.clone()),
             );
@@ -1254,9 +1221,9 @@ impl Waku {
                     .max_h(px(140.0))
                     .overflow_y_scroll()
                     .p(px(8.0))
-                    .rounded(px(7.0))
+                    .rounded(radius::SMALL)
                     .bg(theme.inset)
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text)
                     .child(transcript.clone()),
             );
@@ -1270,12 +1237,12 @@ impl Waku {
                         .focus_visible(|style| style.border_color(theme.accent))
                         .h(px(34.0))
                         .px(px(12.0))
-                        .rounded(px(7.0))
+                        .rounded(radius::SMALL)
                         .border_1()
                         .border_color(theme.border_strong)
                         .flex()
                         .items_center()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text)
                         .child("Insert into composer")
                         .on_click(cx.listener(|this, _, window, cx| {
@@ -1306,10 +1273,10 @@ impl Waku {
             CredentialStatus::MemoryOnly => "Paired for this app session only",
         };
         let mut gateway = div()
-            .w_full().p(px(18.0)).rounded(px(12.0)).bg(theme.raised)
+            .w_full().p(px(18.0)).rounded(radius::LARGE).bg(theme.raised)
             .flex().flex_col().gap(px(8.0))
-            .child(div().text_size(sp(14.0)).font_weight(FontWeight::MEDIUM).text_color(theme.text).child("Personal gateway"))
-            .child(div().text_size(sp(12.5)).text_color(theme.text_secondary)
+            .child(div().text_title().font_weight(FontWeight::MEDIUM).text_color(theme.text).child("Personal gateway"))
+            .child(div().text_body().text_color(theme.text_secondary)
                 .child("Open /owner on your gateway, create a one-use invite, then pair this desktop. Remote gateways require HTTPS. The device token uses your OS vault when available."))
             .child(TextField::new("gateway-url", self.gateway_url_input.clone()).w_full())
             .child(TextField::new("gateway-invite", self.gateway_invite_input.clone()).w_full())
@@ -1323,19 +1290,20 @@ impl Waku {
                 if self.gateway_effect_expanded { "Hide action form" } else { "Propose test action" },
                 cx,
             ))
-            .child(div().text_size(sp(12.0)).text_color(theme.text_secondary).child(gateway_status));
+            .child(div().text_body().text_color(theme.text_secondary).child(gateway_status));
         if let Some(feedback) = self.credential_feedback.get(&gateway_kind) {
             gateway = gateway.child(
                 div()
-                    .text_size(sp(12.0))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(feedback.clone()),
             );
         }
         for account in &self.gateway_accounts {
-            gateway = gateway.child(div().text_size(sp(12.0)).text_color(theme.text).child(
-                format!("{} · {} · {}", account.toolkit, account.id, account.status),
-            ));
+            gateway = gateway.child(div().text_body().text_color(theme.text).child(format!(
+                "{} · {} · {}",
+                account.toolkit, account.id, account.status
+            )));
         }
         if self.gateway_effect_expanded {
             let mut form = div()
@@ -1343,7 +1311,7 @@ impl Waku {
                 .flex()
                 .flex_col()
                 .gap(px(8.0))
-                .child(div().text_size(sp(12.0)).text_color(theme.text_secondary)
+                .child(div().text_body().text_color(theme.text_secondary)
                     .child("Submit an exact test action to your gateway. The owner must review and execute it separately in /owner. Use a disposable account and a harmless target."));
             for (name, label) in [
                 ("toolkit", "Toolkit"),
@@ -1360,12 +1328,7 @@ impl Waku {
                         .flex()
                         .flex_col()
                         .gap(px(4.0))
-                        .child(
-                            div()
-                                .text_size(sp(12.0))
-                                .text_color(theme.text)
-                                .child(label),
-                        )
+                        .child(div().text_body().text_color(theme.text).child(label))
                         .child(
                             TextField::new(
                                 SharedString::from(format!("gateway-effect-{name}")),
@@ -1386,7 +1349,7 @@ impl Waku {
             gateway = gateway
                 .child(
                     div()
-                        .text_size(sp(12.0))
+                        .text_body()
                         .text_color(theme.text)
                         .child(format!("Proposal {} · {}", proposal.id, proposal.status)),
                 )
@@ -1420,21 +1383,21 @@ impl Waku {
         } else {
             "Prepare sandbox"
         };
-        content = content.child(div().p(px(18.0)).rounded(px(12.0)).bg(theme.raised)
+        content = content.child(div().p(px(18.0)).rounded(radius::LARGE).bg(theme.raised)
             .flex().flex_col().gap(px(14.0))
             .child(div().flex().items_center().gap(px(16.0))
                 .child(div().flex_1().min_w_0().flex().flex_col().gap(px(6.0))
-                    .child(div().text_size(sp(14.0)).font_weight(FontWeight::MEDIUM).text_color(theme.text).child("Token Factory sandbox"))
-                    .child(div().text_size(sp(12.5)).text_color(theme.text_secondary).child("Run sandbox agents and approved commands in your own Token Factory project. Ion builds a private sandbox image there when you save your AI project. Your local project is not uploaded automatically.")))
-                .child(div().text_size(sp(12.0)).text_color(theme.text_secondary).child(if sandbox_enabled { "On" } else { "Off" }))
+                    .child(div().text_title().font_weight(FontWeight::MEDIUM).text_color(theme.text).child("Token Factory sandbox"))
+                    .child(div().text_body().text_color(theme.text_secondary).child("Run sandbox agents and approved commands in your own Token Factory project. Ion builds a private sandbox image there when you save your AI project. Your local project is not uploaded automatically.")))
+                .child(div().text_body().text_color(theme.text_secondary).child(if sandbox_enabled { "On" } else { "Off" }))
                 .child(toggle_switch("tokenfactory-sandbox-toggle", sandbox_enabled, false, theme, cx,
                     move |this, _, cx| { this.state.set_nebius_sandbox_enabled(!sandbox_enabled); this.save(); cx.notify(); })))
             .child(div().flex().items_center().gap(px(12.0))
-                .child(div().flex_1().min_w_0().text_size(sp(12.5)).text_color(sandbox_status.1).child(sandbox_status.0))
+                .child(div().flex_1().min_w_0().text_body().text_color(sandbox_status.1).child(sandbox_status.0))
                 .child(div().id("tokenfactory-sandbox-prepare")
-                    .h(px(34.0)).px(px(12.0)).rounded(px(7.0)).border_1().border_color(theme.border_strong)
+                    .h(px(34.0)).px(px(12.0)).rounded(radius::SMALL).border_1().border_color(theme.border_strong)
                     .flex().flex_none().items_center().gap(px(7.0))
-                    .text_size(sp(12.5)).text_color(theme.text)
+                    .text_body().text_color(theme.text)
                     .opacity(if can_prepare { 1.0 } else { 0.5 })
                     .when(can_prepare, |b| b.cursor_pointer().hover(|b| b.bg(theme.overlay))
                         .on_click(cx.listener(|this, _, _, cx| this.prepare_personal_sandbox(cx))))
@@ -1491,12 +1454,12 @@ impl Waku {
                     .focus_visible(|style| style.border_1().border_color(theme.accent))
                     .h(px(36.0))
                     .px(px(11.0))
-                    .rounded(px(8.0))
+                    .rounded(radius::MEDIUM)
                     .flex()
                     .items_center()
                     .gap(px(10.0))
                     .cursor_default()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(if selected {
                         theme.text
                     } else {
@@ -1544,12 +1507,12 @@ impl Waku {
                         .focus_visible(|style| style.border_1().border_color(theme.accent))
                         .h(px(34.0))
                         .px(px(9.0))
-                        .rounded(px(8.0))
+                        .rounded(radius::MEDIUM)
                         .flex()
                         .items_center()
                         .gap(px(9.0))
                         .cursor_default()
-                        .text_size(sp(13.0))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .hover(|element| element.bg(theme.overlay))
                         .active(|element| element.bg(theme.overlay_strong))
@@ -1712,7 +1675,7 @@ impl Waku {
                 div()
                     .pt(px(2.0))
                     .flex_none()
-                    .text_size(sp(22.0))
+                    .text_page()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(theme.text)
                     .child(match page {
@@ -1930,14 +1893,14 @@ impl Waku {
                 .w_full()
                 .px(px(20.0))
                 .py(px(16.0))
-                .rounded(px(14.0))
+                .rounded(radius::LARGE)
                 .border_1()
                 .border_color(theme.border)
                 .shadow(elevation(&theme, Elevation::Rest))
                 .bg(theme.raised)
                 .child(
                     div()
-                        .text_size(sp(13.5))
+                        .text_body()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text)
                         .child(tr!("daemon.external_title")),
@@ -1945,7 +1908,7 @@ impl Waku {
                 .child(
                     div()
                         .mt(px(5.0))
-                        .text_size(sp(12.5))
+                        .text_body()
                         .line_height(sp(18.0))
                         .text_color(theme.text_secondary)
                         .child(tr!("daemon.external_description")),
@@ -1975,14 +1938,14 @@ impl Waku {
             .tab_index(0)
             .h(px(29.0))
             .px(px(11.0))
-            .rounded(px(7.0))
+            .rounded(radius::SMALL)
             .border_1()
             .border_color(theme.border_strong)
             .flex()
             .items_center()
             .justify_center()
             .cursor_default()
-            .text_size(sp(12.5))
+            .text_body()
             .text_color(theme.text_secondary)
             .opacity(if apply_disabled { 0.55 } else { 1.0 })
             .focus_visible(|style| style.border_color(theme.accent))
@@ -2015,14 +1978,14 @@ impl Waku {
             .tab_index(0)
             .h(px(27.0))
             .px(px(9.0))
-            .rounded(px(6.0))
+            .rounded(radius::SMALL)
             .border_1()
             .border_color(theme.border_strong)
             .flex()
             .items_center()
             .gap(px(5.0))
             .cursor_default()
-            .text_size(sp(12.5))
+            .text_body()
             .text_color(theme.text_secondary)
             .focus_visible(|style| style.border_color(theme.accent))
             .hover(|element| element.bg(theme.overlay))
@@ -2063,7 +2026,7 @@ impl Waku {
             .id("reveal-daemon-token")
             .tab_index(0)
             .size(px(27.0))
-            .rounded(px(6.0))
+            .rounded(radius::SMALL)
             .border_1()
             .border_color(theme.border_strong)
             .flex()
@@ -2106,14 +2069,14 @@ impl Waku {
             .tab_index(0)
             .h(px(27.0))
             .px(px(9.0))
-            .rounded(px(6.0))
+            .rounded(radius::SMALL)
             .border_1()
             .border_color(theme.border_strong)
             .flex()
             .items_center()
             .gap(px(5.0))
             .cursor_default()
-            .text_size(sp(12.5))
+            .text_body()
             .text_color(theme.text_secondary)
             .focus_visible(|style| style.border_color(theme.accent))
             .hover(|element| element.bg(theme.overlay))
@@ -2150,13 +2113,13 @@ impl Waku {
             .tab_index(0)
             .h(px(27.0))
             .px(px(9.0))
-            .rounded(px(6.0))
+            .rounded(radius::SMALL)
             .border_1()
             .border_color(theme.border_strong)
             .flex()
             .items_center()
             .cursor_default()
-            .text_size(sp(12.5))
+            .text_body()
             .text_color(theme.text_secondary)
             .opacity(if pending { 0.55 } else { 1.0 })
             .focus_visible(|style| style.border_color(theme.accent))
@@ -2188,7 +2151,7 @@ impl Waku {
                     .min_h(px(66.0))
                     .px(px(20.0))
                     .py(px(13.0))
-                    .rounded(px(14.0))
+                    .rounded(radius::LARGE)
                     .border_1()
                     .border_color(theme.border)
                     .shadow(elevation(&theme, Elevation::Rest))
@@ -2207,7 +2170,7 @@ impl Waku {
                                     .gap(px(7.0))
                                     .child(
                                         div()
-                                            .text_size(sp(13.5))
+                                            .text_body()
                                             .font_weight(FontWeight::MEDIUM)
                                             .text_color(theme.text)
                                             .child(tr!("daemon.expose_title")),
@@ -2217,7 +2180,7 @@ impl Waku {
                                             .px(px(6.0))
                                             .py(px(2.0))
                                             .rounded_full()
-                                            .text_size(sp(12.5))
+                                            .text_body()
                                             .text_color(if enabled {
                                                 theme.success
                                             } else {
@@ -2238,7 +2201,7 @@ impl Waku {
                                     .mt(px(5.0))
                                     .min_w_0()
                                     .whitespace_normal()
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .line_height(sp(18.0))
                                     .text_color(theme.text_secondary)
                                     .child(tr!("daemon.expose_description")),
@@ -2251,14 +2214,14 @@ impl Waku {
                     div()
                         .px(px(20.0))
                         .py(px(15.0))
-                        .rounded(px(14.0))
+                        .rounded(radius::LARGE)
                         .border_1()
                         .border_color(theme.border)
                         .shadow(elevation(&theme, Elevation::Rest))
                         .bg(theme.raised)
                         .child(
                             div()
-                                .text_size(sp(13.5))
+                                .text_body()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text)
                                 .child(tr!("daemon.connection_title")),
@@ -2268,7 +2231,7 @@ impl Waku {
                                 .mt(px(4.0))
                                 .min_w_0()
                                 .whitespace_normal()
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .line_height(sp(16.0))
                                 .text_color(theme.text_secondary)
                                 .child(tr!("daemon.connection_description")),
@@ -2285,7 +2248,7 @@ impl Waku {
                                         .min_w_0()
                                         .child(
                                             div()
-                                                .text_size(sp(12.5))
+                                                .text_body()
                                                 .font_weight(FontWeight::MEDIUM)
                                                 .text_color(theme.text)
                                                 .child(tr!("daemon.port")),
@@ -2294,7 +2257,7 @@ impl Waku {
                                             div()
                                                 .mt(px(3.0))
                                                 .whitespace_normal()
-                                                .text_size(sp(12.5))
+                                                .text_body()
                                                 .line_height(sp(14.0))
                                                 .text_color(theme.text_tertiary)
                                                 .child(tr!("daemon.port_description")),
@@ -2322,7 +2285,7 @@ impl Waku {
                                         .min_w_0()
                                         .child(
                                             div()
-                                                .text_size(sp(12.5))
+                                                .text_body()
                                                 .font_weight(FontWeight::MEDIUM)
                                                 .text_color(theme.text)
                                                 .child(tr!("daemon.allowed_origins")),
@@ -2331,7 +2294,7 @@ impl Waku {
                                             div()
                                                 .mt(px(3.0))
                                                 .whitespace_normal()
-                                                .text_size(sp(12.5))
+                                                .text_body()
                                                 .line_height(sp(14.0))
                                                 .text_color(theme.text_tertiary)
                                                 .child(tr!("daemon.allowed_origins_description")),
@@ -2356,14 +2319,14 @@ impl Waku {
                     div()
                         .px(px(20.0))
                         .py(px(15.0))
-                        .rounded(px(14.0))
+                        .rounded(radius::LARGE)
                         .border_1()
                         .border_color(theme.border)
                         .shadow(elevation(&theme, Elevation::Rest))
                         .bg(theme.raised)
                         .child(
                             div()
-                                .text_size(sp(13.5))
+                                .text_body()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text)
                                 .child(tr!("daemon.credentials_title")),
@@ -2373,7 +2336,7 @@ impl Waku {
                                 .mt(px(4.0))
                                 .min_w_0()
                                 .whitespace_normal()
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .line_height(sp(16.0))
                                 .text_color(theme.text_secondary)
                                 .child(tr!("daemon.credentials_description")),
@@ -2390,7 +2353,7 @@ impl Waku {
                                         .w(px(108.0))
                                         .flex_none()
                                         .whitespace_nowrap()
-                                        .text_size(sp(12.5))
+                                        .text_body()
                                         .text_color(theme.text_tertiary)
                                         .child(tr!("daemon.websocket_url")),
                                 )
@@ -2400,7 +2363,7 @@ impl Waku {
                                         .min_w_0()
                                         .truncate()
                                         .font_family(".SystemUIFontMonospaced")
-                                        .text_size(sp(12.5))
+                                        .text_body()
                                         .text_color(theme.text)
                                         .child(SharedString::from(format!(
                                             "ws://{}:{port}",
@@ -2422,7 +2385,7 @@ impl Waku {
                                         .w(px(108.0))
                                         .flex_none()
                                         .whitespace_nowrap()
-                                        .text_size(sp(12.5))
+                                        .text_body()
                                         .text_color(theme.text_tertiary)
                                         .child(tr!("daemon.token")),
                                 )
@@ -2432,7 +2395,7 @@ impl Waku {
                                         .min_w_0()
                                         .truncate()
                                         .font_family(".SystemUIFontMonospaced")
-                                        .text_size(sp(12.5))
+                                        .text_body()
                                         .text_color(theme.text)
                                         .child(SharedString::from(if token_revealed {
                                             token.clone()
@@ -2450,7 +2413,7 @@ impl Waku {
                                 .mt(px(7.0))
                                 .px(px(10.0))
                                 .py(px(8.0))
-                                .rounded(px(8.0))
+                                .rounded(radius::MEDIUM)
                                 .bg(theme.inset)
                                 .w_full()
                                 .min_w_0()
@@ -2462,7 +2425,7 @@ impl Waku {
                                         .flex_1()
                                         .min_w_0()
                                         .whitespace_normal()
-                                        .text_size(sp(12.5))
+                                        .text_body()
                                         .line_height(sp(15.0))
                                         .text_color(theme.text_secondary)
                                         .child(tr!("daemon.security_warning")),
@@ -2740,7 +2703,7 @@ impl Waku {
             .w_full()
             .flex()
             .flex_col()
-            .rounded(px(14.0))
+            .rounded(radius::LARGE)
             .border_1()
             .border_color(theme.border)
             .shadow(elevation(&theme, Elevation::Rest))
@@ -2761,7 +2724,7 @@ impl Waku {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_size(sp(13.5))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(theme.text)
                                     .child(tr!("settings.theme")),
@@ -2769,7 +2732,7 @@ impl Waku {
                             .child(
                                 div()
                                     .mt(px(5.0))
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .line_height(sp(18.0))
                                     .text_color(theme.text_secondary)
                                     .child(tr!("settings.theme_description")),
@@ -2793,7 +2756,7 @@ impl Waku {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_size(sp(13.5))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(theme.text)
                                     .child(tr!("language.title")),
@@ -2801,7 +2764,7 @@ impl Waku {
                             .child(
                                 div()
                                     .mt(px(5.0))
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .line_height(sp(18.0))
                                     .text_color(theme.text_secondary)
                                     .child(tr!("language.description")),
@@ -2825,7 +2788,7 @@ impl Waku {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_size(sp(13.5))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(theme.text)
                                     .child(tr!("settings.ui_font_size")),
@@ -2833,7 +2796,7 @@ impl Waku {
                             .child(
                                 div()
                                     .mt(px(5.0))
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .line_height(sp(18.0))
                                     .text_color(theme.text_secondary)
                                     .child(tr!("settings.ui_font_size_description")),
@@ -2857,7 +2820,7 @@ impl Waku {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_size(sp(13.5))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(theme.text)
                                     .child(tr!("settings.code_font_size")),
@@ -2865,7 +2828,7 @@ impl Waku {
                             .child(
                                 div()
                                     .mt(px(5.0))
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .line_height(sp(18.0))
                                     .text_color(theme.text_secondary)
                                     .child(tr!("settings.code_font_size_description")),
@@ -2942,14 +2905,14 @@ impl Waku {
             .focus_visible(|style| style.border_color(theme.accent))
             .h(px(28.0))
             .px(px(11.0))
-            .rounded(px(7.0))
+            .rounded(radius::SMALL)
             .border_1()
             .border_color(theme.border_strong)
             .flex()
             .items_center()
             .gap(px(6.0))
             .cursor_default()
-            .text_size(sp(12.5))
+            .text_body()
             .text_color(theme.text_secondary)
             .opacity(if checking { 0.6 } else { 1.0 })
             .hover(|element| element.bg(theme.overlay))
@@ -3056,7 +3019,7 @@ impl Waku {
                         .w(px(30.0))
                         .h(px(30.0))
                         .flex_none()
-                        .rounded(px(7.0))
+                        .rounded(radius::SMALL)
                         .bg(theme.overlay)
                         .flex()
                         .items_center()
@@ -3091,7 +3054,7 @@ impl Waku {
                                 .gap(px(7.0))
                                 .child(
                                     div()
-                                        .text_size(sp(12.5))
+                                        .text_body()
                                         .font_weight(FontWeight::MEDIUM)
                                         .text_color(if installed {
                                             theme.text
@@ -3104,7 +3067,7 @@ impl Waku {
                                     element.child(
                                         div()
                                             .font_family(crate::md::render::MONO_FAMILY)
-                                            .text_size(sp(12.5))
+                                            .text_body()
                                             .text_color(theme.text_tertiary)
                                             .child(SharedString::from(format!("v{version}"))),
                                     )
@@ -3113,7 +3076,7 @@ impl Waku {
                         .child(
                             div()
                                 .mt(px(3.0))
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .text_color(theme.text_tertiary)
                                 .child(detail),
                         ),
@@ -3141,7 +3104,7 @@ impl Waku {
             .w_full()
             .px(px(20.0))
             .py(px(14.0))
-            .rounded(px(14.0))
+            .rounded(radius::LARGE)
             .border_1()
             .border_color(theme.border)
             .shadow(elevation(&theme, Elevation::Rest))
@@ -3157,7 +3120,7 @@ impl Waku {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_size(sp(13.5))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(theme.text)
                                     .child(tr!("providers.coding_agents")),
@@ -3165,7 +3128,7 @@ impl Waku {
                             .child(
                                 div()
                                     .mt(px(5.0))
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .line_height(sp(18.0))
                                     .text_color(theme.text_secondary)
                                     .child(tr!("providers.description")),
@@ -3182,7 +3145,7 @@ impl Waku {
                             .when_some(checked_label, |element, label| {
                                 element.child(
                                     div()
-                                        .text_size(sp(12.5))
+                                        .text_body()
                                         .text_color(theme.text_ghost)
                                         .child(SharedString::from(label)),
                                 )
@@ -3224,14 +3187,14 @@ impl Waku {
             .focus_visible(|style| style.border_color(theme.accent))
             .h(px(29.0))
             .px(px(10.0))
-            .rounded(px(7.0))
+            .rounded(radius::SMALL)
             .border_1()
             .border_color(theme.border_strong)
             .flex()
             .flex_none()
             .items_center()
             .cursor_default()
-            .text_size(sp(12.5))
+            .text_body()
             .text_color(theme.text_secondary)
             .hover(|element| element.bg(theme.overlay))
             .child(tr!("common.reset"))
@@ -3249,14 +3212,14 @@ impl Waku {
             .gap(px(5.0))
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.text)
                     .child(tr!("providers.binary_path")),
             )
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .line_height(sp(15.0))
                     .text_color(theme.text_tertiary)
                     .child(SharedString::from(tr!(
@@ -3282,7 +3245,7 @@ impl Waku {
             )
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_ghost)
                     .child(SharedString::from(caption)),
             )
@@ -3413,7 +3376,7 @@ impl Waku {
             allowed_apps = allowed_apps.child(
                 div()
                     .py(px(12.0))
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_tertiary)
                     .child(tr!("computer_use.no_always_allowed_apps")),
             );
@@ -3436,9 +3399,9 @@ impl Waku {
                                 .w(px(32.0))
                                 .h(px(32.0))
                                 .flex_none()
-                                .rounded(px(7.0))
+                                .rounded(radius::SMALL)
                                 .when_some(app_icon, |element, app_icon| {
-                                    element.child(img(app_icon).size_full().rounded(px(7.0)))
+                                    element.child(img(app_icon).size_full().rounded(radius::SMALL))
                                 }),
                         )
                         .child(
@@ -3447,7 +3410,7 @@ impl Waku {
                                 .min_w_0()
                                 .child(
                                     div()
-                                        .text_size(sp(12.5))
+                                        .text_body()
                                         .font_weight(FontWeight::MEDIUM)
                                         .text_color(theme.text)
                                         .child(SharedString::from(grant.app_name.clone())),
@@ -3455,7 +3418,7 @@ impl Waku {
                                 .child(
                                     div()
                                         .mt(px(2.0))
-                                        .text_size(sp(12.5))
+                                        .text_body()
                                         .text_color(theme.text_tertiary)
                                         .truncate()
                                         .child(SharedString::from(grant.bundle_id.clone())),
@@ -3466,13 +3429,13 @@ impl Waku {
                                 .id(SharedString::from(format!("revoke-computer-app-{key}")))
                                 .h(px(25.0))
                                 .px(px(9.0))
-                                .rounded(px(6.0))
+                                .rounded(radius::SMALL)
                                 .border_1()
                                 .border_color(theme.border_strong)
                                 .flex()
                                 .items_center()
                                 .cursor_default()
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .text_color(theme.text_secondary)
                                 .hover(|element| element.bg(theme.overlay).text_color(theme.danger))
                                 .child(tr!("common.revoke"))
@@ -3494,7 +3457,7 @@ impl Waku {
                 div()
                     .px(px(20.0))
                     .py(px(14.0))
-                    .rounded(px(14.0))
+                    .rounded(radius::LARGE)
                     .border_1()
                     .border_color(theme.border)
                     .shadow(elevation(&theme, Elevation::Rest))
@@ -3508,7 +3471,7 @@ impl Waku {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_size(sp(13.5))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(theme.text)
                                     .child(tr!("computer_use.allow_apps")),
@@ -3516,7 +3479,7 @@ impl Waku {
                             .child(
                                 div()
                                     .mt(px(5.0))
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .line_height(sp(18.0))
                                     .text_color(theme.text_secondary)
                                     .child(tr!("computer_use.availability")),
@@ -3536,14 +3499,14 @@ impl Waku {
                     div()
                         .px(px(20.0))
                         .py(px(14.0))
-                        .rounded(px(14.0))
+                        .rounded(radius::LARGE)
                         .border_1()
                         .border_color(theme.border)
                         .shadow(elevation(&theme, Elevation::Rest))
                         .bg(theme.raised)
                         .child(
                             div()
-                                .text_size(sp(13.5))
+                                .text_body()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text)
                                 .child(tr!("computer_use.macos_access")),
@@ -3551,7 +3514,7 @@ impl Waku {
                         .child(
                             div()
                                 .mt(px(4.0))
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .text_color(theme.text_secondary)
                                 .child(SharedString::from(tr!(
                                     "computer_use.helper_access",
@@ -3580,14 +3543,14 @@ impl Waku {
                                     .id("recheck-computer-permissions")
                                     .h(px(28.0))
                                     .px(px(11.0))
-                                    .rounded(px(7.0))
+                                    .rounded(radius::SMALL)
                                     .border_1()
                                     .border_color(theme.border_strong)
                                     .text_color(theme.text_secondary)
                                     .flex()
                                     .items_center()
                                     .cursor_default()
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .opacity(if pending { 0.6 } else { 1.0 })
                                     .child(if pending {
                                         tr!("common.checking")
@@ -3606,14 +3569,14 @@ impl Waku {
                     div()
                         .px(px(20.0))
                         .py(px(14.0))
-                        .rounded(px(14.0))
+                        .rounded(radius::LARGE)
                         .border_1()
                         .border_color(theme.border)
                         .shadow(elevation(&theme, Elevation::Rest))
                         .bg(theme.raised)
                         .child(
                             div()
-                                .text_size(sp(13.5))
+                                .text_body()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text)
                                 .child(tr!("computer_use.desktop_access")),
@@ -3621,7 +3584,7 @@ impl Waku {
                         .child(
                             div()
                                 .mt(px(5.0))
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .line_height(sp(18.0))
                                 .text_color(theme.text_secondary)
                                 .child(if cfg!(target_os = "windows") {
@@ -3636,14 +3599,14 @@ impl Waku {
                 div()
                     .px(px(20.0))
                     .py(px(14.0))
-                    .rounded(px(14.0))
+                    .rounded(radius::LARGE)
                     .border_1()
                     .border_color(theme.border)
                     .shadow(elevation(&theme, Elevation::Rest))
                     .bg(theme.raised)
                     .child(
                         div()
-                            .text_size(sp(13.5))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text)
                             .child(tr!("computer_use.always_allowed_apps")),
@@ -3651,7 +3614,7 @@ impl Waku {
                     .child(
                         div()
                             .mt(px(4.0))
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(tr!("computer_use.always_allowed_apps_description")),
                     )
@@ -3879,7 +3842,7 @@ pub(super) fn settings_group(theme: &Theme) -> Div {
     div()
         .mt(px(16.0))
         .w_full()
-        .rounded(px(14.0))
+        .rounded(radius::LARGE)
         .border_1()
         .border_color(theme.border)
         .bg(theme.raised)
@@ -3911,7 +3874,7 @@ pub(super) fn settings_row(
                 .min_w_0()
                 .child(
                     div()
-                        .text_size(sp(13.5))
+                        .text_body()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text)
                         .child(title.into()),
@@ -3919,7 +3882,7 @@ pub(super) fn settings_row(
                 .child(
                     div()
                         .mt(px(4.0))
-                        .text_size(sp(12.5))
+                        .text_body()
                         .line_height(sp(18.0))
                         .text_color(theme.text_secondary)
                         .child(description.into()),
@@ -3970,12 +3933,12 @@ fn permission_status_row(
             .id(id)
             .h(px(25.0))
             .px(px(4.0))
-            .rounded(px(6.0))
+            .rounded(radius::SMALL)
             .flex()
             .items_center()
             .gap(px(5.0))
             .cursor_default()
-            .text_size(sp(12.5))
+            .text_body()
             .text_color(theme.success)
             .child(icon("icons/check.svg", 12.0, theme.success))
             .child(tr!("computer_use.access_granted"))
@@ -3984,13 +3947,13 @@ fn permission_status_row(
             .id(id)
             .h(px(25.0))
             .px(px(9.0))
-            .rounded(px(6.0))
+            .rounded(radius::SMALL)
             .border_1()
             .border_color(theme.border_strong)
             .flex()
             .items_center()
             .cursor_default()
-            .text_size(sp(12.5))
+            .text_body()
             .text_color(theme.text_secondary)
             .hover(|element| element.bg(theme.overlay).text_color(theme.text))
             .child(tr!("computer_use.grant_access"))
@@ -4013,7 +3976,7 @@ fn permission_status_row(
                 .min_w_0()
                 .child(
                     div()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text)
                         .child(name),
@@ -4021,7 +3984,7 @@ fn permission_status_row(
                 .child(
                     div()
                         .mt(px(2.0))
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text_tertiary)
                         .child(description),
                 ),

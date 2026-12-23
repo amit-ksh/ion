@@ -366,7 +366,7 @@ impl Waku {
                 .flex_wrap()
                 .gap(px(8.0))
                 .items_center()
-                .text_size(sp(12.5))
+                .text_body()
                 .text_color(theme.text_secondary)
                 .child(icon("icons/fork.svg", 14.0, theme.text_secondary))
                 .child(

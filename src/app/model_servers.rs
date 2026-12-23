@@ -196,7 +196,7 @@ impl Waku {
         let ui = &self.model_servers;
         let line = |text: String, color: Hsla| {
             div()
-                .text_size(sp(12.5))
+                .text_body()
                 .line_height(sp(17.0))
                 .text_color(color)
                 .child(SharedString::from(text))
@@ -204,14 +204,14 @@ impl Waku {
         let mut card = div()
             .w_full()
             .p(px(18.0))
-            .rounded(px(12.0))
+            .rounded(radius::LARGE)
             .bg(theme.raised)
             .flex()
             .flex_col()
             .gap(px(10.0))
             .child(
                 div()
-                    .text_size(sp(14.0))
+                    .text_title()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.text)
                     .child(tr!("model_servers.title")),

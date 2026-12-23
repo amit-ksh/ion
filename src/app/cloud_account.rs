@@ -449,47 +449,17 @@ impl Waku {
         };
         let disabled =
             unavailable || (self.cloud_ui.busy && !matches!(action, CloudAction::Cancel));
-        div()
-            .id(SharedString::from(format!("cloud-{label}")))
+        // Signing in is the one primary action here, so it alone carries the
+        // lime fill.
+        let tone = if matches!(action, CloudAction::SignIn) {
+            Tone::Primary
+        } else {
+            Tone::Secondary
+        };
+        let id = SharedString::from(format!("cloud-{label}"));
+        button(id, label, tone, &theme)
             .track_focus(&self.cloud_ui.focus[action as usize])
-            .tab_group()
-            .tab_index(0)
-            .tab_stop(true)
-            .focus_visible(|style| style.border_color(theme.accent))
-            .min_h(px(36.0))
-            .px(px(16.0))
-            .rounded_full()
-            .border_1()
-            .flex()
-            .items_center()
-            .justify_center()
-            .text_size(sp(13.0))
-            .font_weight(FontWeight::MEDIUM)
             .opacity(if disabled { 0.5 } else { 1.0 })
-            .map(|button| {
-                // Signing in is the one primary action here, so it alone
-                // carries the lime fill.
-                if matches!(action, CloudAction::SignIn) {
-                    let hover = Hsla {
-                        l: theme.primary.l - 0.05,
-                        ..theme.primary
-                    };
-                    button
-                        .bg(theme.primary)
-                        .border_color(theme.primary)
-                        .text_color(theme.on_primary)
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .shadow(elevation(&theme, Elevation::Rest))
-                        .hover(move |style| style.bg(hover).border_color(hover))
-                } else {
-                    button
-                        .bg(theme.raised)
-                        .border_color(theme.border_strong)
-                        .text_color(theme.text)
-                        .hover(|style| style.bg(theme.overlay_strong))
-                }
-            })
-            .child(label)
             .on_click(cx.listener(move |this, _, _, cx| {
                 if !disabled {
                     this.run_cloud_action(action, cx);
@@ -540,7 +510,7 @@ impl Waku {
             };
             content = content.child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(label),
             );
@@ -558,7 +528,7 @@ impl Waku {
                 ) {
                     content = content.child(
                         div()
-                            .text_size(sp(12.0))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(format!(
                                 "Shared monthly budget: ${:.4} reported + ${:.4} reserved / ${:.2}",
@@ -578,7 +548,7 @@ impl Waku {
         {
             content = content.child(
                 div()
-                    .text_size(sp(12.0))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(note.to_owned()),
             );
@@ -600,26 +570,26 @@ impl Waku {
         let mut content = div()
             .w_full()
             .p(px(18.0))
-            .rounded(px(12.0))
+            .rounded(radius::LARGE)
             .bg(theme.raised)
             .flex()
             .flex_col()
             .gap(px(10.0))
             .child(
                 div()
-                    .text_size(sp(14.0))
+                    .text_title()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.text)
                     .child("Ion Cloud"),
             )
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(label),
             );
         if status.configured {
-            content = content.child(div().text_size(sp(12.5)).text_color(theme.text_secondary)
+            content = content.child(div().text_body().text_color(theme.text_secondary)
                 .child("Optional. Everything on this computer works without an account. Sign in only to reach your tasks from a phone away from home, use shared app connections, or publish pages."));
             let mut actions = div().flex().flex_wrap().gap(px(8.0));
             if !status.signed_in {
@@ -689,9 +659,10 @@ impl Waku {
                                 .items_center()
                                 .justify_between()
                                 .gap(px(12.0))
-                                .child(div().text_color(theme.text).text_size(sp(12.5)).child(
-                                    format!("{label}: {}", if enabled { "ON" } else { "OFF" }),
-                                ));
+                                .child(div().text_color(theme.text).text_body().child(format!(
+                                    "{label}: {}",
+                                    if enabled { "ON" } else { "OFF" }
+                                )));
                         if services.can_manage {
                             row = row.child(self.cloud_button(
                                 if enabled {
@@ -713,25 +684,22 @@ impl Waku {
                         }
                         content = content.child(row);
                     }
-                    content = content.child(div().text_size(sp(12.0)).text_color(theme.text_secondary).child("Shared services use owner-configured spending limits. Cloud ON permits on-demand work while the operator controller is online. A configured personal provider key is used first, with its own billing."));
+                    content = content.child(div().text_body().text_color(theme.text_secondary).child("Shared services use owner-configured spending limits. Cloud ON permits on-demand work while the operator controller is online. A configured personal provider key is used first, with its own billing."));
                     if !services.can_manage {
                         content = content.child(
-                            div()
-                                .text_size(sp(12.0))
-                                .text_color(theme.text_secondary)
-                                .child(
-                                    "These shared service permissions are managed by the owner.",
-                                ),
+                            div().text_body().text_color(theme.text_secondary).child(
+                                "These shared service permissions are managed by the owner.",
+                            ),
                         );
                     }
                 } else {
-                    content = content.child(div().text_size(sp(12.0)).text_color(theme.text_secondary).child("Shared service status is unavailable. Refresh after the gateway is configured."));
+                    content = content.child(div().text_body().text_color(theme.text_secondary).child("Shared service status is unavailable. Refresh after the gateway is configured."));
                 }
             }
         } else {
             content = content.child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(
                         "This build has no Ion Cloud connection. Everything on this computer works without one.",
@@ -741,7 +709,7 @@ impl Waku {
         if let Some(feedback) = &self.cloud_ui.feedback {
             content = content.child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text)
                     .child(feedback.clone()),
             );

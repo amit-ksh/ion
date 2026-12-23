@@ -75,7 +75,7 @@ impl Waku {
             .flex()
             .flex_col()
             .gap(px(10.0))
-            .child(div().text_size(sp(12.5)).child("Connected app actions"));
+            .child(div().text_body().child("Connected app actions"));
         for (index, grant) in self.control_ui.access.app_actions.iter().enumerate() {
             let remove = grant.clone();
             panel = panel.child(
@@ -92,24 +92,21 @@ impl Waku {
                             .gap(px(3.0))
                             .child(
                                 div()
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .text_color(theme.text)
                                     .child(grant.action.clone()),
                             )
-                            .child(
-                                div()
-                                    .text_size(sp(11.5))
-                                    .text_color(theme.text_secondary)
-                                    .child(format!(
-                                        "{} · {}",
-                                        grant.account_id,
-                                        if grant.version.is_empty() {
-                                            "Reselect a version"
-                                        } else {
-                                            &grant.version
-                                        }
-                                    )),
-                            ),
+                            .child(div().text_meta().text_color(theme.text_secondary).child(
+                                format!(
+                                    "{} · {}",
+                                    grant.account_id,
+                                    if grant.version.is_empty() {
+                                        "Reselect a version"
+                                    } else {
+                                        &grant.version
+                                    }
+                                ),
+                            )),
                     )
                     .child(self.control_button(
                         format!("agent-app-remove-{index}"),
@@ -206,13 +203,13 @@ impl Waku {
                     .gap(px(4.0))
                     .child(
                         div()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text)
                             .child(tool.name.clone()),
                     )
                     .child(
                         div()
-                            .text_size(sp(11.5))
+                            .text_meta()
                             .text_color(theme.text_secondary)
                             .child(format!("{} · {}", tool.slug, tool.version)),
                     )

@@ -9,7 +9,7 @@ use gpui::{
     div, px,
 };
 
-use crate::theme::{Theme, sp};
+use crate::theme::{Theme, TypeScale, radius, sp};
 
 /// A single-line hint.
 pub struct Tooltip {
@@ -59,7 +59,7 @@ impl Render for Tooltip {
             div()
                 .px(px(8.0))
                 .py(px(5.0))
-                .rounded(px(8.0))
+                .rounded(radius::MEDIUM)
                 .border_1()
                 .border_color(theme.border)
                 .bg(theme.raised)
@@ -67,7 +67,7 @@ impl Render for Tooltip {
                 .flex()
                 .items_center()
                 .gap(px(6.0))
-                .text_size(sp(12.5))
+                .text_body()
                 .line_height(sp(15.0))
                 .text_color(theme.text_secondary)
                 .child(self.label.clone()),

@@ -385,13 +385,13 @@ impl Waku {
             .py(px(12.0))
             .child(
                 div()
-                    .text_size(sp(14.0))
+                    .text_title()
                     .font_weight(FontWeight::MEDIUM)
                     .child("Assignment recovery"),
             )
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(format!(
                         "{} · {}",
@@ -409,7 +409,7 @@ impl Waku {
             )
             .child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .truncate()
                     .child(self.control_ui.recovery.title.clone()),
             )
@@ -435,12 +435,12 @@ impl Waku {
             ));
         }
         if self.control_ui.recovery.busy {
-            header = header.child(div().text_size(sp(12.5)).child("Updating recovery…"));
+            header = header.child(div().text_body().child("Updating recovery…"));
         }
         if let Some(error) = &self.control_ui.recovery.error {
             header = header.child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.danger)
                     .child(error.clone()),
             );
@@ -463,17 +463,17 @@ impl Waku {
             .gap(px(9.0))
             .child(
                 div()
-                    .text_size(sp(14.0))
+                    .text_title()
                     .font_weight(FontWeight::MEDIUM)
                     .child(row.status.clone()),
             )
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(row.identity.clone()),
             )
-            .child(div().text_size(sp(12.5)).child(row.operation.clone()));
+            .child(div().text_body().child(row.operation.clone()));
         if row.can_bind && !self.control_ui.recovery.busy {
             let request_id = row.request;
             body=body.child(self.control_button(format!("recovery-bind-{}",row.key),"Verify and bind operation",cx,move |this,_,cx| {
@@ -482,7 +482,7 @@ impl Waku {
                     Ok(operation_id) if !operation_id.is_nil()=>this.confirm_team_recovery(Confirmation::BindRemoteOperation{request_id,operation_id},cx),
                     _=>{this.control_ui.recovery.error=Some("Enter the operation UUID from Nebius, then verify and bind it.".into());cx.notify();}
                 }
-            })).child(div().text_size(sp(12.5)).text_color(theme.text_secondary)
+            })).child(div().text_body().text_color(theme.text_secondary)
                 .child("Ion verifies this operation against the original input and image. Binding submits no work and does not confirm that it has stopped."));
         }
         body.into_any_element()
@@ -552,19 +552,19 @@ impl Waku {
             .gap(px(9.0))
             .child(
                 div()
-                    .text_size(sp(14.0))
+                    .text_title()
                     .font_weight(FontWeight::MEDIUM)
                     .child(effect.path.clone()),
             )
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(format!("{} · unresolved receipt", effect.operation)),
             )
             .child(actions);
         if !row.stages.is_empty() {
-            body=body.child(div().text_size(sp(12.5)).text_color(theme.text_secondary)
+            body=body.child(div().text_body().text_color(theme.text_secondary)
             .child(format!("Recovery stage paths: {}. Inspect and preserve any remaining bytes before clearing a stage and confirming.",row.stages)));
         }
         body.into_any_element()
@@ -577,10 +577,10 @@ impl Waku {
         let theme = Theme::workspace(cx);
         let id = row.id;
         let mut body=div().id(SharedString::from(format!("recovery-app-{id}"))).py(px(14.0)).border_b_1().border_color(theme.border).flex().flex_col().gap(px(9.0))
-            .child(div().text_size(sp(14.0)).font_weight(FontWeight::MEDIUM).child(row.title.clone()))
-            .child(div().text_size(sp(12.5)).text_color(theme.text_secondary).child(row.identity.clone()))
-            .child(div().text_size(sp(12.5)).font_family(crate::md::render::MONO_FAMILY).child(row.arguments.clone()))
-            .child(div().text_size(sp(12.5)).text_color(theme.text_secondary).child("Verify the outcome in the connected app. Your confirmation is recorded as user evidence; no app request is repeated."));
+            .child(div().text_title().font_weight(FontWeight::MEDIUM).child(row.title.clone()))
+            .child(div().text_body().text_color(theme.text_secondary).child(row.identity.clone()))
+            .child(div().text_body().font_family(crate::md::render::MONO_FAMILY).child(row.arguments.clone()))
+            .child(div().text_body().text_color(theme.text_secondary).child("Verify the outcome in the connected app. Your confirmation is recorded as user evidence; no app request is repeated."));
         if self
             .control_ui
             .recovery

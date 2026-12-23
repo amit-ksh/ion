@@ -829,14 +829,14 @@ impl Waku {
             .child(self.control_button_tone(
                 format!("decision-task-{id}"),
                 "Open task",
-                ControlTone::Ghost,
+                Tone::Ghost,
                 cx,
                 move |this, _, cx| this.open_team_activity_task(task, cx),
             ))
             .child(self.control_button_tone(
                 format!("decision-run-{id}"),
                 "Open run",
-                ControlTone::Ghost,
+                Tone::Ghost,
                 cx,
                 move |this, _, cx| this.open_workspace_run(run, cx),
             ))
@@ -858,9 +858,9 @@ impl Waku {
                     format!("decision-answer-{id}-{approve}"),
                     label,
                     if approve {
-                        ControlTone::Primary
+                        Tone::Primary
                     } else {
-                        ControlTone::Secondary
+                        Tone::Secondary
                     },
                     cx,
                     move |this, _, cx| this.answer_team_decision(decision.clone(), approve, cx),
@@ -886,7 +886,7 @@ impl Waku {
             .id(SharedString::from(format!("team-decision-{id}")))
             .mx(px(2.0))
             .mb(px(12.0))
-            .rounded(px(14.0))
+            .rounded(radius::LARGE)
             .border_1()
             .border_color(if pending {
                 theme.primary
@@ -901,7 +901,7 @@ impl Waku {
                 div()
                     .h(px(38.0))
                     .px(px(16.0))
-                    .rounded_t(px(13.0))
+                    .rounded_t(radius::inside(radius::LARGE))
                     .when(pending, |stub| stub.bg(theme.accent_soft))
                     .flex()
                     .items_center()
@@ -909,7 +909,7 @@ impl Waku {
                     .child(
                         div()
                             .font_family(crate::md::render::MONO_FAMILY)
-                            .text_size(sp(11.5))
+                            .text_meta()
                             .text_color(theme.text_secondary)
                             .child(format!("#{short_id}")),
                     )
@@ -919,7 +919,7 @@ impl Waku {
                         div()
                             .min_w_0()
                             .truncate()
-                            .text_size(sp(12.0))
+                            .text_body()
                             .text_color(theme.text_tertiary)
                             .child(format!("{project} · {}", decision.host)),
                     ),
@@ -935,14 +935,14 @@ impl Waku {
                     .gap(px(8.0))
                     .child(
                         div()
-                            .text_size(sp(15.0))
+                            .text_heading()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text)
                             .child(decision.title.clone()),
                     )
                     .child(
                         div()
-                            .text_size(sp(13.5))
+                            .text_body()
                             .line_height(sp(20.0))
                             .text_color(theme.text)
                             .child(decision.proposal.clone()),
@@ -950,7 +950,7 @@ impl Waku {
                     .child(
                         div()
                             .font_family(crate::md::render::MONO_FAMILY)
-                            .text_size(sp(11.0))
+                            .text_meta()
                             .text_color(theme.text_tertiary)
                             .child(format!(
                                 "decision r{} · team definition r{}",
@@ -1108,15 +1108,12 @@ impl Waku {
                     cx,
                     move |_, _, cx| crate::platform::reveal_in_file_manager(&path, cx),
                 ));
-                header = header.child(
-                    div()
-                        .text_size(sp(12.5))
-                        .text_color(theme.text_secondary)
-                        .child(format!(
-                            "{} · base {} · isolated team workspace",
-                            workspace.branch, workspace.base_commit
-                        )),
-                );
+                header = header.child(div().text_body().text_color(theme.text_secondary).child(
+                    format!(
+                        "{} · base {} · isolated team workspace",
+                        workspace.branch, workspace.base_commit
+                    ),
+                ));
             }
             if run.status == TeamRunStatus::Completed
                 && run.workspace.is_some()
@@ -1142,12 +1139,12 @@ impl Waku {
             }
             if self.control_ui.recovery.review.is_none() {
                 if self.control_ui.recovery.busy {
-                    header = header.child(div().text_size(sp(12.5)).child("Loading recovery…"));
+                    header = header.child(div().text_body().child("Loading recovery…"));
                 }
                 if let Some(error) = &self.control_ui.recovery.error {
                     header = header.child(
                         div()
-                            .text_size(sp(13.0))
+                            .text_body()
                             .text_color(theme.danger)
                             .child(error.clone()),
                     );
@@ -1162,9 +1159,9 @@ impl Waku {
                 .map(|n| super::super::usage_page::format_tokens_compact(n as f64))
                 .unwrap_or_else(|| "No cap configured".into());
             header=header.child(div().flex().items_center().gap(px(12.0))
-                .child(div().flex_1().min_w_0().text_size(sp(14.0)).font_weight(FontWeight::MEDIUM).child(format!("{} · {}",run.team.name,run_status(run.status))))
+                .child(div().flex_1().min_w_0().text_title().font_weight(FontWeight::MEDIUM).child(format!("{} · {}",run.team.name,run_status(run.status))))
                 .child(actions))
-                .child(div().text_size(sp(12.5)).text_color(theme.text_secondary)
+                .child(div().text_body().text_color(theme.text_secondary)
                     .child(format!("{} tokens used · {} reserved · {} without usage receipts · limit {} · {} / {} model calls",run.usage.consumed_tokens,run.usage.reserved_tokens,run.usage.unknown_calls,cap,run.usage.model_calls,run.limits.max_model_calls)));
         }
         header
@@ -1179,8 +1176,8 @@ impl Waku {
         div().id(SharedString::from(format!("team-run-{id}"))).min_h(px(76.0)).py(px(14.0)).border_b_1().border_color(theme.border)
             .flex().items_center().gap(px(16.0)).child(icon("icons/fork.svg",18.0,theme.accent))
             .child(div().flex_1().min_w_0().flex().flex_col().gap(px(5.0))
-                .child(div().text_size(sp(14.0)).font_weight(FontWeight::MEDIUM).truncate().child(format!("{} · {}",run.team_name,run.objective)))
-                .child(div().text_size(sp(12.5)).text_color(theme.text_secondary).child(format!("{} · {} running · {} waiting / review · {} accepted · {} need attention",run_status(run.status),run.running,run.waiting,run.completed,run.needs_attention))))
+                .child(div().text_title().font_weight(FontWeight::MEDIUM).truncate().child(format!("{} · {}",run.team_name,run.objective)))
+                .child(div().text_body().text_color(theme.text_secondary).child(format!("{} · {} running · {} waiting / review · {} accepted · {} need attention",run_status(run.status),run.running,run.waiting,run.completed,run.needs_attention))))
             .child(self.control_button(format!("team-run-open-{id}"),"Open run",cx,move |this,_,cx|this.open_workspace_run(id,cx))).into_any_element()
     }
     pub(super) fn render_team_assignment_row(
@@ -1258,7 +1255,7 @@ impl Waku {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_size(sp(14.0))
+                            .text_title()
                             .font_weight(FontWeight::MEDIUM)
                             .truncate()
                             .child(row.title.clone()),
@@ -1267,14 +1264,14 @@ impl Waku {
             )
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(row.detail.clone()),
             );
         if let Some(reason) = &row.reason {
             body = body.child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.danger)
                     .child(reason.clone()),
             );
@@ -1282,7 +1279,7 @@ impl Waku {
         if let Some(summary) = &row.summary {
             body = body.child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.text)
                     .child(summary.clone()),
             );
@@ -1290,7 +1287,7 @@ impl Waku {
         if let Some(review) = &row.review {
             body = body.child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(review.clone()),
             );

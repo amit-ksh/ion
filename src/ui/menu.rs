@@ -78,7 +78,7 @@ pub fn init(cx: &mut App) {
     ]);
 }
 
-use crate::theme::{Theme, sp};
+use crate::theme::{Theme, TypeScale, radius, sp};
 use crate::ui::icon;
 
 /// One row of a menu.
@@ -1024,7 +1024,7 @@ impl RenderOnce for MenuCard {
             .min_w(px(176.0))
             .max_w(px(320.0))
             .p(px(6.0))
-            .rounded(px(12.0))
+            .rounded(radius::LARGE)
             .border_1()
             .border_color(theme.border)
             .bg(theme.raised)
@@ -1079,7 +1079,7 @@ impl RenderOnce for MenuCard {
                 .min_w(px(176.0))
                 .max_w(px(320.0))
                 .p(px(6.0))
-                .rounded(px(12.0))
+                .rounded(radius::LARGE)
                 .border_1()
                 .border_color(theme.border)
                 .bg(theme.raised)
@@ -1125,7 +1125,7 @@ fn render_menu_item(
             .px(px(10.0))
             .pt(px(6.0))
             .pb(px(2.0))
-            .text_size(sp(12.5))
+            .text_body()
             .line_height(sp(14.0))
             .font_weight(FontWeight::MEDIUM)
             .text_color(theme.text_tertiary)
@@ -1279,11 +1279,11 @@ fn row(
         .id(index)
         .px(px(8.0))
         .min_h(px(30.0))
-        .rounded(px(6.0))
+        .rounded(radius::SMALL)
         .flex()
         .items_center()
         .gap(px(8.0))
-        .text_size(sp(12.5))
+        .text_body()
         .line_height(sp(15.0))
         .when(highlighted, |element| element.bg(highlight))
         .when_some(on_click, |element, on_click| {

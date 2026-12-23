@@ -16,7 +16,7 @@ pub(super) fn render_section_heading(
         .gap(px(8.0))
         .child(
             div()
-                .text_size(sp(13.0))
+                .text_body()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.text)
                 .child(label),
@@ -30,7 +30,7 @@ pub(super) fn render_section_heading(
                 .flex()
                 .items_center()
                 .font_family(crate::md::render::MONO_FAMILY)
-                .text_size(sp(11.0))
+                .text_meta()
                 .text_color(theme.text_secondary)
                 .child(count.to_string()),
         )
@@ -89,7 +89,7 @@ impl Waku {
                 .child(
                     div()
                         .truncate()
-                        .text_size(sp(12.0))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .child(top),
                 )
@@ -97,7 +97,7 @@ impl Waku {
                     div()
                         .truncate()
                         .font_family(crate::md::render::MONO_FAMILY)
-                        .text_size(sp(10.5))
+                        .text_meta()
                         .text_color(theme.text_tertiary)
                         .child(bottom),
                 )
@@ -110,14 +110,14 @@ impl Waku {
             .child(self.control_button_tone(
                 format!("record-run-{id}"),
                 "New task",
-                ControlTone::Ghost,
+                Tone::Ghost,
                 cx,
                 move |this, _, cx| this.prepare_record_task(record.clone(), cx),
             ))
             .child(self.control_button_tone(
                 format!("record-edit-{id}"),
                 "Edit",
-                ControlTone::Ghost,
+                Tone::Ghost,
                 cx,
                 move |this, window, cx| {
                     this.edit_control_record(edit.clone(), cx);
@@ -134,8 +134,12 @@ impl Waku {
             .when(!row.first, |line| {
                 line.border_t_1().border_color(theme.border)
             })
-            .when(row.first, |line| line.rounded_t(px(13.0)))
-            .when(row.last, |line| line.rounded_b(px(13.0)))
+            .when(row.first, |line| {
+                line.rounded_t(radius::inside(radius::LARGE))
+            })
+            .when(row.last, |line| {
+                line.rounded_b(radius::inside(radius::LARGE))
+            })
             .hover(move |style| style.bg(theme.overlay))
             .child(self.agent_avatar(Some(agent), 32.0, false, &theme))
             .child(
@@ -148,7 +152,7 @@ impl Waku {
                     .child(
                         div()
                             .truncate()
-                            .text_size(sp(13.5))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text)
                             .child(agent.name.clone()),
@@ -156,7 +160,7 @@ impl Waku {
                     .child(
                         div()
                             .truncate()
-                            .text_size(sp(12.0))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(agent.expertise.clone()),
                     ),
@@ -179,9 +183,11 @@ impl Waku {
             .border_l_1()
             .border_r_1()
             .border_color(theme.ticket_border)
-            .when(row.first, |group| group.border_t_1().rounded_t(px(14.0)))
+            .when(row.first, |group| {
+                group.border_t_1().rounded_t(radius::LARGE)
+            })
             .when(row.last, |group| {
-                group.border_b_1().rounded_b(px(14.0)).mb(px(14.0))
+                group.border_b_1().rounded_b(radius::LARGE).mb(px(14.0))
             })
             .child(line)
             .into_any_element()

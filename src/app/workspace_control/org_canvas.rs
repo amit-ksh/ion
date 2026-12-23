@@ -446,7 +446,7 @@ impl Waku {
             .flex_1()
             .min_h_0()
             .w_full()
-            .rounded(px(16.0))
+            .rounded(radius::PANEL)
             .border_1()
             .border_color(theme.border)
             .bg(theme.canvas)
@@ -529,7 +529,7 @@ impl Waku {
                     .flex()
                     .items_center()
                     .gap(px(14.0))
-                    .text_size(sp(11.5))
+                    .text_meta()
                     .text_color(theme.text_tertiary)
                     .child("Drag or scroll to move · Ctrl + scroll to zoom")
                     .child(legend_dot("Ready", theme.success))
@@ -544,7 +544,7 @@ impl Waku {
             div()
                 .id(id)
                 .size(px(30.0))
-                .rounded(px(8.0))
+                .rounded(radius::MEDIUM)
                 .flex()
                 .items_center()
                 .justify_center()
@@ -559,7 +559,7 @@ impl Waku {
             .top(px(12.0))
             .right(px(12.0))
             .p(px(4.0))
-            .rounded(px(12.0))
+            .rounded(radius::LARGE)
             .border_1()
             .border_color(theme.border)
             .bg(theme.raised)
@@ -590,7 +590,7 @@ impl Waku {
                     .w_full()
                     .text_center()
                     .font_family(crate::md::render::MONO_FAMILY)
-                    .text_size(sp(10.5))
+                    .text_meta()
                     .text_color(theme.text_tertiary)
                     .child(format!("{}%", (z * 100.0).round())),
             )
@@ -644,7 +644,7 @@ impl Waku {
                     .left(px(tree_left * z))
                     .top(px(tree_top * z))
                     .w(px(geometry::NODE_WIDTH * z))
-                    .text_size(sp(12.5 * z))
+                    .text_size(sp(type_size::BODY * z))
                     .text_color(theme.danger)
                     .child(error.clone()),
             );
@@ -755,7 +755,7 @@ impl Waku {
                 .child(icon(path, 12.0 * z, theme.text_secondary))
                 .child(
                     div()
-                        .text_size(sp(11.5 * z))
+                        .text_size(sp(type_size::META * z))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text_secondary)
                         .child(label),
@@ -846,7 +846,7 @@ impl Waku {
                             .child(
                                 div()
                                     .truncate()
-                                    .text_size(sp(13.5 * z))
+                                    .text_size(sp(type_size::BODY * z))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.text)
                                     .child(title),
@@ -854,7 +854,7 @@ impl Waku {
                             .child(
                                 div()
                                     .font_family(crate::md::render::MONO_FAMILY)
-                                    .text_size(sp(10.5 * z))
+                                    .text_size(sp(type_size::META * z))
                                     .text_color(theme.text_tertiary)
                                     .child(summary),
                             ),

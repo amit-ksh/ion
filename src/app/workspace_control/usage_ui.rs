@@ -475,7 +475,7 @@ impl Waku {
             .child(icon("icons/rotate-cw.svg", 16.0, theme.text_secondary)),
         );
         let mut body=div().flex_1().min_h_0().flex().flex_col().gap(px(12.0)).child(filters)
-            .child(div().text_size(sp(12.5)).text_color(theme.text_secondary)
+            .child(div().text_body().text_color(theme.text_secondary)
                 .child("Usage recorded by Ion across tasks and teams. Missing token counts and costs are unavailable."));
         if let Some(page) = &ui.page {
             let s = &page.summary;
@@ -484,7 +484,7 @@ impl Waku {
                     .flex()
                     .flex_wrap()
                     .gap(px(16.0))
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.text)
                     .child(format!("{} requests", s.model_calls))
                     .child(format!(
@@ -515,53 +515,41 @@ impl Waku {
                     )
                 })
                 .collect::<Vec<_>>();
-            body = body.child(
-                div()
-                    .text_size(sp(12.5))
-                    .text_color(theme.text_secondary)
-                    .child({
-                        // One run of text: a second child would start its own line.
-                        let mut line = if costs.is_empty() {
-                            "Cost unavailable".to_owned()
-                        } else {
-                            costs.join(" · ")
-                        };
-                        if s.unknown_cost_records > 0 {
-                            line.push_str(&format!(
-                                " · {} records without cost",
-                                s.unknown_cost_records
-                            ));
-                        }
-                        line
-                    }),
-            );
+            body = body.child(div().text_body().text_color(theme.text_secondary).child({
+                // One run of text: a second child would start its own line.
+                let mut line = if costs.is_empty() {
+                    "Cost unavailable".to_owned()
+                } else {
+                    costs.join(" · ")
+                };
+                if s.unknown_cost_records > 0 {
+                    line.push_str(&format!(
+                        " · {} records without cost",
+                        s.unknown_cost_records
+                    ));
+                }
+                line
+            }));
         }
         if let Some(error) = &ui.error {
             body = body.child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.danger)
                     .child(error.clone()),
             );
         }
         if ui.rows.is_empty() {
-            body = body.child(
-                div()
-                    .flex_1()
-                    .w_full()
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .justify_center()
-                    .gap(px(12.0))
-                    .text_color(theme.text_secondary)
-                    .child(icon("icons/chart-column.svg", 28.0, theme.text_tertiary))
-                    .child(if ui.busy {
-                        "Loading harness activity…"
-                    } else {
-                        "No activity in this selection."
-                    }),
-            );
+            body = body.child(div().flex_1().w_full().child(empty_state(
+                "icons/chart-column.svg",
+                if ui.busy {
+                    "Loading harness activity…"
+                } else {
+                    "No activity in this selection."
+                },
+                "",
+                &theme,
+            )));
         } else {
             let rows = ui.rows.clone();
             let weak = cx.entity().downgrade();
@@ -650,21 +638,21 @@ impl Waku {
                     .gap(px(6.0))
                     .child(
                         div()
-                            .text_size(sp(13.5))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .truncate()
                             .child(row.title.clone()),
                     )
                     .child(
                         div()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(row.detail.clone()),
                     )
-                    .child(div().text_size(sp(12.5)).child(row.meter.clone()))
+                    .child(div().text_body().child(row.meter.clone()))
                     .child(
                         div()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(row.cost.clone()),
                     ),

@@ -80,14 +80,14 @@ impl Waku {
             .min_h(px(32.0))
             .py(px(6.0))
             .px(px(11.0))
-            .rounded(px(7.0))
+            .rounded(radius::SMALL)
             .border_1()
             .border_color(theme.border_strong)
             .flex()
             .items_center()
             .justify_center()
             .flex_none()
-            .text_size(sp(12.5))
+            .text_body()
             .text_color(theme.text)
             .cursor_default()
             .opacity(if unavailable { 0.55 } else { 1.0 })
@@ -134,7 +134,7 @@ impl Waku {
                             .min_w_0()
                             .child(
                                 div()
-                                    .text_size(sp(13.0))
+                                    .text_body()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(theme.text)
                                     .child(tr!("daemon.pair_mobile")),
@@ -143,7 +143,7 @@ impl Waku {
                                 div()
                                     .mt(px(4.0))
                                     .whitespace_normal()
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .line_height(sp(17.0))
                                     .text_color(theme.text_secondary)
                                     .child(if unavailable {
@@ -160,7 +160,7 @@ impl Waku {
                     .when(self.daemon_pairing_qr.pending, |section| {
                         section.child(
                             div()
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .text_color(theme.text_secondary)
                                 .child(tr!("daemon.pairing_qr_preparing")),
                         )
@@ -172,21 +172,21 @@ impl Waku {
                                     .w(px(276.0))
                                     .flex_none()
                                     .p(px(10.0))
-                                    .rounded(px(12.0))
+                                    .rounded(radius::LARGE)
                                     .bg(rgb(0xffffff))
                                     .child(img(qr.image.clone()).size(px(256.0))),
                             )
                             .child(
                                 div()
                                     .font_family(".SystemUIFontMonospaced")
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .text_color(theme.text)
                                     .child(qr.address.clone()),
                             )
                             .child(
                                 div()
                                     .whitespace_normal()
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .line_height(sp(17.0))
                                     .text_color(theme.text_secondary)
                                     .child(tr!("daemon.pairing_qr_private")),

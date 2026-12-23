@@ -4,7 +4,7 @@ use gpui::{
 };
 
 use crate::input::TextInput;
-use crate::theme::{Theme, sp};
+use crate::theme::{Theme, radius, sp, type_size};
 
 use super::icon;
 
@@ -93,13 +93,13 @@ impl RenderOnce for TextField {
             } else {
                 8.0
             }))
-            .rounded(px(if self.toolbar {
-                16.0
+            .rounded(if self.toolbar {
+                radius::PANEL
             } else if self.comfortable {
-                8.0
+                radius::MEDIUM
             } else {
-                6.0
-            }))
+                radius::SMALL
+            })
             .border_1()
             .border_color(if focused {
                 theme.accent
@@ -110,7 +110,11 @@ impl RenderOnce for TextField {
             .flex()
             .items_center()
             .gap(px(6.0))
-            .text_size(sp(if self.comfortable { 14.0 } else { 12.5 }))
+            .text_size(sp(if self.comfortable {
+                type_size::TITLE
+            } else {
+                type_size::BODY
+            }))
             .line_height(sp(if self.comfortable { 22.0 } else { 16.0 }))
             .when_some(self.icon, |element, (path, size)| {
                 element.child(icon(path, size, theme.text_tertiary))

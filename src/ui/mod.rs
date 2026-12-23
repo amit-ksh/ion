@@ -5,8 +5,11 @@ use gpui::{
     svg,
 };
 
+#[cfg(debug_assertions)]
+pub mod gallery;
 pub mod menu;
 pub mod motion;
+pub mod parts;
 pub mod scrollbar;
 pub mod text_field;
 pub mod tooltip;
@@ -31,7 +34,7 @@ pub fn focus_navigation(content: AnyElement) -> Div {
 }
 
 use crate::model::{ActivityKind, ProviderKind, SessionStatus};
-use crate::theme::{Theme, sp};
+use crate::theme::{Theme, TypeScale, radius, sp};
 
 /// A monochrome icon from the embedded set, tinted via text color. Sized in
 /// `sp` so icons keep pace with the chrome text they sit beside when the UI
@@ -90,7 +93,7 @@ pub fn icon_button(id: impl Into<ElementId>, path: &'static str, theme: Theme) -
     div()
         .id(id)
         .size(px(28.0))
-        .rounded(px(8.0))
+        .rounded(radius::MEDIUM)
         .flex()
         .items_center()
         .justify_center()
@@ -254,7 +257,7 @@ pub fn segment(
         .gap(px(6.0))
         .rounded_full()
         .cursor_default()
-        .text_size(sp(12.5))
+        .text_body()
         .font_weight(gpui::FontWeight::MEDIUM)
         .border_1()
         .border_color(gpui::transparent_black())
@@ -292,7 +295,7 @@ pub fn status_pill(
         .flex()
         .items_center()
         .gap(px(5.0))
-        .text_size(sp(11.5))
+        .text_meta()
         .font_weight(gpui::FontWeight::MEDIUM)
         .text_color(fg)
         .child(icon(icon_path, 11.0, fg))
@@ -561,7 +564,7 @@ impl RenderOnce for MenuChip {
             .flex()
             .items_center()
             .gap(px(6.0))
-            .text_size(sp(12.5))
+            .text_body()
             .line_height(sp(16.0))
             .font_weight(gpui::FontWeight::MEDIUM)
             .cursor_default()
@@ -758,6 +761,48 @@ mod tests {
             }
         }
         assert!(missing.is_empty(), "unembedded icons: {missing:#?}");
+    }
+
+    /// Sizes and corners come from the design system, so a new page looks like
+    /// the others without anyone checking by eye.
+    #[test]
+    fn sizes_and_corners_come_from_the_design_system() {
+        fn visit(dir: &std::path::Path, found: &mut Vec<String>) {
+            for path in std::fs::read_dir(dir)
+                .unwrap()
+                .flatten()
+                .map(|it| it.path())
+            {
+                if path.is_dir() {
+                    visit(&path, found);
+                } else if path.extension().is_some_and(|ext| ext == "rs") {
+                    let source = std::fs::read_to_string(&path).unwrap();
+                    for (number, line) in source.lines().enumerate() {
+                        let literal = |call: &str| {
+                            line.split_once(call).is_some_and(|(_, rest)| {
+                                let value = rest.split(')').next().unwrap_or_default();
+                                value.parse::<f32>().is_ok()
+                            })
+                        };
+                        let corner = ["", "_t", "_b", "_l", "_r", "_tl", "_tr", "_bl", "_br"]
+                            .iter()
+                            .any(|side| literal(&format!(".rounded{side}(px(")));
+                        if literal(".text_size(sp(") || corner {
+                            found.push(format!("{}:{}", path.display(), number + 1));
+                        }
+                    }
+                }
+            }
+        }
+        let mut found = Vec::new();
+        visit(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+            &mut found,
+        );
+        assert!(
+            found.is_empty(),
+            "use TypeScale and theme::radius: {found:#?}"
+        );
     }
 
     #[test]

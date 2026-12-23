@@ -21,7 +21,7 @@ impl Waku {
             format!("automation-start-{id}"),
             "icons/play.svg",
             if retry { "Retry run" } else { "Run now" },
-            ControlTone::Secondary,
+            Tone::Secondary,
             cx,
             move |this, _, cx| this.start_control_automation(id, cx),
         )
@@ -31,7 +31,7 @@ impl Waku {
         self.control_button_tone(
             format!("automation-history-{id}"),
             "Runs",
-            ControlTone::Ghost,
+            Tone::Ghost,
             cx,
             move |this, _, cx| {
                 this.control_ui.automation_history = true;
@@ -53,7 +53,7 @@ impl Waku {
         self.control_button_tone(
             format!("record-edit-{}", record.id()),
             "Edit",
-            ControlTone::Ghost,
+            Tone::Ghost,
             cx,
             move |this, window, cx| {
                 this.edit_control_record(record.clone(), cx);
@@ -116,7 +116,7 @@ impl Waku {
                                 div()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(sp(15.0))
+                                    .text_heading()
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.text)
                                     .child(workflow.name.clone()),
@@ -125,7 +125,7 @@ impl Waku {
                                 div()
                                     .flex_none()
                                     .font_family(crate::md::render::MONO_FAMILY)
-                                    .text_size(sp(11.5))
+                                    .text_meta()
                                     .text_color(theme.text_tertiary)
                                     .child(summary),
                             ),
@@ -134,7 +134,7 @@ impl Waku {
                         column.child(
                             div()
                                 .truncate()
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .text_color(theme.text_secondary)
                                 .child(workflow.prompt.clone()),
                         )
@@ -193,7 +193,7 @@ impl Waku {
                     .w(px(260.0))
                     .h(px(64.0))
                     .px(px(12.0))
-                    .rounded(px(12.0))
+                    .rounded(radius::LARGE)
                     .border_1()
                     .border_color(if stage.requires_decision {
                         theme.primary
@@ -215,7 +215,7 @@ impl Waku {
                             .items_center()
                             .justify_center()
                             .font_family(crate::md::render::MONO_FAMILY)
-                            .text_size(sp(11.5))
+                            .text_meta()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text_secondary)
                             .child((index + 1).to_string()),
@@ -230,7 +230,7 @@ impl Waku {
                             .child(
                                 div()
                                     .truncate()
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.text)
                                     .child(stage.title.clone()),
@@ -248,7 +248,7 @@ impl Waku {
                                                 .flex()
                                                 .items_center()
                                                 .gap(px(3.0))
-                                                .text_size(sp(10.5))
+                                                .text_meta()
                                                 .font_weight(FontWeight::SEMIBOLD)
                                                 .text_color(theme.accent)
                                                 .child(icon(
@@ -263,7 +263,7 @@ impl Waku {
                                         div()
                                             .min_w_0()
                                             .truncate()
-                                            .text_size(sp(11.0))
+                                            .text_meta()
                                             .text_color(theme.text_tertiary)
                                             .child(team),
                                     ),
@@ -275,7 +275,7 @@ impl Waku {
             .id(SharedString::from(format!("workflow-board-{id}")))
             .mx(px(2.0))
             .mb(px(14.0))
-            .rounded(px(16.0))
+            .rounded(radius::PANEL)
             .border_1()
             .border_color(theme.ticket_border)
             .bg(theme.ticket)
@@ -391,7 +391,7 @@ impl Waku {
             .child(
                 div()
                     .w(px(24.0))
-                    .text_size(sp(12.0))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(if paused { "Off" } else { "On" }),
             );
@@ -401,7 +401,7 @@ impl Waku {
             .mb(px(10.0))
             .px(px(16.0))
             .py(px(14.0))
-            .rounded(px(14.0))
+            .rounded(radius::LARGE)
             .border_1()
             .border_color(theme.ticket_border)
             .bg(theme.ticket)
@@ -434,7 +434,7 @@ impl Waku {
                                 div()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(sp(14.0))
+                                    .text_title()
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.text)
                                     .child(routine.name.clone()),
@@ -447,7 +447,7 @@ impl Waku {
                             .items_center()
                             .gap(px(16.0))
                             .min_w_0()
-                            .text_size(sp(12.0))
+                            .text_body()
                             .child(meta_item(
                                 "icons/rotate-cw.svg",
                                 routine_ui::schedule_label(

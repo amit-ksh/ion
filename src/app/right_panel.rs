@@ -2126,7 +2126,7 @@ impl Waku {
             .w(px(26.0))
             .h(px(26.0))
             .flex_none()
-            .rounded(px(6.0))
+            .rounded(radius::SMALL)
             .flex()
             .items_center()
             .justify_center()
@@ -2412,7 +2412,7 @@ impl Waku {
                     .min_w(px(100.0))
                     .max_w(px(176.0))
                     .px(px(8.0))
-                    .rounded(px(6.0))
+                    .rounded(radius::SMALL)
                     .flex_none()
                     .flex()
                     .items_center()
@@ -2435,7 +2435,7 @@ impl Waku {
                             .min_w_0()
                             .flex_1()
                             .truncate()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(if active {
                                 theme.text
                             } else {
@@ -2466,7 +2466,7 @@ impl Waku {
                             .id(SharedString::from(format!("close-right-panel-tab-{index}")))
                             .w(px(16.0))
                             .h(px(16.0))
-                            .rounded(px(4.0))
+                            .rounded(radius::MARK)
                             .flex()
                             .items_center()
                             .justify_center()
@@ -2604,7 +2604,7 @@ impl Waku {
                     .items_center()
                     .child(
                         div()
-                            .text_size(sp(13.0))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text)
                             .child(tr!("right_panel.open_surface")),
@@ -2612,7 +2612,7 @@ impl Waku {
                     .child(
                         div()
                             .mt(px(5.0))
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_tertiary)
                             .child(tr!("right_panel.choose_surface")),
                     )
@@ -2671,7 +2671,7 @@ impl Waku {
             .flex_1()
             .min_w_0()
             .p(px(14.0))
-            .rounded(px(8.0))
+            .rounded(radius::MEDIUM)
             .border_1()
             .border_color(theme.border_strong)
             .bg(theme.composer)
@@ -2685,7 +2685,7 @@ impl Waku {
             .child(
                 div()
                     .mt(px(12.0))
-                    .text_size(sp(12.5))
+                    .text_body()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.text)
                     .child(label),
@@ -2693,7 +2693,7 @@ impl Waku {
             .child(
                 div()
                     .mt(px(4.0))
-                    .text_size(sp(12.5))
+                    .text_body()
                     .line_height(sp(15.0))
                     .text_color(theme.text_tertiary)
                     .whitespace_normal()
@@ -2751,7 +2751,7 @@ impl Waku {
                 .mx(px(8.0))
                 .pl(px(8.0 + entry.depth as f32 * 16.0))
                 .pr(px(8.0))
-                .rounded(px(6.0))
+                .rounded(radius::SMALL)
                 .flex()
                 .items_center()
                 .gap(px(6.0))
@@ -2780,7 +2780,7 @@ impl Waku {
                         .min_w_0()
                         .flex_1()
                         .truncate()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .child(entry.name),
                 );
@@ -2821,7 +2821,7 @@ impl Waku {
                             .min_w_0()
                             .flex_1()
                             .truncate()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text_secondary)
                             .child(project_name),
@@ -2887,7 +2887,7 @@ impl Waku {
                 .track_focus(&focus)
                 .tab_index(0)
                 .size(px(26.0))
-                .rounded(px(7.0))
+                .rounded(radius::SMALL)
                 .flex_none()
                 .flex()
                 .items_center()
@@ -2928,7 +2928,7 @@ impl Waku {
                             .min_w_0()
                             .flex_1()
                             .truncate()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(relative_path.clone()),
                     )
@@ -3626,7 +3626,7 @@ impl Waku {
             .track_focus(&refresh_focus)
             .tab_index(0)
             .size(px(28.0))
-            .rounded(px(7.0))
+            .rounded(radius::SMALL)
             .flex_none()
             .flex()
             .items_center()
@@ -3656,14 +3656,14 @@ impl Waku {
             .child(source)
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.success)
                     .child(format!("+{additions}")),
             )
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.danger)
                     .child(format!("-{deletions}")),
@@ -3671,7 +3671,7 @@ impl Waku {
             .when(truncated, |row| {
                 row.child(
                     div()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.warning)
                         .child(tr!("diff.truncated")),
                 )
@@ -4203,7 +4203,7 @@ impl Waku {
                         .min_w_0()
                         .pl(px(7.0 + depth as f32 * 14.0))
                         .pr(px(7.0))
-                        .rounded(px(5.0))
+                        .rounded(radius::MARK)
                         .flex()
                         .items_center()
                         .gap(px(6.0))
@@ -4225,7 +4225,7 @@ impl Waku {
                                 .min_w_0()
                                 .flex_1()
                                 .truncate()
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(theme.text_secondary)
                                 .child(name),
@@ -4268,7 +4268,7 @@ impl Waku {
                             .min_w_0()
                             .pl(px(23.0 + depth as f32 * 14.0))
                             .pr(px(7.0))
-                            .rounded(px(5.0))
+                            .rounded(radius::MARK)
                             .flex()
                             .items_center()
                             .gap(px(6.0))
@@ -4287,7 +4287,7 @@ impl Waku {
                                     .min_w_0()
                                     .flex_1()
                                     .truncate()
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .text_color(if selected {
                                         theme.text
                                     } else {
@@ -4301,13 +4301,13 @@ impl Waku {
                                     .w(px(18.0))
                                     .h(px(18.0))
                                     .flex_none()
-                                    .rounded(px(4.0))
+                                    .rounded(radius::MARK)
                                     .border_1()
                                     .border_color(status_color.opacity(0.65))
                                     .flex()
                                     .items_center()
                                     .justify_center()
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(status_color)
                                     .child(status),
@@ -4342,7 +4342,7 @@ impl Waku {
             .pb(px(32.0))
             .child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.text)
                     .child(title),
@@ -4352,7 +4352,7 @@ impl Waku {
                     .mt(px(6.0))
                     .max_w(px(300.0))
                     .text_center()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .line_height(sp(17.0))
                     .text_color(theme.text_tertiary)
                     .child(description),

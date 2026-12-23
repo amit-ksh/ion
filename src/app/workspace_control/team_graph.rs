@@ -214,14 +214,14 @@ impl Waku {
                 format!("record-run-{id}"),
                 "icons/compose.svg",
                 "New task",
-                ControlTone::Secondary,
+                Tone::Secondary,
                 cx,
                 move |this, _, cx| this.prepare_record_task(record.clone(), cx),
             ))
             .child(self.control_button_tone(
                 format!("team-runs-{id}"),
                 "Runs",
-                ControlTone::Ghost,
+                Tone::Ghost,
                 cx,
                 move |this, _, cx| {
                     this.control_ui.runs_team = Some(id);
@@ -238,7 +238,7 @@ impl Waku {
             .child(self.control_button_tone(
                 format!("record-edit-{id}"),
                 "Edit",
-                ControlTone::Ghost,
+                Tone::Ghost,
                 cx,
                 move |this, window, cx| {
                     this.edit_control_record(edit.clone(), cx);
@@ -275,7 +275,7 @@ impl Waku {
                                 div()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(sp(15.0))
+                                    .text_heading()
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.text)
                                     .child(team.name.clone()),
@@ -284,7 +284,7 @@ impl Waku {
                                 div()
                                     .flex_none()
                                     .font_family(crate::md::render::MONO_FAMILY)
-                                    .text_size(sp(11.5))
+                                    .text_meta()
                                     .text_color(theme.text_tertiary)
                                     .child(summary),
                             )
@@ -294,7 +294,7 @@ impl Waku {
                         column.child(
                             div()
                                 .truncate()
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .text_color(theme.text_secondary)
                                 .child(team.objective.clone()),
                         )
@@ -305,7 +305,7 @@ impl Waku {
             .id(SharedString::from(format!("team-board-{id}")))
             .mx(px(2.0))
             .mb(px(14.0))
-            .rounded(px(16.0))
+            .rounded(radius::PANEL)
             .border_1()
             .border_color(theme.ticket_border)
             .bg(theme.ticket)
@@ -477,7 +477,7 @@ impl Waku {
                                 div()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(sp(13.5 * z))
+                                    .text_size(sp(type_size::BODY * z))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.text)
                                     .child(name),
@@ -492,7 +492,7 @@ impl Waku {
                                         .bg(theme.accent_soft)
                                         .flex()
                                         .items_center()
-                                        .text_size(sp(10.5 * z))
+                                        .text_size(sp(type_size::META * z))
                                         .font_weight(FontWeight::SEMIBOLD)
                                         .text_color(theme.accent)
                                         .child("Lead"),
@@ -502,7 +502,7 @@ impl Waku {
                     .child(
                         div()
                             .truncate()
-                            .text_size(sp(12.0 * z))
+                            .text_size(sp(type_size::BODY * z))
                             .text_color(theme.text_secondary)
                             .child(role),
                     )
@@ -510,7 +510,7 @@ impl Waku {
                         div()
                             .truncate()
                             .font_family(crate::md::render::MONO_FAMILY)
-                            .text_size(sp(10.5 * z))
+                            .text_size(sp(type_size::META * z))
                             .text_color(theme.text_tertiary)
                             .child(adapter),
                     ),

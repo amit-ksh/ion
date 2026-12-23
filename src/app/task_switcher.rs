@@ -16,7 +16,6 @@ const PREVIEW_WIDTH: f32 = 176.0;
 const PREVIEW_HEIGHT: f32 = 119.0;
 const PREVIEW_TITLE_GAP: f32 = 9.0;
 const GRID_INSET: f32 = 8.0;
-const CONTAINER_RADIUS: f32 = 26.0;
 const MAX_COLUMNS: usize = 5;
 const MAX_ROWS: usize = 2;
 const MAX_TASKS: usize = MAX_COLUMNS * MAX_ROWS;
@@ -500,7 +499,7 @@ impl Waku {
             .h(px(PREVIEW_HEIGHT))
             .flex_none()
             .p(px(12.0))
-            .rounded(px(12.0))
+            .rounded(radius::LARGE)
             .border_1()
             .border_color(theme.border_strong)
             .bg(theme.inset)
@@ -524,7 +523,7 @@ impl Waku {
                             .flex_1()
                             .min_w_0()
                             .truncate()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(theme.text_secondary)
                             .child(provider.display_name()),
@@ -551,7 +550,7 @@ impl Waku {
                                 div()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(sp(14.0))
+                                    .text_title()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(theme.text)
                                     .child(project_name),
@@ -561,7 +560,7 @@ impl Waku {
                         div()
                             .min_w_0()
                             .truncate()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_tertiary)
                             .child(model.to_owned()),
                     ),
@@ -580,7 +579,7 @@ impl Waku {
                                     .flex_1()
                                     .min_w_0()
                                     .truncate()
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .text_color(theme.text_tertiary)
                                     .child(branch),
                             )
@@ -589,7 +588,7 @@ impl Waku {
                     .child(
                         div()
                             .flex_none()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_ghost)
                             .child(time),
                     ),
@@ -605,7 +604,7 @@ impl Waku {
             .px(px(CARD_INSET))
             .pt(px(CARD_INSET))
             .pb(px(CARD_BOTTOM_INSET))
-            .rounded(px(16.0))
+            .rounded(radius::PANEL)
             .flex()
             .flex_col()
             .gap(px(PREVIEW_TITLE_GAP))
@@ -654,7 +653,7 @@ impl Waku {
                             .min_w_0()
                             .flex_1()
                             .truncate()
-                            .text_size(sp(14.0))
+                            .text_title()
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(if highlighted {
                                 theme.text
@@ -710,7 +709,7 @@ impl Waku {
             .h(px(container_height))
             .p(px(GRID_INSET))
             .overflow_hidden()
-            .rounded(px(CONTAINER_RADIUS))
+            .rounded(radius::PANEL)
             .border_1()
             .border_color(theme.border_strong)
             .bg(theme.raised)

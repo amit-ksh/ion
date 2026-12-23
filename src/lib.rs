@@ -354,6 +354,12 @@ pub fn run() {
             })
             .detach();
 
+            #[cfg(debug_assertions)]
+            if std::env::var_os("ION_DESIGN_GALLERY").is_some_and(|value| value == "1") {
+                crate::ui::gallery::open(cx).expect("failed to open the design system");
+                return;
+            }
+
             let opening = crate::app::Opening::load(daemon, None);
             open_window(cx, opening).expect("failed to open Ion window");
 

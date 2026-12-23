@@ -306,7 +306,7 @@ impl Waku {
         }
         let caption = |text: String| {
             div()
-                .text_size(sp(12.5))
+                .text_body()
                 .line_height(sp(16.0))
                 .text_color(theme.text_tertiary)
                 .child(SharedString::from(text))
@@ -318,7 +318,7 @@ impl Waku {
             .gap(px(6.0))
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.text)
                     .child(tr!("accounts.title")),
@@ -352,7 +352,7 @@ impl Waku {
                             .child(
                                 div()
                                     .truncate()
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .text_color(theme.text_secondary)
                                     .child(SharedString::from(tr!("accounts.found", name = name))),
                             )
@@ -417,7 +417,7 @@ impl Waku {
         if let Some(error) = &self.accounts.error {
             section = section.child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.danger)
                     .child(SharedString::from(error.clone())),
             );
@@ -457,14 +457,14 @@ impl Waku {
                 .child(
                     div()
                         .truncate()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text)
                         .child(SharedString::from(name.clone())),
                 )
                 .child(
                     div()
                         .truncate()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(if account.sign_in_error.is_some() {
                             theme.danger
                         } else {

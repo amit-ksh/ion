@@ -1,4 +1,6 @@
-use gpui::{App, Global, Hsla, Rems, Window, WindowAppearance, hsla, rems, rgb, transparent_black};
+use gpui::{
+    App, Global, Hsla, Rems, Styled, Window, WindowAppearance, hsla, rems, rgb, transparent_black,
+};
 
 pub use waku_client::theme::ThemePreference;
 
@@ -13,6 +15,69 @@ pub use waku_client::theme::ThemePreference;
 /// twice.
 pub fn sp(value: f32) -> Rems {
     rems(value / waku_client::persistence::DEFAULT_UI_FONT_SIZE)
+}
+
+/// The type scale of the app's chrome: six sizes, authored at the default UI
+/// font size. Code, diffs, the terminal and rendered documents have their own
+/// setting and do not use it.
+pub mod type_size {
+    /// Ages, counts, states and other notes beside the real content.
+    pub const META: f32 = 11.5;
+    /// Controls, rows, fields and descriptions.
+    pub const BODY: f32 = 13.0;
+    /// The name of a card, a row or a form section.
+    pub const TITLE: f32 = 14.0;
+    /// The heading of a panel or a dialog.
+    pub const HEADING: f32 = 16.0;
+    /// The name of a page.
+    pub const PAGE: f32 = 20.0;
+    /// The home question and other once-per-screen lines.
+    pub const DISPLAY: f32 = 28.0;
+}
+
+/// Sets one of the six chrome sizes.
+pub trait TypeScale: Styled + Sized {
+    fn text_meta(self) -> Self {
+        self.text_size(sp(type_size::META))
+    }
+    fn text_body(self) -> Self {
+        self.text_size(sp(type_size::BODY))
+    }
+    fn text_title(self) -> Self {
+        self.text_size(sp(type_size::TITLE))
+    }
+    fn text_heading(self) -> Self {
+        self.text_size(sp(type_size::HEADING))
+    }
+    fn text_page(self) -> Self {
+        self.text_size(sp(type_size::PAGE))
+    }
+    fn text_display(self) -> Self {
+        self.text_size(sp(type_size::DISPLAY))
+    }
+}
+
+impl<T: Styled> TypeScale for T {}
+
+/// The five corner sizes. Round controls use `rounded_full`.
+pub mod radius {
+    use gpui::{Pixels, px};
+
+    /// Marks inside text: inline code, checkboxes, key hints.
+    pub const MARK: Pixels = px(4.0);
+    /// Rows and fields inside another surface.
+    pub const SMALL: Pixels = px(6.0);
+    /// Icon buttons, tiles and controls that stand alone.
+    pub const MEDIUM: Pixels = px(8.0);
+    /// Cards, menus and popovers.
+    pub const LARGE: Pixels = px(12.0);
+    /// Dialogs, the composer and large panels.
+    pub const PANEL: Pixels = px(16.0);
+
+    /// The corner that sits exactly inside a surface's one-pixel border.
+    pub fn inside(outer: Pixels) -> Pixels {
+        outer - px(1.0)
+    }
 }
 
 fn resolves_to_dark(preference: ThemePreference, system_appearance: WindowAppearance) -> bool {

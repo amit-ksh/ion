@@ -120,14 +120,6 @@ impl Page {
         }
     }
 }
-/// Visual weight of a workspace action. See `control_button_tone`.
-#[derive(Clone, Copy, PartialEq)]
-pub(super) enum ControlTone {
-    Primary,
-    Secondary,
-    Ghost,
-}
-
 /// An on/off setting in a form: the switch, then what it controls.
 fn toggle_row(
     id: impl Into<gpui::ElementId>,
@@ -143,13 +135,7 @@ fn toggle_row(
         .items_center()
         .gap(px(10.0))
         .child(crate::ui::toggle_switch(id, on, false, theme, cx, action))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .text_size(sp(12.5))
-                .child(label.into()),
-        )
+        .child(div().flex_1().min_w_0().text_body().child(label.into()))
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -1036,9 +1022,9 @@ impl Waku {
             id.as_ref(),
             "workspace-create" | "workspace-open-project" | "save-control-definition"
         ) {
-            ControlTone::Primary
+            Tone::Primary
         } else {
-            ControlTone::Secondary
+            Tone::Secondary
         };
         self.control_button_tone(id, label, tone, cx, action)
     }
@@ -1049,7 +1035,7 @@ impl Waku {
         &self,
         id: impl Into<SharedString>,
         label: impl Into<SharedString>,
-        tone: ControlTone,
+        tone: Tone,
         cx: &mut Context<Self>,
         action: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
@@ -1061,7 +1047,7 @@ impl Waku {
         id: impl Into<SharedString>,
         icon_path: &'static str,
         label: impl Into<SharedString>,
-        tone: ControlTone,
+        tone: Tone,
         cx: &mut Context<Self>,
         action: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
@@ -1072,83 +1058,28 @@ impl Waku {
         id: impl Into<SharedString>,
         leading: Option<&'static str>,
         label: impl Into<SharedString>,
-        tone: ControlTone,
+        tone: Tone,
         cx: &mut Context<Self>,
         action: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> Stateful<Div> {
-        let theme = if self.control_ui.page.is_some() && self.settings_page.is_none() {
-            Theme::workspace(cx)
-        } else {
-            Theme::current(cx)
-        };
+        let theme = Theme::current(cx);
+        let id = id.into();
         let action = Rc::new(action);
         let click = action.clone();
-        let primary_hover = Hsla {
-            l: theme.primary.l - 0.05,
-            ..theme.primary
-        };
-        let primary_active = Hsla {
-            l: theme.primary.l - 0.09,
-            ..theme.primary
-        };
-        let leading_color = match tone {
-            ControlTone::Primary => theme.on_primary,
-            ControlTone::Secondary => theme.text,
-            ControlTone::Ghost => theme.text_secondary,
-        };
-        let label: SharedString = label.into();
-        div()
-            .id(id.into())
-            .tab_index(0)
-            .tab_stop(true)
-            .h(px(32.0))
-            .flex_shrink_0()
-            .px(px(14.0))
-            .rounded_full()
-            .border_1()
-            .flex()
-            .items_center()
-            .gap(px(7.0))
-            .text_size(sp(13.0))
-            .font_weight(FontWeight::MEDIUM)
-            .cursor_default()
-            .map(|button| match tone {
-                ControlTone::Primary => button
-                    .bg(theme.primary)
-                    .border_color(theme.primary)
-                    .text_color(theme.on_primary)
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .shadow(crate::ui::elevation(&theme, crate::ui::Elevation::Rest))
-                    .hover(move |style| style.bg(primary_hover).border_color(primary_hover))
-                    .active(move |style| style.bg(primary_active).border_color(primary_active)),
-                ControlTone::Secondary => button
-                    .bg(theme.raised)
-                    .border_color(theme.border_strong)
-                    .text_color(theme.text)
-                    .hover(move |style| style.bg(theme.overlay_strong))
-                    .active(move |style| style.bg(theme.overlay)),
-                ControlTone::Ghost => button
-                    .border_color(gpui::transparent_black())
-                    .text_color(theme.text_secondary)
-                    .hover(move |style| style.bg(theme.overlay).text_color(theme.text))
-                    .active(move |style| style.bg(theme.overlay_strong)),
-            })
-            .focus_visible(|style| style.border_1().border_color(theme.accent))
-            .when_some(leading, |button, path| {
-                button.child(icon(path, 14.0, leading_color))
-            })
-            // An icon-only button has no label; an empty child would add the gap
-            // and push the icon off-centre.
-            .when(!label.is_empty(), |button| button.child(label))
-            .on_click(cx.listener(move |this, _, window, cx| click(this, window, cx)))
-            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
-                if !event.keystroke.modifiers.modified()
-                    && matches!(event.keystroke.key.as_str(), "enter" | "space")
-                {
-                    action(this, window, cx);
-                    cx.stop_propagation();
-                }
-            }))
+        // The click keeps bubbling: these buttons also open dropdown menus.
+        match leading {
+            Some(path) => icon_label_button(id, path, label, tone, &theme),
+            None => button(id, label, tone, &theme),
+        }
+        .on_click(cx.listener(move |this, _, window, cx| click(this, window, cx)))
+        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+            if !event.keystroke.modifiers.modified()
+                && matches!(event.keystroke.key.as_str(), "enter" | "space")
+            {
+                action(this, window, cx);
+                cx.stop_propagation();
+            }
+        }))
     }
     pub(super) fn open_workspace_page(&mut self, page: Page, cx: &mut Context<Self>) {
         self.control_ui.show_templates = false;
@@ -1333,7 +1264,7 @@ impl Waku {
             .collect();
         if available.is_empty() {
             return div()
-                .text_size(sp(12.5))
+                .text_body()
                 .text_color(theme.text_secondary)
                 .child("Install an agent such as Claude Code or Codex, or add a model server in Settings, to draft stages from a description.")
                 .into_any_element();
@@ -1353,7 +1284,7 @@ impl Waku {
                     } else {
                         format!("Draft stages with {}", harness.short_name())
                     },
-                    ControlTone::Secondary,
+                    Tone::Secondary,
                     cx,
                     move |this, _, cx| {
                         let Some(project_id) = this.control_ui.project else {
@@ -1841,7 +1772,7 @@ impl Waku {
                         .mt(px(12.0))
                         .mb(px(4.0))
                         .px(px(8.0))
-                        .text_size(sp(11.5))
+                        .text_meta()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text_tertiary)
                         .child(if index == 0 { "Work" } else { "Workspace" }),
@@ -1890,7 +1821,7 @@ impl Waku {
                 button = button.child(
                     div()
                         .ml_auto()
-                        .text_size(sp(12.0))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .child(waiting.to_string()),
                 );
@@ -1991,9 +1922,9 @@ impl Waku {
                 },
                 if showing { "Back to list" } else { "Templates" },
                 if showing {
-                    ControlTone::Secondary
+                    Tone::Secondary
                 } else {
-                    ControlTone::Ghost
+                    Tone::Ghost
                 },
                 cx,
                 |this, _, cx| {
@@ -2029,7 +1960,7 @@ impl Waku {
                 "workspace-open-project",
                 "icons/folder.svg",
                 "Open folder",
-                ControlTone::Primary,
+                Tone::Primary,
                 cx,
                 |this, _, cx| this.add_project(cx),
             ));
@@ -2055,7 +1986,7 @@ impl Waku {
                             div()
                                 .size(px(32.0))
                                 .flex_none()
-                                .rounded(px(9.0))
+                                .rounded(radius::MEDIUM)
                                 .bg(theme.accent_soft)
                                 .flex()
                                 .items_center()
@@ -2064,7 +1995,7 @@ impl Waku {
                         )
                         .child(
                             div()
-                                .text_size(sp(22.0))
+                                .text_page()
                                 .line_height(sp(28.0))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .child(page.label()),
@@ -2454,7 +2385,7 @@ impl Waku {
         {
             content = content.child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.danger)
                     .child(error.clone()),
             );
@@ -2462,7 +2393,7 @@ impl Waku {
         if let Some(error) = &self.control_ui.integration_error {
             content = content.child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.danger)
                     .child(error.clone()),
             );
@@ -2470,7 +2401,7 @@ impl Waku {
         if let Some(error) = &self.control_ui.activity_error {
             content = content.child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.danger)
                     .child(error.clone()),
             );
@@ -2598,7 +2529,7 @@ impl Waku {
                         .items_center()
                         .child(
                             div()
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .text_color(theme.text_secondary)
                                 .child("Workflow runs"),
                         )
@@ -2646,14 +2577,14 @@ impl Waku {
                     .gap(px(10.0))
                     .child(
                         avatar_tile(56.0, theme.accent_soft, gpui::transparent_black())
-                            .rounded(px(16.0))
+                            .rounded(radius::PANEL)
                             .mb(px(6.0))
                             .child(icon(page.icon(), 24.0, theme.accent)),
                     )
                     .when_some(title, |empty, title| {
                         empty.child(
                             div()
-                                .text_size(sp(17.0))
+                                .text_heading()
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(theme.text)
                                 .child(title),
@@ -2663,7 +2594,7 @@ impl Waku {
                         div()
                             .max_w(px(420.0))
                             .text_center()
-                            .text_size(sp(13.5))
+                            .text_body()
                             .line_height(sp(20.0))
                             .text_color(theme.text_secondary)
                             .child(message),
@@ -2744,7 +2675,7 @@ impl Waku {
             .py(px(14.0))
             .mx(px(2.0))
             .mb(px(10.0))
-            .rounded(px(14.0))
+            .rounded(radius::LARGE)
             .border_1()
             .border_color(theme.ticket_border)
             .bg(theme.ticket)
@@ -2775,7 +2706,7 @@ impl Waku {
             Row::SourceConflict(conflict) => {
                 return div()
                     .py(px(10.0))
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.danger)
                     .child(conflict)
                     .into_any_element();
@@ -2815,7 +2746,7 @@ impl Waku {
                             .child(self.control_button_tone(
                                 format!("app-disconnect-{}", account.id),
                                 "Disconnect",
-                                ControlTone::Ghost,
+                                Tone::Ghost,
                                 cx,
                                 move |this, _, cx| {
                                     this.disconnect_composio_app(account_id.clone(), cx)
@@ -2847,7 +2778,7 @@ impl Waku {
                         } else {
                             footer.child(
                                 div()
-                                    .text_size(sp(12.0))
+                                    .text_body()
                                     .text_color(theme.text_tertiary)
                                     .child(label),
                             )
@@ -2857,7 +2788,7 @@ impl Waku {
                         .flex_1()
                         .min_w_0()
                         .p(px(16.0))
-                        .rounded(px(14.0))
+                        .rounded(radius::LARGE)
                         .border_1()
                         .border_color(theme.ticket_border)
                         .bg(theme.ticket)
@@ -2882,7 +2813,7 @@ impl Waku {
                                         .gap(px(4.0))
                                         .child(
                                             div()
-                                                .text_size(sp(14.0))
+                                                .text_title()
                                                 .font_weight(FontWeight::SEMIBOLD)
                                                 .text_color(theme.text)
                                                 .truncate()
@@ -2891,7 +2822,7 @@ impl Waku {
                                         .child(
                                             div()
                                                 .h(sp(36.0))
-                                                .text_size(sp(12.5))
+                                                .text_body()
                                                 .line_height(sp(18.0))
                                                 .text_color(theme.text_secondary)
                                                 .line_clamp(2)
@@ -2948,7 +2879,7 @@ impl Waku {
                             .child(self.control_button_tone(
                                 format!("action-decline-{}", action.id),
                                 "Decline",
-                                ControlTone::Ghost,
+                                Tone::Ghost,
                                 cx,
                                 move |this, _, cx| {
                                     this.resolve_workspace_action(decline.clone(), false, cx)
@@ -2991,7 +2922,7 @@ impl Waku {
                     actions = actions.child(self.control_button_tone(
                         format!("notice-document-{index}"),
                         "Save document",
-                        ControlTone::Ghost,
+                        Tone::Ghost,
                         cx,
                         move |this, _, cx| this.export_control_artifact(record.clone(), cx),
                     ));
@@ -3024,14 +2955,14 @@ impl Waku {
                     .border_color(theme.border)
                     .child(
                         div()
-                            .text_size(sp(12.0))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(format!("Follow-up · {status}")),
                     )
                     .child(
                         div()
                             .mt(px(6.0))
-                            .text_size(sp(13.0))
+                            .text_body()
                             .text_color(theme.text)
                             .whitespace_normal()
                             .child(followup.message.content.clone()),
@@ -3046,7 +2977,7 @@ impl Waku {
                     .flex_col()
                     .items_center()
                     .gap(px(12.0))
-                    .text_size(sp(14.0))
+                    .text_title()
                     .text_color(theme.text_secondary)
                     .child(icon(
                         self.control_ui.page.unwrap_or(Page::Board).icon(),
@@ -3103,7 +3034,7 @@ impl Waku {
                     self.control_button_tone(
                         format!("remove-task-{id}"),
                         "",
-                        ControlTone::Ghost,
+                        Tone::Ghost,
                         cx,
                         move |this, window, cx| this.request_remove_session(id, window, cx),
                     )
@@ -3136,7 +3067,7 @@ impl Waku {
                     self.control_button_tone(
                         format!("remove-project-{id}"),
                         "Remove",
-                        ControlTone::Ghost,
+                        Tone::Ghost,
                         cx,
                         move |this, window, cx| this.request_remove_project(id, window, cx),
                     )
@@ -3277,7 +3208,7 @@ impl Waku {
                     actions = actions.child(self.control_button_tone(
                         format!("team-runs-{id}"),
                         "Runs",
-                        ControlTone::Ghost,
+                        Tone::Ghost,
                         cx,
                         move |this, _, cx| {
                             this.control_ui.runs_team = Some(id);
@@ -3305,7 +3236,7 @@ impl Waku {
                     actions = actions.child(self.control_button_tone(
                         format!("document-export-{id}"),
                         "Save document",
-                        ControlTone::Ghost,
+                        Tone::Ghost,
                         cx,
                         move |this, _, cx| this.export_control_artifact(run.clone(), cx),
                     ));
@@ -3319,7 +3250,7 @@ impl Waku {
                     actions = actions.child(self.control_button_tone(
                         format!("record-edit-{id}"),
                         "Edit",
-                        ControlTone::Ghost,
+                        Tone::Ghost,
                         cx,
                         move |this, window, cx| {
                             this.edit_control_record(edit.clone(), cx);
@@ -3365,7 +3296,7 @@ impl Waku {
                             .child(
                                 div()
                                     .min_w_0()
-                                    .text_size(sp(14.0))
+                                    .text_title()
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(theme.text)
                                     .truncate()
@@ -3375,7 +3306,7 @@ impl Waku {
                     )
                     .child(
                         div()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .truncate()
                             .child(detail),
@@ -3425,7 +3356,7 @@ impl Waku {
         form = form
             .child(
                 div()
-                    .text_size(sp(17.0))
+                    .text_heading()
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(match kind {
                         FormKind::Agent if reports_to.is_some() => "New subagent",
@@ -3443,9 +3374,9 @@ impl Waku {
                         .gap(px(8.0))
                         .px(px(10.0))
                         .py(px(8.0))
-                        .rounded(px(10.0))
+                        .rounded(radius::MEDIUM)
                         .bg(theme.accent_soft)
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text)
                         .child(icon("icons/fork.svg", 13.0, theme.accent))
                         .child(line),
@@ -3464,15 +3395,11 @@ impl Waku {
             ));
         }
         form = form
-            .child(
-                div()
-                    .text_size(sp(12.5))
-                    .child(if kind == FormKind::Workflow {
-                        "Describe the workflow"
-                    } else {
-                        "Instructions"
-                    }),
-            )
+            .child(div().text_body().child(if kind == FormKind::Workflow {
+                "Describe the workflow"
+            } else {
+                "Instructions"
+            }))
             .child(
                 // The whole box is the field: a click below the last line
                 // still puts the caret in the instructions.
@@ -3481,7 +3408,7 @@ impl Waku {
                     .h(px(120.0))
                     .flex_shrink_0()
                     .p(px(10.0))
-                    .rounded(px(8.0))
+                    .rounded(radius::MEDIUM)
                     .bg(theme.inset)
                     .overflow_hidden()
                     .cursor_text()
@@ -3499,7 +3426,7 @@ impl Waku {
             let provider = self.control_ui.provider;
             let menu = self.menu_handle("control-provider-menu", cx);
             form = form
-                .child(div().text_size(sp(12.5)).child("Harness"))
+                .child(div().text_body().child("Harness"))
                 .child(dropdown_menu(
                     form_select("control-provider", provider.display_name(), &theme),
                     "control-provider-menu",
@@ -3536,7 +3463,7 @@ impl Waku {
             let menu = self.menu_handle("control-account-menu", cx);
             let label = self.account_label(self.control_ui.provider, selected);
             form = form
-                .child(div().text_size(sp(12.5)).child(tr!("accounts.account")))
+                .child(div().text_body().child(tr!("accounts.account")))
                 .child(dropdown_menu(
                     form_select("control-account", label, &theme),
                     "control-account-menu",
@@ -3593,7 +3520,7 @@ impl Waku {
             let weak = cx.entity().downgrade();
             let menu = self.menu_handle("control-environment-menu", cx);
             form = form
-                .child(div().text_size(sp(12.5)).child("Model"))
+                .child(div().text_body().child("Model"))
                 .child(dropdown_menu(
                     form_select("control-model", model_label, &theme),
                     "control-model-menu",
@@ -3632,7 +3559,7 @@ impl Waku {
                     self.control_ui.expected_output.clone(),
                     "control-output",
                 ))
-                .child(div().text_size(sp(12.5)).child("Execution environment"))
+                .child(div().text_body().child("Execution environment"))
                 .child(dropdown_menu(
                     form_select("control-environment", environment.label(), &theme),
                     "control-environment-menu",
@@ -3734,21 +3661,21 @@ impl Waku {
                 } else if let Some(reason) = &self.cloud_ui.sandbox_reason {
                     form = form.child(
                         div()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(reason.clone()),
                     );
                 }
                 form=form.child(control_field("Sandbox target",self.control_ui.sandbox_target.clone(),"control-sandbox-target"))
-                    .child(div().text_size(sp(12.5)).text_color(theme.text_secondary).child(if self.control_ui.execution.local_fallback {
+                    .child(div().text_body().text_color(theme.text_secondary).child(if self.control_ui.execution.local_fallback {
                         "If the sandbox cannot start, use the same harness locally when its access and requirements can be satisfied."
                     } else {"Local fallback is disabled for this saved profile."}));
             }
             let access = self.control_ui.access.clone();
-            form = form.child(div().text_size(sp(12.5)).child("Team task access"));
+            form = form.child(div().text_body().child("Team task access"));
             let mut grants = div()
                 .flex_shrink_0()
-                .rounded(px(8.0))
+                .rounded(radius::MEDIUM)
                 .border_1()
                 .border_color(theme.border_strong)
                 .bg(theme.inset)
@@ -3797,7 +3724,7 @@ impl Waku {
                         .child(
                             div()
                                 .flex_1()
-                                .text_size(sp(13.0))
+                                .text_body()
                                 .text_color(theme.text)
                                 .child(label),
                         )
@@ -3820,7 +3747,7 @@ impl Waku {
                 .unwrap_or_else(|| "Choose project".into());
             let menu = self.menu_handle("control-project-menu", cx);
             form = form
-                .child(div().text_size(sp(12.5)).child("Project"))
+                .child(div().text_body().child("Project"))
                 .child(dropdown_menu(
                     form_select("control-project", label, &theme),
                     "control-project-menu",
@@ -3855,7 +3782,7 @@ impl Waku {
             form = form.child(self.render_team_graph_selection(cx));
             form = form.child(
                 div()
-                    .text_size(sp(14.0))
+                    .text_title()
                     .font_weight(FontWeight::MEDIUM)
                     .child("Hierarchy"),
             );
@@ -4071,12 +3998,12 @@ impl Waku {
                 .mb(px(-8.0))
                 .px(px(12.0))
                 .py(px(9.0))
-                .rounded(px(10.0))
+                .rounded(radius::MEDIUM)
                 .bg(theme.danger_soft)
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .text_size(sp(12.5))
+                .text_body()
                 .text_color(theme.danger)
                 .child(icon("icons/alert.svg", 13.0, theme.danger))
                 .child(div().flex_1().min_w_0().whitespace_normal().child(error))
@@ -4139,7 +4066,7 @@ impl Waku {
             .h_full()
             .flex()
             .flex_col()
-            .rounded(px(12.0))
+            .rounded(radius::LARGE)
             .bg(theme.raised)
             .overflow_hidden()
             .on_mouse_down_out(cx.listener(move |this, event: &MouseDownEvent, _, cx| {
@@ -4175,7 +4102,7 @@ pub(super) fn form_select(
         .h(px(42.0))
         .flex_none()
         .px(px(12.0))
-        .rounded(px(8.0))
+        .rounded(radius::MEDIUM)
         .border_1()
         .border_color(theme.border_strong)
         .bg(theme.inset)
@@ -4184,7 +4111,7 @@ pub(super) fn form_select(
         .gap(px(8.0))
         .cursor_default()
         .hover(move |style| style.border_color(theme.text_tertiary))
-        .text_size(sp(14.0))
+        .text_title()
         .text_color(theme.text)
         .child(div().flex_1().min_w_0().truncate().child(value.into()))
         .child(icon("icons/chevron-down.svg", 12.0, theme.text_tertiary))
@@ -4200,6 +4127,6 @@ fn control_field(
         .flex()
         .flex_col()
         .gap(px(6.0))
-        .child(div().text_size(sp(12.5)).child(label))
+        .child(div().text_body().child(label))
         .child(TextField::new(id.into(), input).comfortable().w_full())
 }

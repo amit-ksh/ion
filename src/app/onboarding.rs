@@ -224,11 +224,11 @@ impl Waku {
                 .h(px(28.0))
                 .flex_none()
                 .px(px(10.0))
-                .rounded(px(7.0))
+                .rounded(radius::SMALL)
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .text_size(sp(12.5))
+                .text_body()
                 .text_color(theme.text)
                 .bg(theme.overlay)
                 .hover(|s| s.bg(theme.overlay_strong))
@@ -314,7 +314,7 @@ impl Waku {
         if let Some(saved) = saved {
             form = form.child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(format!("Saved: {}", saved.project_id)),
             );
@@ -329,14 +329,14 @@ impl Waku {
         }
         form = form.child(actions).child(
             div()
-                .text_size(sp(12.5))
+                .text_body()
                 .text_color(theme.text_secondary)
                 .child("Checks beta access only. Execution needs a reviewed worker and budget."),
         );
         if let Some(feedback) = self.credential_feedback.get(&kind) {
             form = form.child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(feedback.clone()),
             );
@@ -380,7 +380,7 @@ impl Waku {
             .gap(px(10.0))
             .child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .font_weight(FontWeight::MEDIUM)
                     .child(label),
             )
@@ -427,14 +427,14 @@ impl Waku {
             .child(actions)
             .child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(self.setup_status(kind)),
             );
         if let Some(feedback) = self.credential_feedback.get(&kind) {
             form = form.child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(feedback.clone()),
             );
@@ -460,7 +460,7 @@ impl Waku {
         .px(px(16.0))
         .py(px(14.0))
         .gap(px(14.0))
-        .rounded(px(14.0))
+        .rounded(radius::LARGE)
         .bg(theme.ticket)
         .border_color(theme.ticket_border)
         .shadow(elevation(&theme, Elevation::Rest))
@@ -480,13 +480,13 @@ impl Waku {
                 .gap(px(4.0))
                 .child(
                     div()
-                        .text_size(sp(14.0))
+                        .text_title()
                         .font_weight(FontWeight::MEDIUM)
                         .child(title(step)),
                 )
                 .child(
                     div()
-                        .text_size(sp(13.0))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .child(detail),
                 ),
@@ -508,7 +508,7 @@ impl Waku {
             .gap(px(8.0))
             .child(
                 div()
-                    .text_size(sp(13.0))
+                    .text_body()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.text)
                     .child(label),
@@ -588,12 +588,12 @@ impl Waku {
                         .gap(px(10.0))
                         .child(
                             avatar_tile(26.0, theme.primary, theme.primary)
-                                .rounded(px(8.0))
+                                .rounded(radius::MEDIUM)
                                 .child(icon("icons/ion.svg", 15.0, theme.on_primary)),
                         )
                         .child(
                             div()
-                                .text_size(sp(14.0))
+                                .text_title()
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .child("Set up Ion"),
                         ),
@@ -613,7 +613,7 @@ impl Waku {
             .flex_col()
             .gap(px(16.0))
             .p(px(28.0))
-            .rounded(px(20.0))
+            .rounded(radius::PANEL)
             .border_1()
             .border_color(theme.ticket_border)
             .bg(theme.ticket)
@@ -657,13 +657,13 @@ impl Waku {
                 .gap(px(14.0))
                 .child(
                     avatar_tile(44.0, theme.accent_soft, gpui::transparent_black())
-                        .rounded(px(13.0))
+                        .rounded(radius::LARGE)
                         .child(icon(step_icon(step), 20.0, theme.accent)),
                 )
                 .child(
                     div()
                         .font_family(crate::md::render::MONO_FAMILY)
-                        .text_size(sp(22.0))
+                        .text_page()
                         .line_height(sp(30.0))
                         .font_weight(FontWeight::MEDIUM)
                         .child(title(step)),
@@ -673,7 +673,7 @@ impl Waku {
             Step::Welcome => {
                 form = form.child(
                     div()
-                        .text_size(sp(14.0))
+                        .text_title()
                         .text_color(theme.text_secondary)
                         .child("Choose what to connect. Finish the rest later."),
                 );
@@ -689,7 +689,7 @@ impl Waku {
             Step::Models => {
                 form = form.child(
                     div()
-                        .text_size(sp(14.0))
+                        .text_title()
                         .line_height(sp(21.0))
                         .text_color(theme.text_secondary)
                         .child("Ion runs the coding agents already on this computer, with your own sign-in. No Ion account or key is needed."),
@@ -712,25 +712,17 @@ impl Waku {
                                 18.0,
                                 provider_color(&theme, *kind),
                             ))
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .text_size(sp(14.0))
-                                    .child(kind.display_name()),
-                            )
-                            .child(
-                                div()
-                                    .text_size(sp(12.5))
-                                    .text_color(theme.text_secondary)
-                                    .child(version.map_or_else(
-                                        || "Installed".to_owned(),
-                                        |version| format!("Installed · {version}"),
-                                    )),
-                            ),
+                            .child(div().flex_1().text_title().child(kind.display_name()))
+                            .child(div().text_body().text_color(theme.text_secondary).child(
+                                version.map_or_else(
+                                    || "Installed".to_owned(),
+                                    |version| format!("Installed · {version}"),
+                                ),
+                            )),
                     );
                 }
                 if ready.is_empty() {
-                    list = list.child(div().text_size(sp(14.0)).child(
+                    list = list.child(div().text_title().child(
                         if self.provider_detection_checked_at.is_none() {
                             "Looking for installed agents…"
                         } else {
@@ -790,7 +782,7 @@ impl Waku {
                     form = form
                         .child(
                             div()
-                                .text_size(sp(12.5))
+                                .text_body()
                                 .text_color(theme.text_secondary)
                                 .child("Nebius is a paid hosted service. Usage is billed by Nebius to the project that owns the key."),
                         )
@@ -824,7 +816,7 @@ impl Waku {
                 }
             }
             Step::Apps => {
-                form=form.child(div().text_size(sp(14.0)).text_color(theme.text_secondary)
+                form=form.child(div().text_title().text_color(theme.text_secondary)
                     .child(if self.cloud_ui.managed_apps { "Choose an app, then sign in to connect it." }
                         else { "App connections are not enabled for this account yet. Skip and connect later." }))
                     .child(self.control_button("setup-connect-apps","Connect apps",cx,|this,window,cx|this.setup_apps(window,cx)))
@@ -834,14 +826,14 @@ impl Waku {
                 form = form
                     .child(
                         div()
-                            .text_size(sp(14.0))
+                            .text_title()
                             .line_height(sp(21.0))
                             .text_color(theme.text_secondary)
                             .child("Parakeet 110M · English · about 146 MB · runs locally"),
                     )
                     .child(
                         div()
-                            .text_size(sp(13.0))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child("Phone dictation uses this paired desktop."),
                     )
@@ -864,7 +856,7 @@ impl Waku {
                 if let Some(feedback) = &self.speech_feedback {
                     form = form.child(
                         div()
-                            .text_size(sp(13.0))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(feedback.clone()),
                     );
@@ -872,7 +864,7 @@ impl Waku {
                 if let Some(status) = &self.speech_runtime_status {
                     form = form.child(
                         div()
-                            .text_size(sp(13.0))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(status.clone()),
                     );
@@ -883,7 +875,7 @@ impl Waku {
                 form = form
                     .child(
                         div()
-                            .text_size(sp(14.0))
+                            .text_title()
                             .line_height(sp(21.0))
                             .text_color(theme.text_secondary)
                             .child("Pair a phone over your own network for free, with no account. Link to Ion only to reach this computer from elsewhere."),
@@ -942,7 +934,7 @@ impl Waku {
                 if let Some(feedback) = &self.cloud_ui.feedback {
                     form = form.child(
                         div()
-                            .text_size(sp(13.0))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(feedback.clone()),
                     );
@@ -951,7 +943,7 @@ impl Waku {
                     form = form
                         .child(
                             div()
-                                .text_size(sp(13.0))
+                                .text_body()
                                 .text_color(theme.text_secondary)
                                 .child("Use your gateway's HTTPS URL and one-use owner invite."),
                         )
@@ -984,12 +976,12 @@ impl Waku {
                         )
                         .child(
                             div()
-                                .text_size(sp(13.0))
+                                .text_body()
                                 .text_color(theme.text_secondary)
                                 .child(self.setup_status(Kind::GatewayPairingToken)),
                         );
                     if connected {
-                        form = form.child(div().text_size(sp(12.5)).text_color(theme.text_secondary)
+                        form = form.child(div().text_body().text_color(theme.text_secondary)
                             .child("Disconnect Ion Cloud in account settings before pairing another gateway."))
                             .child(self.control_button("setup-account-settings", "Account settings", cx,
                                 |this, window, cx| this.setup_settings(SettingsPage::Providers, window, cx)));
@@ -998,7 +990,7 @@ impl Waku {
                 if let Some(feedback) = self.credential_feedback.get(&Kind::GatewayPairingToken) {
                     form = form.child(
                         div()
-                            .text_size(sp(13.0))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(feedback.clone()),
                     );
@@ -1026,7 +1018,7 @@ impl Waku {
             actions = actions.child(self.control_button_tone(
                 "setup-skip-step",
                 "Skip this step",
-                super::workspace_control::ControlTone::Ghost,
+                Tone::Ghost,
                 cx,
                 |this, window, cx| this.skip_setup_step(window, cx),
             ));
@@ -1034,7 +1026,7 @@ impl Waku {
         actions = actions.child(self.control_button_tone(
             "setup-skip-all",
             "Skip for now",
-            super::workspace_control::ControlTone::Ghost,
+            Tone::Ghost,
             cx,
             |this, window, cx| this.leave_setup(window, cx),
         ));
@@ -1048,7 +1040,7 @@ impl Waku {
                 } else {
                     "Next"
                 },
-                super::workspace_control::ControlTone::Primary,
+                Tone::Primary,
                 cx,
                 |this, window, cx| this.next_setup_step(window, cx),
             )
@@ -1061,7 +1053,7 @@ impl Waku {
                 .flex()
                 .items_start()
                 .gap(px(8.0))
-                .text_size(sp(12.0))
+                .text_body()
                 .line_height(sp(18.0))
                 .text_color(theme.text_secondary)
                 .child(icon("icons/settings.svg", 14.0, theme.text_secondary))

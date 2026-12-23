@@ -623,7 +623,7 @@ impl Waku {
             row=row.child(control_field("JSON document name",r.document.clone(),SharedString::from(format!("workflow-condition-doc-{index}"))))
                 .child(control_field("JSON pointer",r.pointer.clone(),SharedString::from(format!("workflow-condition-path-{index}"))))
                 .child(control_field("Equals (JSON scalar)",r.value.clone(),SharedString::from(format!("workflow-condition-value-{index}"))))
-                .child(div().text_size(sp(12.5)).text_color(theme.text_secondary).child("The stage must publish this JSON document. A missing or invalid value blocks the run for review."));
+                .child(div().text_body().text_color(theme.text_secondary).child("The stage must publish this JSON document. A missing or invalid value blocks the run for review."));
         }
         if mode != RouteMode::Next {
             row = row.child(self.render_workflow_target(index, false, cx));
@@ -725,7 +725,7 @@ impl Waku {
             ActionMode::Together => row.child(self.render_stage_branches(index, cx)),
             ActionMode::Agent => row.child(self.render_stage_agent(index, None, cx)).child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child("Works in a Git worktree made for the run. Open its task to watch or answer it."),
             ),
@@ -737,7 +737,7 @@ impl Waku {
                 ))
                 .child(
                     div()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .child("Passes when every command exits with 0. Ion asks once per project before running a new command."),
                 ),
@@ -791,7 +791,7 @@ impl Waku {
         }
         list.child(
             div()
-                .text_size(sp(12.5))
+                .text_body()
                 .text_color(theme.text_secondary)
                 .child("Each agent works in its own copy of the files. Ion joins the changes when all have finished, and asks you if two of them clash. Add a check after this stage."),
         )

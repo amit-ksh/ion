@@ -309,12 +309,12 @@ impl Waku {
             .flex_col()
             .gap(px(8.0))
             .p(px(12.0))
-            .rounded(px(8.0))
+            .rounded(radius::MEDIUM)
             .border_1()
             .border_color(theme.border)
             .child(
                 div()
-                    .text_size(sp(14.0))
+                    .text_title()
                     .font_weight(FontWeight::MEDIUM)
                     .child(format!(
                         "{} · {} changes · {} applied",
@@ -325,27 +325,22 @@ impl Waku {
             )
             .child(
                 div()
-                    .text_size(sp(12.5))
+                    .text_body()
                     .text_color(theme.text_secondary)
                     .child(format!("Source: {}", review.source_path.display())),
             )
             .child(actions);
         if self.control_ui.integration_busy {
-            body = body.child(div().text_size(sp(13.0)).child("Checking source…"));
+            body = body.child(div().text_body().child("Checking source…"));
         }
         if !review.conflicts.is_empty() {
-            body = body.child(
-                div()
-                    .text_size(sp(13.0))
-                    .text_color(theme.danger)
-                    .child(format!(
-                        "{} source conflicts; resolve them before applying",
-                        review.conflicts.len()
-                    )),
-            );
+            body = body.child(div().text_body().text_color(theme.danger).child(format!(
+                "{} source conflicts; resolve them before applying",
+                review.conflicts.len()
+            )));
         }
         if review.status == TeamIntegrationStatus::Uncertain {
-            body=body.child(div().text_size(sp(13.0)).child("Inspect the source and any private .ion-edit backup files. Repair to the reviewed result or restore the original source, and preserve unexpected backup content before confirming. Application will not repeat automatically."));
+            body=body.child(div().text_body().child("Inspect the source and any private .ion-edit backup files. Repair to the reviewed result or restore the original source, and preserve unexpected backup content before confirming. Application will not repeat automatically."));
         }
         body
     }
@@ -384,13 +379,13 @@ impl Waku {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .text_size(sp(14.0))
+                            .text_title()
                             .font_weight(FontWeight::MEDIUM)
                             .child(change.path.clone()),
                     )
                     .child(
                         div()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_secondary)
                             .child(operation),
                     ),
@@ -440,7 +435,7 @@ impl Waku {
         div()
             .py(px(4.0))
             .font_family(crate::md::render::MONO_FAMILY)
-            .text_size(sp(12.5))
+            .text_body()
             .text_color(theme.text_secondary)
             .child(line.content.clone())
             .into_any_element()

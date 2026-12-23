@@ -64,7 +64,7 @@ impl Waku {
             div()
                 .px(px(4.0))
                 .pb(px(4.0))
-                .text_size(sp(13.0))
+                .text_body()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.text)
                 .child(tr!("home.returned_title")),
@@ -143,14 +143,14 @@ impl Waku {
             .min_h(px(32.0))
             .px(px(10.0))
             .py(px(5.0))
-            .rounded(px(8.0))
+            .rounded(radius::MEDIUM)
             .border_1()
             .border_color(gpui::transparent_black())
             .flex()
             .items_center()
             .gap(px(9.0))
             .cursor_default()
-            .text_size(sp(13.0))
+            .text_body()
             .hover(move |style| style.bg(theme.overlay))
             .focus_visible(move |style| style.border_color(theme.accent))
     }
@@ -165,7 +165,7 @@ impl Waku {
                 .tab_index(0)
                 .min_h(px(112.0))
                 .p(px(14.0))
-                .rounded(px(12.0))
+                .rounded(radius::LARGE)
                 .border_1()
                 .border_color(theme.ticket_border)
                 .bg(theme.ticket)
@@ -178,14 +178,14 @@ impl Waku {
                 .child(icon(path, 15.0, theme.accent))
                 .child(
                     div()
-                        .text_size(sp(13.5))
+                        .text_body()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text)
                         .child(title),
                 )
                 .child(
                     div()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .line_height(sp(18.0))
                         .text_color(theme.text_secondary)
                         .child(text),
@@ -300,7 +300,7 @@ impl Waku {
                     div()
                         .px(px(4.0))
                         .pb(px(4.0))
-                        .text_size(sp(13.0))
+                        .text_body()
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(theme.text)
                         .child(tr!("home.usage_title")),

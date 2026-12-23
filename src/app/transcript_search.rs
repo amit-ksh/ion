@@ -484,7 +484,7 @@ impl Waku {
                 .right(px(12.0))
                 .w(px(bar_width))
                 .max_w_full()
-                .rounded(px(8.0))
+                .rounded(radius::MEDIUM)
                 .border_1()
                 .border_color(theme.border_strong)
                 .bg(theme.raised)
@@ -507,7 +507,7 @@ impl Waku {
                     div()
                         .min_w(px(62.0))
                         .flex_1()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .whitespace_nowrap()
                         .text_color(if !query_empty && !has_matches {
                             theme.danger

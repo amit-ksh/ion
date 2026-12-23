@@ -41,7 +41,7 @@ use super::selection::{
     RegisteredText, SelectionRegistry, SelectionState, TextKey, line_range, word_range,
 };
 use super::veil::{RowVeil, apply_veil};
-use crate::theme::Theme;
+use crate::theme::{Theme, radius};
 use crate::ui::menu::{ContextMenuHandle, context_menu};
 use crate::ui::tooltip::Tooltip;
 
@@ -1535,7 +1535,7 @@ fn checkbox(checked: bool, ctx: &Ctx) -> AnyElement {
         .size(px(box_size))
         .my(px(((ctx.metrics.line_height - box_size) / 2.0).max(0.0)))
         .flex_none()
-        .rounded(px(3.0))
+        .rounded(radius::MARK)
         .border_1()
         .border_color(if checked {
             ctx.palette.accent
@@ -1578,7 +1578,7 @@ fn render_image(url: &str, alt: &str, ctx: &Ctx) -> AnyElement {
             image
                 .max_w(relative(1.0))
                 .max_h(px(MAX_HEIGHT))
-                .rounded(px(6.0))
+                .rounded(radius::SMALL)
                 .object_fit(gpui::ObjectFit::ScaleDown),
         )
         .when(!alt.trim().is_empty(), |element| {
@@ -1681,7 +1681,7 @@ fn render_code_block(language: Option<&str>, code: &str, ctx: &Ctx) -> AnyElemen
         .tab_index(0)
         .size(px(24.0))
         .flex_none()
-        .rounded(px(5.0))
+        .rounded(radius::MARK)
         .flex()
         .items_center()
         .justify_center()
@@ -1727,7 +1727,7 @@ fn render_code_block(language: Option<&str>, code: &str, ctx: &Ctx) -> AnyElemen
         .tab_stop(false)
         .w_full()
         .min_w_0()
-        .rounded(px(8.0))
+        .rounded(radius::MEDIUM)
         .border_1()
         .border_color(ctx.palette.border)
         .bg(ctx.palette.inset)
@@ -1844,7 +1844,7 @@ fn render_table(
     let mut table = div()
         .w_full()
         .min_w_0()
-        .rounded(px(8.0))
+        .rounded(radius::MEDIUM)
         .border_1()
         .border_color(ctx.palette.border)
         .overflow_hidden()

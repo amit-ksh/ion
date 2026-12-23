@@ -148,7 +148,7 @@ impl Waku {
         let theme = Theme::workspace(cx);
         let mut form = div().flex().flex_col().gap(px(10.0)).child(
             div()
-                .text_size(sp(14.0))
+                .text_title()
                 .font_weight(FontWeight::MEDIUM)
                 .child("Run limits"),
         );
@@ -160,10 +160,19 @@ impl Waku {
             ));
         }
         let enabled = self.control_ui.child_review;
-        form.child(toggle_row("team-limit-review", "Parent reviews delegated work", enabled, theme, cx, |this, _, cx| {
-            this.control_ui.child_review = !this.control_ui.child_review;
-            cx.notify();
-        }))
-            .child(div().text_size(sp(12.5)).text_color(theme.text_secondary).child("Changes apply to new runs. Token limits cover model usage; cloud costs are separate."))
+        form.child(toggle_row(
+            "team-limit-review",
+            "Parent reviews delegated work",
+            enabled,
+            theme,
+            cx,
+            |this, _, cx| {
+                this.control_ui.child_review = !this.control_ui.child_review;
+                cx.notify();
+            },
+        ))
+        .child(div().text_body().text_color(theme.text_secondary).child(
+            "Changes apply to new runs. Token limits cover model usage; cloud costs are separate.",
+        ))
     }
 }

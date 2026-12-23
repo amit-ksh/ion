@@ -271,7 +271,7 @@ impl Waku {
             .id("usage-meter")
             .h(px(20.0))
             .px(px(5.0))
-            .rounded(px(5.0))
+            .rounded(radius::MARK)
             .flex()
             .items_center()
             .flex_none()
@@ -401,7 +401,7 @@ fn usage_panel(
         .track_focus(handle.focus_handle())
         .w(px(320.0))
         .p(px(14.0))
-        .rounded(px(10.0))
+        .rounded(radius::MEDIUM)
         .border_1()
         .border_color(theme.border_strong)
         .bg(theme.raised)
@@ -409,7 +409,7 @@ fn usage_panel(
         .flex()
         .flex_col()
         .gap(px(12.0))
-        .text_size(sp(12.5));
+        .text_body();
 
     // The context row always renders; a session with nothing measured yet
     // reads "0" over an empty track, exactly like the CLI's own panel.
@@ -442,7 +442,7 @@ fn usage_panel(
                     .child(div().flex_1())
                     .child(
                         div()
-                            .text_size(sp(12.5))
+                            .text_body()
                             .text_color(theme.text_tertiary)
                             .child(SharedString::from(value)),
                     ),
@@ -468,7 +468,7 @@ fn usage_panel(
                 .flex_1()
                 .min_w(px(0.0))
                 .truncate()
-                .text_size(sp(12.5))
+                .text_body()
                 .text_color(theme.text_tertiary)
                 .child(SharedString::from(header)),
         );
@@ -508,14 +508,14 @@ fn usage_panel(
                             .children(window.resets_at.map(|resets_at| {
                                 div()
                                     .flex_none()
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .text_color(theme.text_tertiary)
                                     .child(SharedString::from(reset_label(resets_at, now)))
                             }))
                             .child(
                                 div()
                                     .flex_none()
-                                    .text_size(sp(12.5))
+                                    .text_body()
                                     .text_color(theme.text_secondary)
                                     .child(SharedString::from(format!("{:.0}%", window.percent))),
                             ),
@@ -533,13 +533,13 @@ fn usage_panel(
                 .gap(px(4.0))
                 .child(
                     div()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text_tertiary)
                         .child(tr!("usage.plan_limits")),
                 )
                 .child(
                     div()
-                        .text_size(sp(12.5))
+                        .text_body()
                         .text_color(theme.text_secondary)
                         .child(SharedString::from(tr!("usage.unavailable", error = error))),
                 ),
@@ -554,14 +554,7 @@ fn usage_panel(
 /// the system's reduce-motion setting on its own.
 fn plan_skeleton(theme: &Theme) -> AnyElement {
     let theme = *theme;
-    let bar = move |width: f32| {
-        div()
-            .h(px(9.0))
-            .w(px(width))
-            .flex_none()
-            .rounded(px(4.5))
-            .bg(theme.overlay_strong)
-    };
+    let bar = move |width: f32| loading_bar(width, 9.0, &theme);
     let row = move |label_width: f32, value_width: f32| {
         div()
             .flex()
