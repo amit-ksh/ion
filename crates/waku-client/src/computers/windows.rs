@@ -3,6 +3,9 @@
 //! them can start, and which every Windows since version 10 has.
 use base64::Engine as _;
 
+#[cfg(test)]
+use super::*;
+
 /// Lets the tunnel wait: `sort` reads until its input closes, like `cat`.
 pub(super) const WAIT: &str = "sort.exe";
 
