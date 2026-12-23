@@ -2,15 +2,10 @@
 
 ## Install
 
-```sh
-curl -fsSL https://waku.sh/install.sh | sh
-```
-
-The script needs no root. It unpacks the release tarball into
-`~/.local/waku.app` and installs the desktop entry into
-`~/.local/share/applications`, so **ion appears in your applications menu** —
-you can also launch it from a terminal via `waku` command. Run the script again to
-upgrade manually; the installed app also keeps itself current.
+Download `waku-<version>-<target>.tar.gz` from this project's
+[GitHub releases](https://github.com/amit-ksh/ion/releases) and unpack it as
+shown under [Installing manually](#installing-manually). There is no install
+script yet; the one at `waku.sh` installs the original Waku app instead.
 
 ion expects:
 
@@ -22,16 +17,12 @@ ion expects:
   are accepted, so it can run in a VM, but see the note below.
 - **x86_64 or aarch64.** Other architectures build from source.
 - `xdg-desktop-portal` for native file dialogs.
-- `curl` or `wget` for installation and update downloads.
-
-Set `WAKU_VERSION` to install a specific version rather than the latest.
+- `curl` or `wget` for update downloads.
 
 ## Installing manually
 
-The script is a convenience, not a requirement. Download
-`waku-<version>-<target>.tar.gz` from
-[releases.waku.sh](https://releases.waku.sh) or the
-[GitHub release](https://github.com/egoist/waku/releases), then unpack it
+Download `waku-<version>-<target>.tar.gz` from
+the [GitHub release](https://github.com/amit-ksh/ion/releases), then unpack it
 wherever you like:
 
 ```sh
@@ -77,23 +68,24 @@ previous version.
 Every archive is verified with the same Ed25519 release key used by the macOS
 and Windows updaters. The architecture-specific feeds are:
 
-- `https://releases.waku.sh/appcast-linux-x86_64.xml`
-- `https://releases.waku.sh/appcast-linux-aarch64.xml`
+- `https://github.com/amit-ksh/ion/releases/latest/download/appcast-linux-x86_64.xml`
+- `https://github.com/amit-ksh/ion/releases/latest/download/appcast-linux-aarch64.xml`
 
 Use **Check for Updates** for an explicit check, or disable launch checks in
 **Settings → General → Automatic updates**. System-wide installs such as
 `/usr/local`, builds without the managed-install marker, root sessions, and
 package-manager-owned builds do not modify themselves; upgrade those through
-their original installation method. Re-running `install.sh` remains a safe
-manual fallback for the default `~/.local/waku.app` install.
+their original installation method. Unpacking a newer archive over
+`~/.local/waku.app` remains a safe manual fallback.
 
 ## Uninstalling
 
 ```sh
-curl -fsSL https://waku.sh/install.sh | sh -s -- --uninstall
+rm -rf ~/.local/waku.app ~/.local/bin/waku \
+  ~/.local/share/applications/sh.waku.desktop
 ```
 
-This removes `~/.local/waku.app`, the symlink, and the desktop entry. Projects
+This removes the app, the symlink, and the desktop entry. Projects
 and settings stay in `~/.waku`; delete that directory to remove them too.
 
 ## Building from source
@@ -104,13 +96,6 @@ this page installs with:
 
 ```sh
 ./scripts/bundle-linux.sh
-```
-
-To exercise the install script against that local build:
-
-```sh
-WAKU_BUNDLE_PATH=target/release/waku-<version>-<target>.tar.gz \
-  sh website/public/install.sh
 ```
 
 ## Computer Use

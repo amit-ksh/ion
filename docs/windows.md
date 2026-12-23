@@ -48,10 +48,10 @@ its signature, and runs it. ion closes, is replaced in place, and reopens.
 Turn the check off in **Settings → General → Automatic updates** — **Check for
 Updates…** in the app menu still works either way.
 
-Automatic update publishing requires an ion-owned signed release feed.
-Legacy `releases.waku.sh` feeds belong to the upstream project and must not be
-used to distribute ion releases. Use the supplied ion installer for pilot
-updates until production release publishing is configured.
+Updates come from the latest [GitHub release](https://github.com/amit-ksh/ion/releases)
+of this project. Ion 0.1.25 and older look at the original Waku project instead,
+so install the next version by hand once; after that, updates arrive by
+themselves.
 
 Published automatic updates require an EdDSA signature, and ion refuses an
 update that does not verify against the public key built into it — so a compromised mirror or a
@@ -147,7 +147,7 @@ shim on `PATH`. If the shell finds it but ion does not, set the binary path in
 Windows and make sure `git --version` works in a new terminal.
 
 **The update never arrives.** ion reaches the feed with the `curl.exe` in
-System32; a proxy or filter that blocks `releases.waku.sh` blocks updates too.
+System32; a proxy or filter that blocks `github.com` blocks updates too.
 **Check for Updates…** reports the reason, where the once-per-launch check
 stays quiet. Downloading the installer by hand and running it is always
 equivalent.

@@ -22,7 +22,7 @@ import { createPrivateKey, sign } from "node:crypto";
 import { readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { defaultDownloadUrlPrefix } from "./appcast.ts";
+import { downloadUrlPrefix } from "./appcast.ts";
 
 const projectRoot = resolve(import.meta.dir, "..");
 
@@ -168,7 +168,7 @@ ${entries}
 export async function generateWindowsAppcasts(
   assetsDir: string,
   version: string,
-  downloadUrlPrefix: string,
+  urlPrefix: string,
   pubDate: string,
 ): Promise<string[]> {
   const secret = process.env.SPARKLE_PRIVATE_KEY?.trim();
@@ -197,7 +197,7 @@ export async function generateWindowsAppcasts(
     const bytes = new Uint8Array(await Bun.file(path).arrayBuffer());
     const item: AppcastItem = {
       version,
-      url: `${downloadUrlPrefix}${installer}`,
+      url: `${urlPrefix}${installer}`,
       length: statSync(path).size,
       signature: Buffer.from(sign(null, bytes, privateKey)).toString("base64"),
       pubDate,
@@ -226,7 +226,7 @@ if (import.meta.main) {
   await generateWindowsAppcasts(
     assetsDir,
     version,
-    process.env.WAKU_DOWNLOAD_URL_PREFIX ?? defaultDownloadUrlPrefix,
+    downloadUrlPrefix(version),
     new Date().toUTCString(),
   );
 }

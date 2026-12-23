@@ -1,11 +1,18 @@
 # Releasing ion
 
-ion ships signed in-app updates on macOS, Linux, and Windows. Releases live in
-a **Cloudflare R2** bucket served at **`https://releases.waku.sh`**. macOS uses
-[Sparkle](https://sparkle-project.org), including binary deltas when available;
-the native Linux and Windows updaters read architecture-specific feeds and
-verify artifacts with the same EdDSA key. One release workflow produces all
-platform artifacts and feeds.
+ion ships signed in-app updates on macOS, Linux, and Windows, and everything
+lives in **this repository's GitHub releases**: no bucket, domain or server.
+macOS uses [Sparkle](https://sparkle-project.org); the native Linux and Windows
+updaters read architecture-specific feeds and verify artifacts with the same
+EdDSA key. One release workflow produces all platform artifacts and feeds.
+
+Apps look at `releases/latest/download/<feed>`, so an update reaches people when
+its release is **published and marked Latest**. A release without the feed files
+(only an Android app, for example) must therefore not be marked Latest.
+
+> Ion 0.1.25 and older look at the update feed of the original Waku project and
+> trust its key. They can never receive an Ion update, so those users have to
+> install the next version by hand once.
 
 Once set up, cutting a release is:
 
@@ -30,46 +37,36 @@ bun run release
 - GitHub Actions: [`.github/workflows/release.yml`](.github/workflows/release.yml)
   builds Linux (x86_64, arm64), Windows (x86_64, arm64), and macOS archives on
   a `v*` tag — or on a manual **Run workflow**, which takes the version from
-  `Cargo.toml` — and opens a draft GitHub release;
-  [`.github/workflows/sync-release.yml`](.github/workflows/sync-release.yml)
-  copies published assets into the R2 bucket.
+  `Cargo.toml` — and opens a draft GitHub release. The macOS part is skipped
+  when there is no Apple certificate.
 
 ---
 
 ## One-time setup
 
-The release runs on [Bun](https://bun.sh) and needs
-[`create-dmg`](https://github.com/create-dmg/create-dmg) and
-[rclone](https://rclone.org) (`brew install bun create-dmg rclone`).
+The macOS release runs on [Bun](https://bun.sh) and needs
+[`create-dmg`](https://github.com/create-dmg/create-dmg) and the
+[GitHub CLI](https://cli.github.com) (`brew install bun create-dmg gh`).
 
-### 1. Sparkle signing keys
+### 1. The update signing key
 
-Updates are signed with an ed25519 key; the private half stays in the login
-keychain and the public half ships in Info.plist as `SUPublicEDKey`.
+Updates are signed with an ed25519 key that belongs to Ion alone. The public
+half ships in Info.plist as `SUPublicEDKey`; `build.rs` compiles it into the
+Windows and Linux apps. The private half is never in the repository.
 
-**This Mac already has the key** — ion signs with the same default-account
-Sparkle key as kero, and the matching public key is already in Info.plist.
-Nothing to do.
-
-On a fresh machine, restore the key from the password-manager backup with the
-Sparkle tools (they land in `.waku-cache/sparkle/<version>/bin` after any
-build, or download the release from
-[sparkle-project/Sparkle](https://github.com/sparkle-project/Sparkle/releases)):
+It is one line of base64 (seed, then public key), the format Sparkle's
+`generate_keys -x` writes. The maintainer keeps it in
+`~/.ion-operator/update-signing.key`. The release workflow needs it as a secret:
 
 ```sh
-./bin/generate_keys -f sparkle_private_key.txt   # import the backed-up key
-./bin/generate_keys -p                            # prints the public key — must
-                                                  # match SUPublicEDKey
+gh secret set SPARKLE_PRIVATE_KEY < ~/.ion-operator/update-signing.key
 ```
 
-> ⚠️ Lose the private key and existing installs can never update again. Keep
-> the backup current.
+On a Mac that signs locally, put it into the login keychain once with
+`./bin/generate_keys -f update-signing.key` from the Sparkle tools.
 
-To split ion onto its own key later: `generate_keys --account waku`, put the
-new public key in Info.plist, and pass `--account waku` through to
-`generate_appcast` in `scripts/appcast.ts`. Users on old builds only trust the
-old key, so do this on a release that still signs with the old key… in other
-words, don't do it casually.
+> ⚠️ Lose the private key and existing installs can never update again. Keep a
+> copy in a password manager.
 
 ### 2. Developer ID signing + notarization
 
@@ -86,22 +83,6 @@ xcrun notarytool store-credentials NOTARY \
 
 Override the environment with `--signing-identity`, or change the notary
 profile with `--notary-profile` / `WAKU_NOTARY_PROFILE`.
-
-### 3. Cloudflare R2 bucket + domain  ← **still to do once**
-
-1. Create the bucket **`waku-releases`** (Cloudflare dashboard → R2 → Create
-   bucket). The release script will not create it — a bucket-scoped API token
-   can't.
-2. Attach the custom domain **`releases.waku.sh`** to the bucket (bucket →
-   Settings → Custom Domains). This serves objects publicly at
-   `https://releases.waku.sh/<file>`.
-3. Make sure the R2 API token behind the `r2` rclone remote covers this bucket
-   (R2 → Manage API Tokens → Object Read & Write). The remote already exists
-   for kero; if `rclone lsf r2:waku-releases --s3-no-check-bucket` returns
-   *AccessDenied* after the bucket exists, extend the token's bucket list.
-
-The rclone remote itself (`~/.config/rclone/rclone.conf`, type S3, provider
-Cloudflare, `no_check_bucket = true`) is shared with kero and needs no change.
 
 ---
 
@@ -120,22 +101,16 @@ Cloudflare, `no_check_bucket = true`) is shared with kero and needs no change.
    bun run release
    ```
 
-The script checks R2 up front (bucket reachable, version not already
-published), builds and signs the app via `scripts/bundle.sh release`, verifies
-the bundled JS REPL and computer-use helper, builds the styled DMG, notarizes
-and staples DMG + app, zips the app for Sparkle, pulls the recent archives
-from R2 so `generate_appcast` can build binary deltas, attaches the changelog
-section as release notes, regenerates the signed `appcast.xml`, and uploads
-everything with immutable cache headers (the appcast itself stays
-`max-age=300`). When it finishes:
-
-- **Download link**: `https://releases.waku.sh/Waku-<version>.dmg`
-- **In-app updates**: served from the same origin via the appcast.
+The script checks that the version is not published yet, builds and signs the
+app via `scripts/bundle.sh release`, verifies the bundled JS REPL and
+computer-use helper, builds the styled DMG, notarizes and staples DMG + app,
+zips the app for Sparkle, attaches the changelog section as release notes,
+writes the signed `appcast.xml`, and adds it all to a draft GitHub release.
 
 Test by keeping an older build around, launching it, and choosing
 **Check for Updates…**.
 
-### GitHub draft release + R2 sync
+### The release workflow
 
 The Release workflow runs two ways:
 
@@ -208,8 +183,18 @@ rolls back if the replacement cannot open its main window.
   with Node's Ed25519 over the same `SPARKLE_PRIVATE_KEY`, and refuse to run
   when the key does not derive `SUPublicEDKey` (signing with the wrong key
   ships a feed the app rejects).
-- The step pulls the live feeds down first and merges, so previously published
-  releases keep their entries.
+- The step pulls the feeds of the latest release first and merges, so
+  previously published releases keep their entries.
+
+To release Windows from a PC instead of the workflow, build with
+`bun scripts/bundle-windows.ts`, then sign the feed for the folder that holds
+`ion-<version>-x86_64-Setup.exe` and attach both files to the `v<version>`
+release:
+
+```sh
+SPARKLE_PRIVATE_KEY="$(cat ~/.ion-operator/update-signing.key)" \
+  bun scripts/appcast-windows.ts target/release <version>
+```
 
 Both Linux jobs run on **Ubuntu 22.04**, and that choice is load-bearing: the
 binaries link against the build machine's glibc, so the runner sets the oldest
@@ -218,19 +203,10 @@ Moving those jobs to a newer runner silently drops support for everything
 older.
 
 The workflow opens (or updates) a **draft** GitHub release with those files and
-the matching `CHANGELOG.md` section. Publishing the GitHub release syncs the
-assets — including every signed update feed — to R2.
+the matching `CHANGELOG.md` section. Publishing it as Latest is what makes the
+update visible to people's apps.
 
-`appcast.xml`, the architecture-specific Linux/Windows appcasts,
-`latest-linux.txt`, and `latest-windows.txt` are the bucket's mutable pointers
-and upload with a short cache lifetime; everything else is versioned and
-cached forever. Linux users install from that bucket via
-[`website/public/install.sh`](website/public/install.sh), served at
-`https://waku.sh/install.sh` — see [docs/linux.md](docs/linux.md).
-
-Publishing that GitHub release (or running **Sync release** from Actions)
-uploads the assets to the `waku-releases` R2 bucket. Configure these repository
-secrets first:
+Configure these repository secrets first:
 
 | Secret | Purpose |
 | --- | --- |
@@ -245,25 +221,17 @@ secrets first:
 | `SPARKLE_PRIVATE_KEY` | EdDSA private key for `generate_appcast` |
 | `WINDOWS_CERTIFICATE` | optional; base64-encoded Authenticode `.pfx` |
 | `WINDOWS_CERTIFICATE_PASSWORD` | optional; password for that `.pfx` |
-| `R2_ACCOUNT_ID` | Cloudflare account id for the R2 API |
-| `R2_ACCESS_KEY_ID` | R2 Object Read & Write token |
-| `R2_SECRET_ACCESS_KEY` | matching secret |
-| `R2_BUCKET` | optional; defaults to `waku-releases` |
 
 ### Options
 
 | Flag / Env | Default | Purpose |
 | --- | --- | --- |
 | `--local` | — | build, notarize, and write the DMG + zip without publishing |
-| `--force` | — | re-publish a version that already exists in R2 |
+| `--force` | — | replace the files of a published release |
 | `--adhoc`, `--skip-notarize` | — | local test builds (imply `--local`) |
 | `--skip-build` | — | reuse existing release binaries |
 | `--build-number <n>` / `WAKU_BUILD_NUMBER` | derived | `CFBundleVersion` override |
-| `WAKU_R2_REMOTE` | `r2` | rclone remote name |
-| `WAKU_R2_BUCKET` | `waku-releases` | R2 bucket |
-| `WAKU_DOWNLOAD_URL_PREFIX` | `https://releases.waku.sh/` | base URL in the appcast |
-| `WAKU_HISTORY_COUNT` | `15` | recent archives pulled for delta generation |
-| `WAKU_NO_HISTORY=1` | — | skip pulling old archives (full updates only) |
+| `WAKU_DOWNLOAD_URL_PREFIX` | the `v<version>` release | base URL in the appcast |
 | `SPARKLE_BIN` | the `.waku-cache` copy | Sparkle tools directory |
 
 ---
@@ -271,9 +239,8 @@ secrets first:
 ## Notes
 
 - **Two artifacts per release:** the notarized `.dmg` (what people download)
-  and a `.zip` (what Sparkle installs, plus `.delta` files against recent
-  builds). Only the zip family appears in the appcast; point download buttons
-  at the DMG.
+  and a `.zip` (what Sparkle installs). Only the zip appears in the appcast;
+  point download buttons at the DMG.
 - **Debug builds never update themselves.** `Updater::init` returns `None`
   under `debug_assertions`, so the dev watcher's app can't offer to replace
   itself with a production ion. Set `WAKU_FORCE_UPDATER=1` to exercise the
@@ -297,17 +264,9 @@ secrets first:
   `bundle.sh` strips them (plus headers/modules) from the embedded framework
   and re-signs the rest with the app's identity — hardened-runtime library
   validation requires the identities to match.
-- **Old archives stay in R2** so far-behind users can still be served; only
-  the recent history is staged locally under `dist/updates/` (git-ignored).
-- **Platform artifacts:** keep the bucket layout flat and platform-tagged by
-  artifact name/extension — today's macOS names
-  (`Waku-<v>.dmg`, `Waku-<v>.zip`, `appcast.xml`) must keep their URLs.
-  Linux CI releases produce `waku-<v>-<target>.tar.gz` with
-  `scripts/bundle-linux.sh`, Windows CI produces `waku-<v>-<target>.zip` with
-  `scripts/bundle-windows.ts`, and both land in GitHub Releases, then R2 via
-  the sync workflow. Windows also ships `Waku-<v>-<arch>-Setup.exe`; each
-  native client updates from `appcast-<platform>-<arch>.xml` while the Linux
-  installer resolves `latest-linux.txt`. `src/updater.rs` is the per-platform
-  seam, and everything
+- **Platform artifacts:** keep every file name platform-tagged, because the
+  feeds, the workflow and remote computers find files by name. Each native
+  client updates from `appcast-<platform>-<arch>.xml`. `src/updater.rs` is the
+  per-platform seam, and everything
   mac-specific in the existing release pipeline lives behind the Darwin guard
   in `scripts/release.ts` plus `scripts/bundle.sh`.

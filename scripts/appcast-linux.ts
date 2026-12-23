@@ -14,7 +14,7 @@ import { sign } from "node:crypto";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { defaultDownloadUrlPrefix } from "./appcast.ts";
+import { downloadUrlPrefix } from "./appcast.ts";
 import {
   appPublicKey,
   architectures,
@@ -60,7 +60,7 @@ ${entries}
 export async function generateLinuxAppcasts(
   assetsDir: string,
   version: string,
-  downloadUrlPrefix: string,
+  urlPrefix: string,
   pubDate: string,
 ): Promise<string[]> {
   const secret = process.env.SPARKLE_PRIVATE_KEY?.trim();
@@ -89,7 +89,7 @@ export async function generateLinuxAppcasts(
     const bytes = new Uint8Array(await Bun.file(path).arrayBuffer());
     const item: AppcastItem = {
       version,
-      url: `${downloadUrlPrefix}${archive}`,
+      url: `${urlPrefix}${archive}`,
       length: statSync(path).size,
       signature: Buffer.from(sign(null, bytes, privateKey)).toString("base64"),
       pubDate,
@@ -118,7 +118,7 @@ if (import.meta.main) {
   await generateLinuxAppcasts(
     assetsDir,
     version,
-    process.env.WAKU_DOWNLOAD_URL_PREFIX ?? defaultDownloadUrlPrefix,
+    downloadUrlPrefix(version),
     new Date().toUTCString(),
   );
 }

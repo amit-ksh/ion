@@ -6,7 +6,7 @@
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    export_sparkle_public_key();
+    export_update_source();
 
     #[cfg(target_os = "windows")]
     {
@@ -17,29 +17,38 @@ fn main() {
     }
 }
 
-/// Republish `SUPublicEDKey` from the macOS Info.plist as a compile-time
-/// constant.
+/// Republish the update address and key of the macOS Info.plist as compile-time
+/// constants.
 ///
-/// The Linux and Windows updaters verify the same EdDSA signatures
-/// `generate_appcast` writes, against the same key. Reading the plist here
-/// rather than repeating the key in Rust means the platforms cannot drift
-/// into a feed the app rejects.
-fn export_sparkle_public_key() {
+/// The Linux and Windows updaters read the same releases and verify the same
+/// EdDSA signatures `generate_appcast` writes. Reading the plist here rather
+/// than repeating the values in Rust means the platforms cannot drift into a
+/// feed the app rejects, or one that belongs to somebody else.
+fn export_update_source() {
     const PLIST: &str = "resources/Info.plist";
-    const KEY: &str = "<key>SUPublicEDKey</key>";
+    const FEED: &str = "/latest/download/appcast.xml";
 
     println!("cargo:rerun-if-changed={PLIST}");
 
     let plist = std::fs::read_to_string(PLIST).expect("read the app Info.plist");
-    let value = plist
-        .split_once(KEY)
-        .and_then(|(_, rest)| rest.split_once("<string>"))
-        .and_then(|(_, rest)| rest.split_once("</string>"))
-        .map(|(value, _)| value.trim())
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| panic!("{PLIST} has no SUPublicEDKey"));
+    let value = |key: &str| {
+        plist
+            .split_once(&format!("<key>{key}</key>"))
+            .and_then(|(_, rest)| rest.split_once("<string>"))
+            .and_then(|(_, rest)| rest.split_once("</string>"))
+            .map(|(value, _)| value.trim())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| panic!("{PLIST} has no {key}"))
+    };
+    let releases = value("SUFeedURL")
+        .strip_suffix(FEED)
+        .unwrap_or_else(|| panic!("SUFeedURL must end in {FEED}"));
 
-    println!("cargo:rustc-env=WAKU_SPARKLE_PUBLIC_ED_KEY={value}");
+    println!(
+        "cargo:rustc-env=WAKU_SPARKLE_PUBLIC_ED_KEY={}",
+        value("SUPublicEDKey")
+    );
+    println!("cargo:rustc-env=ION_RELEASES_URL={releases}");
 }
 
 #[cfg(target_os = "windows")]

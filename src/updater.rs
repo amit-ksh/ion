@@ -826,6 +826,25 @@ pub use macos::Updater;
 /// on every host, not only on the one that ships an updater.
 #[cfg(any(target_os = "linux", target_os = "windows", test))]
 mod feed {
+    /// The files of every release. The rest of the address names one version.
+    const DOWNLOADS: &str = concat!(env!("ION_RELEASES_URL"), "/download/");
+
+    /// A feed may only offer files of this project's own releases. The
+    /// signature already decides what is installed; this keeps a mistaken feed
+    /// from making anyone download something else first.
+    pub(super) fn ensure_own_release(url: &str) -> anyhow::Result<()> {
+        let file = url.strip_prefix(DOWNLOADS).unwrap_or_default();
+        anyhow::ensure!(
+            !file.is_empty()
+                && !file.split('/').any(|part| part.is_empty() || part == "..")
+                && file
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || b"/._-+".contains(&byte)),
+            "the update feed points outside Ion's own releases"
+        );
+        Ok(())
+    }
+
     #[derive(Clone, Debug, PartialEq, Eq)]
     pub(super) struct AppcastItem {
         pub(super) version: String,
@@ -915,15 +934,38 @@ mod feed {
     <item>
       <title>0.1.4</title>
       <sparkle:shortVersionString>0.1.4</sparkle:shortVersionString>
-      <enclosure url="https://releases.waku.sh/Waku-0.1.4-x86_64-Setup.exe" length="1024" type="application/octet-stream" sparkle:edSignature="oldsig" />
+      <enclosure url="https://example.com/ion-0.1.4-x86_64-Setup.exe" length="1024" type="application/octet-stream" sparkle:edSignature="oldsig" />
     </item>
     <item>
       <title>0.2.0</title>
       <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
-      <enclosure url="https://releases.waku.sh/Waku-0.2.0-x86_64-Setup.exe" length="2048" type="application/octet-stream" sparkle:edSignature="newsig" />
+      <enclosure url="https://example.com/ion-0.2.0-x86_64-Setup.exe" length="2048" type="application/octet-stream" sparkle:edSignature="newsig" />
     </item>
   </channel>
 </rss>"#;
+
+        #[test]
+        fn only_files_of_our_own_releases_are_downloaded() {
+            let own = |file: &str| ensure_own_release(&format!("{DOWNLOADS}{file}")).is_ok();
+            assert!(DOWNLOADS.starts_with("https://github.com/amit-ksh/ion/releases/"));
+            assert!(own("v0.2.0/ion-0.2.0-x86_64-Setup.exe"));
+            for file in [
+                "",
+                "v0.2.0/",
+                "../../../other/app.exe",
+                "v1/a b.exe",
+                "v1/a?x=1",
+            ] {
+                assert!(!own(file), "{file}");
+            }
+            for url in [
+                "https://releases.waku.sh/Waku-0.2.0-x86_64-Setup.exe",
+                "https://github.com/egoist/waku/releases/download/v1/Waku-Setup.exe",
+                "http://github.com/amit-ksh/ion/releases/download/v1/ion.exe",
+            ] {
+                assert!(ensure_own_release(url).is_err(), "{url}");
+            }
+        }
 
         #[test]
         fn the_newest_signed_item_wins_regardless_of_feed_order() {
@@ -932,7 +974,7 @@ mod feed {
             assert_eq!(item.version, "0.2.0");
             assert_eq!(item.signature, "newsig");
             assert_eq!(item.length, Some(2048));
-            assert!(item.url.ends_with("Waku-0.2.0-x86_64-Setup.exe"));
+            assert!(item.url.ends_with("ion-0.2.0-x86_64-Setup.exe"));
         }
 
         #[test]
@@ -994,9 +1036,15 @@ mod windows {
     /// binary an item is for, and guessing from the enclosure filename would
     /// be a contract hiding in a string.
     #[cfg(target_arch = "aarch64")]
-    const FEED_URL: &str = "https://releases.waku.sh/appcast-windows-aarch64.xml";
+    const FEED_URL: &str = concat!(
+        env!("ION_RELEASES_URL"),
+        "/latest/download/appcast-windows-aarch64.xml"
+    );
     #[cfg(not(target_arch = "aarch64"))]
-    const FEED_URL: &str = "https://releases.waku.sh/appcast-windows-x86_64.xml";
+    const FEED_URL: &str = concat!(
+        env!("ION_RELEASES_URL"),
+        "/latest/download/appcast-windows-x86_64.xml"
+    );
 
     /// Read out of `resources/Info.plist` by the build script, so macOS and
     /// Windows cannot end up trusting different keys.
@@ -1249,6 +1297,7 @@ mod windows {
     }
 
     fn download_and_verify(item: &AppcastItem) -> anyhow::Result<PathBuf> {
+        feed::ensure_own_release(&item.url)?;
         let key = verifying_key().ok_or_else(|| anyhow::anyhow!("SUPublicEDKey is unusable"))?;
         let signature = base64::engine::general_purpose::STANDARD
             .decode(item.signature.trim())
@@ -1258,13 +1307,13 @@ mod windows {
             .ok_or_else(|| anyhow::anyhow!("update signature is malformed"))?;
 
         let directory = std::env::temp_dir().join(format!(
-            "waku-update-{}-{}",
+            "ion-update-{}-{}",
             item.version,
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&directory);
         std::fs::create_dir_all(&directory)?;
-        let installer = directory.join("Waku-Setup.exe");
+        let installer = directory.join("ion-Setup.exe");
 
         curl(&["-fsSL", "--max-time", "600", "-o"], &installer, &item.url)?;
 

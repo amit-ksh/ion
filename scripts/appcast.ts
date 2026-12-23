@@ -3,7 +3,7 @@
 // Sign update archives and (re)generate the Sparkle appcast for a directory.
 //
 // Usage:
-//   bun scripts/appcast.ts <updates-dir>
+//   bun scripts/appcast.ts <updates-dir> <version>
 //
 // <updates-dir> holds the packaged archives (e.g. Waku-0.2.0.zip) plus any
 // older archives so Sparkle can build binary deltas. appcast.xml is written
@@ -14,12 +14,29 @@
 //   SPARKLE_BIN                dir containing the Sparkle tools
 //   SPARKLE_PRIVATE_KEY        EdDSA private key (CI; otherwise the keychain)
 //   WAKU_DOWNLOAD_URL_PREFIX   base URL for enclosure links
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const projectRoot = resolve(import.meta.dir, "..");
 
-export const defaultDownloadUrlPrefix = "https://releases.waku.sh/";
+/** The project's GitHub releases page, from `SUFeedURL`: the one place that
+ *  says where every app looks for updates. */
+export const releasesUrl = (() => {
+  const feed = readFileSync(join(projectRoot, "resources/Info.plist"), "utf8")
+    .split("<key>SUFeedURL</key>")[1]
+    ?.split("<string>")[1]
+    ?.split("</string>")[0]
+    ?.trim();
+  const suffix = "/latest/download/appcast.xml";
+  if (!feed?.startsWith("https://github.com/") || !feed.endsWith(suffix)) {
+    throw new Error("SUFeedURL must be this project's latest GitHub release.");
+  }
+  return feed.slice(0, -suffix.length);
+})();
+
+/** Where the files of one release are downloaded from. */
+export const downloadUrlPrefix = (version: string): string =>
+  process.env.WAKU_DOWNLOAD_URL_PREFIX ?? `${releasesUrl}/download/v${version}/`;
 
 /** Locate Sparkle's `generate_appcast`: SPARKLE_BIN first, then the pinned
  *  distribution scripts/bundle.sh caches under .waku-cache, then PATH. */
@@ -48,7 +65,7 @@ export function findGenerateAppcast(): string | null {
 /** Sign the archives in `updatesDir` and (re)write appcast.xml. */
 export async function generateAppcast(
   updatesDir: string,
-  downloadUrlPrefix: string,
+  urlPrefix: string,
 ): Promise<void> {
   const generator = findGenerateAppcast();
   if (!generator) {
@@ -65,9 +82,9 @@ export async function generateAppcast(
   const command = [
     generator,
     "--download-url-prefix",
-    downloadUrlPrefix,
+    urlPrefix,
     "--release-notes-url-prefix",
-    downloadUrlPrefix,
+    urlPrefix,
     ...(privateKey ? ["--ed-key-file", "-"] : []),
     updatesDir,
   ];
@@ -104,12 +121,10 @@ export async function generateAppcast(
 }
 
 if (import.meta.main) {
-  const updatesDir = process.argv[2];
-  if (!updatesDir) {
-    console.error("usage: bun scripts/appcast.ts <updates-dir>");
+  const [updatesDir, version] = process.argv.slice(2);
+  if (!updatesDir || !version) {
+    console.error("usage: bun scripts/appcast.ts <updates-dir> <version>");
     process.exit(1);
   }
-  const prefix =
-    process.env.WAKU_DOWNLOAD_URL_PREFIX ?? defaultDownloadUrlPrefix;
-  await generateAppcast(updatesDir, prefix);
+  await generateAppcast(updatesDir, downloadUrlPrefix(version));
 }
