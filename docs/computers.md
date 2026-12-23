@@ -16,11 +16,37 @@ window, so several can work at the same time.
 5. In the new window, add a project: a folder on that computer, or a Git address
    to clone into `~/ion-projects`.
 
-It needs Linux (x86_64 or arm64) or a Mac with Apple silicon. Install the agents you want to use
-there, and sign in to them there.
+It needs Linux (x86_64 or arm64), a Mac with Apple silicon, or Windows 10 or later.
+Install the agents you want to use there, and sign in to them there.
 
 A server usually has no keyring, and Ion works without one. Only saving a key in
 Ion there, such as one for a model service, needs it: install `libsecret-tools`.
+
+### A Windows PC
+
+Windows does not accept SSH until you turn it on. On that PC, open PowerShell as
+administrator:
+
+```powershell
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Set-Service sshd -StartupType Automatic
+Start-Service sshd
+```
+
+Then add your public key (`~/.ssh/id_ed25519.pub` on this computer) as one line to:
+
+- `C:\Users\<you>\.ssh\authorized_keys`, for an ordinary account;
+- `C:\ProgramData\ssh\administrators_authorized_keys`, for an administrator. Only
+  administrators and the system may have access to this file:
+  `icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant Administrators:F /grant SYSTEM:F`
+
+Good to know:
+
+- Keep the PC from sleeping while agents work.
+- Agents run without a window. You see them only in Ion.
+- Windows does not open its Credential Manager to someone connected over SSH, so
+  keys for model services cannot be saved there from Ion. Claude Code and Codex
+  keep their own sign-ins and work.
 
 ## What stays where
 
@@ -31,8 +57,31 @@ Ion there, such as one for a model service, needs it: install `libsecret-tools`.
 | Sign-ins and keys | Stay on their computer. Ion never copies them |
 | The connection | An SSH tunnel to a daemon that listens on `127.0.0.1` only |
 
-A project belongs to the computer whose window you add it in. To move work,
-push the branch on one computer and open the project on the other.
+A project belongs to the computer whose window you add it in. Everyone in a team
+or loop works on the same computer.
+
+## Choose where a new task runs
+
+Write the task, open the menu below it that says **Local**, and pick a computer under
+**Start on another computer**. Its window opens with your text in place, ready to
+send.
+
+- The code comes from the project's `origin` address in Git, which must start with
+  `https://` or be an SSH address. Any password or token in it is left out, so that
+  computer needs its own access to the repository.
+- A copy of the project that is already there is used as it is. Otherwise Ion
+  clones it.
+- Work you have not pushed is not there, and Ion says so. Attached files are not
+  sent.
+
+## What a computer has
+
+While its window is open, Settings → Daemon lists that computer's agents, their
+sign-ins, its projects, its cores and memory, and how many tasks are working.
+
+A team, loop or board task checks first that every agent it needs is installed,
+turned on and signed in, and that the project folder exists. If something is
+missing, it says what and does not start.
 
 ## Closing the app, or losing the connection
 
@@ -62,4 +111,5 @@ ION_REMOTE_DAEMON=target/release/ion-daemon-<target>.tar.gz
 
 **Remove** in Settings only forgets the address. To remove the daemon, stop it and
 delete `~/.local/share/ion-remote` on that computer. Its tasks are in
-`~/.local/share/Waku`, or `~/Library/Application Support/Waku` on macOS.
+`~/.local/share/Waku`, in `~/Library/Application Support/Waku` on macOS, or in
+`%LOCALAPPDATA%\Waku` on Windows.

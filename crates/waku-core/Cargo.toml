@@ -16,7 +16,6 @@ crossbeam-channel = "0.5"
 cssparser = "=0.37.0"
 html5ever = "=0.39.0"
 percent-encoding = "2.3"
-tar = "=0.4.46"
 dirs = "6.0"
 jiff = { version = "=0.2.35", default-features = false, features = ["std", "tzdb-bundle-always"] }
 nucleo-matcher = "0.3"

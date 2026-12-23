@@ -38,8 +38,21 @@ impl Default for DaemonSettings {
     }
 }
 
+/// Where a debug build keeps everything it saves, when a test must not share
+/// the developer's own settings and tasks. Released builds ignore it.
+pub fn debug_data() -> Option<PathBuf> {
+    cfg!(debug_assertions)
+        .then(|| std::env::var_os("ION_DEBUG_DATA"))
+        .flatten()
+        .filter(|folder| !folder.is_empty())
+        .map(PathBuf::from)
+}
+
 impl DaemonSettings {
     pub fn default_path() -> PathBuf {
+        if let Some(folder) = debug_data() {
+            return folder.join("daemon-settings.json");
+        }
         dirs::home_dir()
             .unwrap_or_else(std::env::temp_dir)
             .join(".waku")

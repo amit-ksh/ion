@@ -5,6 +5,14 @@ use std::ptr::null_mut;
 const TYPE_GENERIC: u32 = 1;
 const PERSIST_LOCAL_MACHINE: u32 = 2;
 const ERROR_NOT_FOUND: i32 = 1168;
+/// Someone who signed in with an SSH key has no Credential Manager: Windows
+/// opens it with their password only.
+const ERROR_NO_SUCH_LOGON_SESSION: i32 = 1312;
+
+/// Nothing is saved there, so work that needs no key goes on.
+fn is_empty(code: Option<i32>) -> bool {
+    matches!(code, Some(ERROR_NOT_FOUND | ERROR_NO_SUCH_LOGON_SESSION))
+}
 
 #[repr(C)]
 struct Credential {
@@ -61,11 +69,15 @@ pub fn set(account: &str, value: &str) -> Result<()> {
         user_name: user.as_mut_ptr(),
     };
     if unsafe { CredWriteW(&credential, 0) } == 0 {
+        let code = std::io::Error::last_os_error().raw_os_error();
+        if code == Some(ERROR_NO_SUCH_LOGON_SESSION) {
+            bail!(
+                "Windows saves no keys for someone connected over SSH. Save it in Ion on that PC itself"
+            );
+        }
         bail!(
             "Windows Credential Manager unavailable (OS error {})",
-            std::io::Error::last_os_error()
-                .raw_os_error()
-                .unwrap_or_default()
+            code.unwrap_or_default()
         )
     }
     Ok(())
@@ -75,7 +87,7 @@ pub fn get(account: &str) -> Result<Option<String>> {
     let target = target(account);
     let mut pointer: *mut Credential = null_mut();
     if unsafe { CredReadW(target.as_ptr(), TYPE_GENERIC, 0, &mut pointer) } == 0 {
-        if std::io::Error::last_os_error().raw_os_error() == Some(ERROR_NOT_FOUND) {
+        if is_empty(std::io::Error::last_os_error().raw_os_error()) {
             return Ok(None);
         }
         bail!(
@@ -105,7 +117,7 @@ pub fn get(account: &str) -> Result<Option<String>> {
 pub fn delete(account: &str) -> Result<()> {
     let target = target(account);
     if unsafe { CredDeleteW(target.as_ptr(), TYPE_GENERIC, 0) } == 0
-        && std::io::Error::last_os_error().raw_os_error() != Some(ERROR_NOT_FOUND)
+        && !is_empty(std::io::Error::last_os_error().raw_os_error())
     {
         bail!(
             "Windows Credential Manager unavailable (OS error {})",

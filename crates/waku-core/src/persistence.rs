@@ -913,7 +913,9 @@ impl StateStore {
     /// thrown away by deleting one directory. Release builds use the usual
     /// per-user application support directory.
     pub fn default_path() -> PathBuf {
-        if cfg!(debug_assertions) {
+        if let Some(folder) = waku_protocol::settings::debug_data() {
+            folder.join("app.db")
+        } else if cfg!(debug_assertions) {
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .parent()
                 .and_then(Path::parent)

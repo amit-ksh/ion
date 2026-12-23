@@ -16,6 +16,8 @@ use uuid::Uuid;
 
 use crate::DaemonSupervisor;
 
+mod windows;
+
 const QUICK: Duration = Duration::from_secs(45);
 const UPLOAD: Duration = Duration::from_secs(15 * 60);
 const MAX_COMPUTERS: usize = 32;
@@ -144,7 +146,7 @@ pub struct HostKeys {
 }
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Machine {
-    /// `Linux` or `Darwin`.
+    /// `Linux`, `Darwin` or `Windows`.
     pub system: String,
     pub machine: String,
     pub cores: Option<u32>,
@@ -161,8 +163,13 @@ impl Machine {
             ("Linux", "aarch64" | "arm64") => Some("aarch64-unknown-linux-gnu"),
             ("Darwin", "arm64") => Some("aarch64-apple-darwin"),
             ("Darwin", "x86_64") => Some("x86_64-apple-darwin"),
+            // Windows on Arm runs it too.
+            ("Windows", _) => Some("x86_64-pc-windows-msvc"),
             _ => None,
         }
+    }
+    fn is_windows(&self) -> bool {
+        self.system == "Windows"
     }
 }
 
@@ -283,6 +290,8 @@ fn ssh(computer: &Computer) -> Command {
 }
 struct Finished {
     ok: bool,
+    /// `ssh` itself failed; any other failure comes from the other computer.
+    unreached: bool,
     output: String,
     error: String,
 }
@@ -323,6 +332,7 @@ fn finish(mut command: Command, input: Vec<u8>, limit: Duration) -> anyhow::Resu
     };
     Ok(Finished {
         ok: status.success(),
+        unreached: status.code() == Some(255),
         output: output.join().unwrap_or_default(),
         error: error.join().unwrap_or_default(),
     })
@@ -350,17 +360,33 @@ fn is_unknown_host(error: &str) -> bool {
     !error.contains("IDENTIFICATION HAS CHANGED")
         && (error.contains("Host key verification failed") || error.contains("host key is known"))
 }
-fn run_script(computer: &Computer, build: &str, body: &str) -> anyhow::Result<Finished> {
+fn run(
+    computer: &Computer,
+    line: &str,
+    input: Vec<u8>,
+    limit: Duration,
+) -> anyhow::Result<Finished> {
     let mut command = ssh(computer);
     command
         .args(["-oClearAllForwardings=yes", "--"])
         .arg(&computer.address)
-        .arg("sh -s");
-    finish(command, script(build, body).into_bytes(), QUICK)
+        .arg(line);
+    finish(command, input, limit)
 }
-fn answers(computer: &Computer, build: &str, body: &str) -> anyhow::Result<String> {
-    let done = run_script(computer, build, body)?;
-    // 255 is ssh's own failure; the scripts report theirs in an answer.
+fn run_script(computer: &Computer, script: String) -> anyhow::Result<Finished> {
+    run(computer, "sh -s", script.into_bytes(), QUICK)
+}
+fn run_windows(computer: &Computer, script: String) -> anyhow::Result<Finished> {
+    run(
+        computer,
+        &windows::run_input(),
+        script.into_bytes(),
+        // PowerShell itself can take many seconds to start on a busy PC.
+        QUICK * 2,
+    )
+}
+fn answers(done: Finished) -> anyhow::Result<String> {
+    // The scripts report their own failures in an answer.
     ensure!(
         done.ok || done.output.contains("ION "),
         "{}",
@@ -371,18 +397,27 @@ fn answers(computer: &Computer, build: &str, body: &str) -> anyhow::Result<Strin
 
 /// Look at a computer without changing anything on it.
 pub fn inspect(computer: &Computer, build: &str) -> anyhow::Result<Found> {
-    let done = run_script(computer, build, INSPECT)?;
+    let mut done = run_script(computer, script(build, INSPECT))?;
     if !done.ok && is_unknown_host(&done.error) {
         return host_keys(computer).map(Found::UnknownHost);
+    }
+    // A Windows PC has no `sh`, or one that came with Git.
+    let unix = answer(&done.output, "system").is_some_and(|system| {
+        !["MINGW", "MSYS", "CYGWIN"]
+            .iter()
+            .any(|name| system.starts_with(name))
+    });
+    if !unix && !done.unreached {
+        done = run_windows(computer, windows::script(build, windows::INSPECT))?;
     }
     let output = done.output;
     ensure!(
         answer(&output, "done").is_some(),
         "{}",
-        if done.ok {
-            "This computer has no standard shell. Ion can use Linux and macOS computers".into()
-        } else {
+        if done.unreached {
             explain(&done.error)
+        } else {
+            "Ion found no shell it can use there. It works with Linux, macOS and Windows".into()
         }
     );
     Ok(Found::Ready(Machine {
@@ -463,33 +498,41 @@ pub fn trust(keys: &HostKeys) -> anyhow::Result<()> {
     Ok(())
 }
 /// Put the daemon there. `archive` is a `.tar.gz` holding `waku-daemon`.
-pub fn install(computer: &Computer, build: &str, archive: Vec<u8>) -> anyhow::Result<()> {
-    let body = format!(
-        r#"build={}; umask 077; to="$HOME/.local/share/ion-remote/bin/$build"; part="$to.part.$$"
+pub fn install(
+    computer: &Computer,
+    machine: &Machine,
+    build: &str,
+    archive: Vec<u8>,
+) -> anyhow::Result<()> {
+    let line = if machine.is_windows() {
+        windows::install(build)
+    } else {
+        let body = format!(
+            r#"build={}; umask 077; to="$HOME/.local/share/ion-remote/bin/$build"; part="$to.part.$$"
 mkdir -p "$part" && tar -xzf - -C "$part" && chmod 700 "$part/waku-daemon" && rm -rf "$to" && mv "$part" "$to" && echo "ION done=yes"
 rm -rf "$part""#,
-        quoted(build)
-    );
-    let mut command = ssh(computer);
-    command
-        .args(["-oClearAllForwardings=yes", "--"])
-        .arg(&computer.address)
-        .arg(format!("sh -c {}", quoted(&body)));
-    let done = finish(command, archive, UPLOAD)?;
+            quoted(build)
+        );
+        format!("sh -c {}", quoted(&body))
+    };
+    let done = run(computer, &line, archive, UPLOAD)?;
     ensure!(
         answer(&done.output, "done").is_some(),
         "Ion could not be copied there: {}",
-        done.error
-            .lines()
-            .last()
+        answer(&done.output, "failed")
+            .or(done.error.lines().last())
             .unwrap_or("no reason given")
             .trim()
     );
     Ok(())
 }
 /// Stop the daemon there. Work in progress ends, so ask the user first.
-pub fn stop(computer: &Computer) -> anyhow::Result<()> {
-    let output = answers(computer, "", STOP)?;
+pub fn stop(computer: &Computer, machine: &Machine) -> anyhow::Result<()> {
+    let output = answers(if machine.is_windows() {
+        run_windows(computer, windows::script("", windows::STOP))?
+    } else {
+        run_script(computer, script("", STOP))?
+    })?;
     ensure!(
         answer(&output, "done").is_some(),
         "The daemon there did not stop"
@@ -517,8 +560,12 @@ struct Running {
     port: u16,
     token: String,
 }
-fn start(computer: &Computer, build: &str) -> anyhow::Result<Running> {
-    let output = answers(computer, build, START)?;
+fn start(computer: &Computer, windows: bool, build: &str) -> anyhow::Result<Running> {
+    let output = answers(if windows {
+        run_windows(computer, windows::script(build, windows::START))?
+    } else {
+        run_script(computer, script(build, START))?
+    })?;
     if let Some(other) = answer(&output, "other") {
         bail!(NotStarted::OtherBuild(other.to_owned()));
     }
@@ -548,7 +595,7 @@ fn start(computer: &Computer, build: &str) -> anyhow::Result<Running> {
 
 struct Tunnel(Child);
 impl Tunnel {
-    fn open(computer: &Computer, local: u16, remote: u16) -> anyhow::Result<Self> {
+    fn open(computer: &Computer, windows: bool, local: u16, remote: u16) -> anyhow::Result<Self> {
         let mut command = ssh(computer);
         command
             .args(["-oExitOnForwardFailure=yes", "-L"])
@@ -557,7 +604,7 @@ impl Tunnel {
             .arg(&computer.address)
             // It waits for input that never comes. If this app ends, however
             // suddenly, the input closes and the tunnel ends with it.
-            .arg("cat")
+            .arg(if windows { windows::WAIT } else { "cat" })
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
@@ -611,12 +658,17 @@ impl Drop for Link {
     }
 }
 /// Start the daemon there if needed and connect to it. Blocking.
-pub fn connect(computer: &Computer, build: &str) -> anyhow::Result<(DaemonSupervisor, Arc<Link>)> {
-    let running = start(computer, build)?;
+pub fn connect(
+    computer: &Computer,
+    machine: &Machine,
+    build: &str,
+) -> anyhow::Result<(DaemonSupervisor, Arc<Link>)> {
+    let windows = machine.is_windows();
+    let running = start(computer, windows, build)?;
     let local = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?
         .local_addr()?
         .port();
-    let tunnel = Tunnel::open(computer, local, running.port)?;
+    let tunnel = Tunnel::open(computer, windows, local, running.port)?;
     let supervisor =
         DaemonSupervisor::connect(&format!("127.0.0.1:{local}"), running.token.clone())?;
     let link = Arc::new(Link {
@@ -648,12 +700,12 @@ pub fn connect(computer: &Computer, build: &str) -> anyhow::Result<(DaemonSuperv
                 tunnel = None;
                 // Same local port and key, so the supervisor finds its way
                 // back by itself and asks only for the events it missed.
-                let again = start(&computer, &build).and_then(|now| {
+                let again = start(&computer, windows, &build).and_then(|now| {
                     ensure!(
                         now.token == running.token,
                         "Ion there was set up again. Open this computer once more"
                     );
-                    Tunnel::open(&computer, local, now.port)
+                    Tunnel::open(&computer, windows, local, now.port)
                 });
                 match again {
                     Ok(opened) => {
@@ -769,14 +821,14 @@ mod tests {
             Found::Ready(machine) => machine,
         };
         assert!(machine.target().is_some() && machine.cores.is_some());
-        let refused = connect(&computer, &build).err().unwrap();
+        let refused = connect(&computer, &machine, &build).err().unwrap();
         assert_eq!(
             refused.downcast_ref::<NotStarted>(),
             Some(&NotStarted::NotInstalled)
         );
         let archive = std::fs::read(setting("ION_REMOTE_DAEMON")).unwrap();
-        install(&computer, &build, archive).unwrap();
-        let (supervisor, link) = connect(&computer, &build).unwrap();
+        install(&computer, &machine, &build, archive).unwrap();
+        let (supervisor, link) = connect(&computer, &machine, &build).unwrap();
         let ask = |supervisor: &DaemonSupervisor| {
             supervisor
                 .client()
@@ -788,7 +840,8 @@ mod tests {
         ));
         // Saving an agent reads the keyring, which a server may not have.
         let agent = serde_json::json!({"kind":"agent","id":Uuid::new_v4(),"name":"Builder",
-            "expertise":"","instructions":"Work carefully","provider":"claude","model":null});
+            "expertise":"","instructions":"Work carefully","provider":"grok","model":null});
+        let owner = serde_json::from_value(agent["id"].clone()).unwrap();
         let saved = supervisor.client().request(
             Uuid::nil(),
             Uuid::nil(),
@@ -801,6 +854,49 @@ mod tests {
             saved.unwrap(),
             ResponsePayload::WorkspaceControl { .. }
         ));
+        // A project comes from Git, says where its code is, and work for an
+        // agent this computer does not have is refused before it starts.
+        let request = |command| {
+            supervisor
+                .client()
+                .request(Uuid::nil(), Uuid::nil(), command)
+        };
+        let source = "https://github.com/octocat/Hello-World.git".to_owned();
+        let path = match request(Rpc::PrepareProject {
+            source: source.clone(),
+        }) {
+            Ok(ResponsePayload::ProjectFolder { path }) => path,
+            other => panic!("{other:?}"),
+        };
+        let project = waku_protocol::model::Project::from_path(path);
+        let project_id = project.id;
+        request(Rpc::SaveTaskState {
+            projects: vec![project],
+            live_session_ids: vec![],
+            sessions: vec![],
+        })
+        .unwrap();
+        match request(Rpc::ReadProjectOrigin { project_id }) {
+            Ok(ResponsePayload::ProjectOrigin {
+                origin: Some(origin),
+            }) => assert!(origin.address == source && !origin.unshared),
+            other => panic!("{other:?}"),
+        }
+        let refused = request(Rpc::SaveBoardTask {
+            task: waku_protocol::board::BoardTaskEdit {
+                id: Uuid::new_v4(),
+                project_id,
+                goal_id: None,
+                parent_id: None,
+                title: "Say hello".into(),
+                detail: String::new(),
+                owner: Some(owner),
+            },
+            expected_revision: None,
+            start: true,
+        });
+        let refused = refused.unwrap_err().to_string();
+        assert!(refused.contains("is not installed"), "{refused}");
         let running = || match inspect(&computer, &build).unwrap() {
             Found::Ready(machine) => machine.running,
             Found::UnknownHost(_) => None,
@@ -822,7 +918,7 @@ mod tests {
         // Closing the window leaves the work there running.
         drop((supervisor, link));
         assert_eq!(running(), Some(build.clone()));
-        stop(&computer).unwrap();
+        stop(&computer, &machine).unwrap();
         assert_eq!(running(), None);
     }
 }

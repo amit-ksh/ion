@@ -753,7 +753,7 @@ function Local() {
             <h3 className="text-[17px] font-semibold">Also on your other computers</h3>
             <ul className="mt-5 space-y-4 text-[15px] leading-[1.6]">
               {[
-                ['Over your own SSH', 'Open another PC or a rented Linux server in its own window. No port to open, nothing to sign up for.'],
+                ['Over your own SSH', 'Open another PC (Windows, Mac or Linux) or a rented server in its own window. No port to open, nothing to sign up for.'],
                 ['Work goes on', 'Close the laptop and the agents there continue. The window catches up when you return.'],
                 ['Sign-ins stay put', 'Agents use the accounts on that computer. Yours are never copied.'],
               ].map(([title, text]) => (

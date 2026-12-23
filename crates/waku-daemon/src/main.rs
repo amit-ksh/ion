@@ -77,17 +77,23 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn daemon_token() -> anyhow::Result<String> {
-    #[cfg(unix)]
     if let Some(path) = std::env::var_os("WAKU_DAEMON_TOKEN_FILE") {
         if std::env::var_os(DAEMON_TOKEN_ENV).is_some() {
             bail!("Set either WAKU_DAEMON_TOKEN_FILE or WAKU_DAEMON_TOKEN");
         }
-        use std::os::unix::fs::PermissionsExt as _;
         let path = std::path::Path::new(&path);
         let metadata =
             std::fs::symlink_metadata(path).context("Daemon token file is unavailable")?;
+        #[cfg(unix)]
+        let open_to_others = {
+            use std::os::unix::fs::PermissionsExt as _;
+            metadata.permissions().mode() & 0o077 != 0
+        };
+        // Windows keeps other users out of the whole home folder.
+        #[cfg(not(unix))]
+        let open_to_others = false;
         if !metadata.file_type().is_file()
-            || metadata.permissions().mode() & 0o077 != 0
+            || open_to_others
             || metadata.len() == 0
             || metadata.len() > 1024
         {

@@ -18,7 +18,7 @@ import { bundleSandboxWorker } from "./sandbox-worker";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { copyFile, cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 
 const packageName = "waku";
 const projectRoot = resolve(import.meta.dir, "..");
@@ -214,6 +214,21 @@ try {
   // the Linux tarball uses.
   await $`tar -a -c -f ${archive} -C ${staging} ${packageDirectoryName}`;
   console.log(`Created ${archive}`);
+
+  // The same signed daemon alone, for Windows PCs that Ion reaches over SSH.
+  // Windows on Arm runs the x86_64 one, so only that is published.
+  if (architecture === "x86_64") {
+    const daemon = join(
+      releaseDirectory,
+      "ion-daemon-x86_64-pc-windows-msvc.tar.gz",
+    );
+    await $`tar -c -z -f ${daemon} -C ${packageDirectory} waku-daemon.exe`;
+    const hash = new Bun.CryptoHasher("sha256")
+      .update(await Bun.file(daemon).arrayBuffer())
+      .digest("hex");
+    await writeFile(`${daemon}.sha256`, `${hash}  ${basename(daemon)}\n`);
+    console.log(`Created ${daemon}`);
+  }
 
   // The installer is what the in-app updater downloads and re-runs, so it
   // ships from the same signed staging directory as the zip.

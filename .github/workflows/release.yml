@@ -282,7 +282,7 @@ jobs:
       # release's bundles are still sitting in `target/release` when this one
       # starts. Cargo does not own them, so nothing else clears them.
       - name: Clear stale bundles
-        run: Remove-Item -Force -ErrorAction SilentlyContinue target/release/ion-*.zip, target/release/ion-*-Setup.exe
+        run: Remove-Item -Force -ErrorAction SilentlyContinue target/release/ion-*.zip, target/release/ion-*-Setup.exe, target/release/ion-daemon-*
 
       - name: Install verified NeMo-Speech.cpp runtime
         shell: pwsh
@@ -306,6 +306,8 @@ jobs:
           path: |
             target/release/ion-${{ needs.version.outputs.version }}-x86_64-pc-windows-msvc.zip
             target/release/ion-${{ needs.version.outputs.version }}-x86_64-Setup.exe
+            target/release/ion-daemon-x86_64-pc-windows-msvc.tar.gz
+            target/release/ion-daemon-x86_64-pc-windows-msvc.tar.gz.sha256
           if-no-files-found: error
 
   windows-arm64:
@@ -353,7 +355,7 @@ jobs:
       # release's bundles are still sitting in `target/release` when this one
       # starts. Cargo does not own them, so nothing else clears them.
       - name: Clear stale bundles
-        run: Remove-Item -Force -ErrorAction SilentlyContinue target/release/ion-*.zip, target/release/ion-*-Setup.exe
+        run: Remove-Item -Force -ErrorAction SilentlyContinue target/release/ion-*.zip, target/release/ion-*-Setup.exe, target/release/ion-daemon-*
 
       - name: Install verified NeMo-Speech.cpp runtime
         shell: pwsh
