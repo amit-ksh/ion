@@ -131,8 +131,13 @@ fn fixture(f: &Fixture) -> WorkflowPdfQuery {
     }
 }
 #[cfg(any(target_os = "windows", target_os = "macos"))]
+/// Ion renders one PDF page at a time and tells a second caller to retry, so
+/// these tests take turns.
+static RENDERING: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
+
 #[test]
 fn gateway_pdf_renders_actual_accepted_publication_once_and_checks_each_chunk_source() {
+    let _turn = RENDERING.lock();
     use sha2::{Digest, Sha256};
     let f = Fixture::new();
     let mut q = fixture(&f);
@@ -173,6 +178,7 @@ fn gateway_pdf_renders_actual_accepted_publication_once_and_checks_each_chunk_so
 }
 #[test]
 fn gateway_pdf_rejects_changed_or_unaccepted_evidence_before_native_rendering() {
+    let _turn = RENDERING.lock();
     let f = Fixture::new();
     let q = fixture(&f);
     for change in 0..8 {
@@ -200,6 +206,7 @@ fn gateway_pdf_rejects_changed_or_unaccepted_evidence_before_native_rendering() 
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 #[test]
 fn cached_gateway_pdf_cannot_survive_accepted_result_membership_or_provenance_change() {
+    let _turn = RENDERING.lock();
     let f = Fixture::new();
     let q = fixture(&f);
     let first = f.store.read_workflow_pdf_page(&q).unwrap();
