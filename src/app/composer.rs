@@ -3791,6 +3791,7 @@ impl Waku {
         let worktree_selector = if can_configure_workspace {
             let local_selected = workspace.is_local();
             let worktree_selected = workspace.is_worktree();
+            let computers = self.other_computers();
             let weak = cx.entity().downgrade();
             dropdown_menu(
                 worktree_trigger,
@@ -3800,7 +3801,7 @@ impl Waku {
                 move |_| {
                     let local = weak.clone();
                     let worktree = weak.clone();
-                    vec![
+                    let mut items = vec![
                         MenuItem::Header(tr!("workspace.work_in").into()),
                         MenuItem::new(tr!("workspace.local"), move |_, cx| {
                             let _ = local.update(cx, |this, cx| {
@@ -3820,7 +3821,20 @@ impl Waku {
                         .icon("icons/fork.svg")
                         .selected(worktree_selected)
                         .disabled(projectless_selected),
-                    ]
+                    ];
+                    if !computers.is_empty() {
+                        items.push(MenuItem::Header(tr!("computers.start_on").into()));
+                    }
+                    items.extend(computers.iter().cloned().map(|(computer, name)| {
+                        let weak = weak.clone();
+                        MenuItem::new(name, move |_, cx| {
+                            let computer = computer.clone();
+                            let _ = weak.update(cx, |this, cx| this.start_elsewhere(computer, cx));
+                        })
+                        .icon("icons/server.svg")
+                        .disabled(projectless_selected)
+                    }));
+                    items
                 },
             )
         } else {

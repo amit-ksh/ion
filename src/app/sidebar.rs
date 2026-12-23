@@ -2399,7 +2399,11 @@ impl Waku {
                         .text_size(sp(12.5))
                         .line_height(sp(19.0))
                         .text_color(theme.text_tertiary)
-                        .child(tr_cow!("onboarding.description")),
+                        .child(if self.daemon.is_remote() {
+                            tr_cow!("computers.window_description")
+                        } else {
+                            tr_cow!("onboarding.description")
+                        }),
                 )
                 .child(
                     div()

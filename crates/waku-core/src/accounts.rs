@@ -180,6 +180,42 @@ fn has_login(provider: ProviderKind, home: &Path) -> bool {
     }
 }
 
+/// Whether a harness would certainly refuse to work for lack of a login. Any
+/// other way to sign in that its settings or environment mention counts as one,
+/// because refusing work that would have run is worse than a late error.
+pub(crate) fn signed_out(provider: ProviderKind, account: Option<&Path>) -> bool {
+    let environment = overrides(provider)
+        .iter()
+        .chain(&[
+            "CLAUDE_CODE_USE_BEDROCK",
+            "CLAUDE_CODE_USE_VERTEX",
+            "CLAUDE_CODE_USE_FOUNDRY",
+        ])
+        .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()));
+    if variable(provider).is_none() || (account.is_none() && environment) {
+        return false;
+    }
+    let Some(home) = account
+        .map(Path::to_path_buf)
+        .or_else(|| default_home(provider))
+    else {
+        return false;
+    };
+    let (file, others): (_, &[&str]) = match provider {
+        ProviderKind::Claude => (
+            "settings.json",
+            &["apiKeyHelper", "ANTHROPIC_", "CLAUDE_CODE_"],
+        ),
+        _ => (
+            "config.toml",
+            &["model_provider", "cli_auth_credentials_store"],
+        ),
+    };
+    let configured = std::fs::read_to_string(home.join(file))
+        .is_ok_and(|text| others.iter().any(|name| text.contains(name)));
+    !configured && !has_login(provider, &home)
+}
+
 /// Sibling folders such as `~/.claude-work` that already hold a login.
 fn suggestions(settings: &DaemonSettings, user: &Path) -> Vec<HarnessAccountSuggestion> {
     let mut found = Vec::new();
@@ -508,6 +544,24 @@ mod tests {
         // The same name is fine for a different harness.
         add(ProviderKind::Codex, "Work", None).unwrap();
         assert!(home(&settings, ProviderKind::Codex, Some(id)).is_err());
+    }
+
+    #[test]
+    fn only_a_harness_without_any_way_to_sign_in_counts_as_signed_out() {
+        let folder = Folder::new();
+        let home = folder.0.join("codex");
+        std::fs::create_dir_all(&home).unwrap();
+        assert!(signed_out(ProviderKind::Codex, Some(&home)));
+        assert!(signed_out(ProviderKind::Claude, Some(&home)));
+        // Other harnesses keep their logins where Ion does not look.
+        assert!(!signed_out(ProviderKind::Grok, Some(&home)));
+        std::fs::write(home.join("config.toml"), "model_provider = \"own\"").unwrap();
+        assert!(!signed_out(ProviderKind::Codex, Some(&home)));
+        std::fs::write(home.join("settings.json"), r#"{"apiKeyHelper":"key"}"#).unwrap();
+        assert!(!signed_out(ProviderKind::Claude, Some(&home)));
+        std::fs::remove_file(home.join("config.toml")).unwrap();
+        std::fs::write(home.join("auth.json"), "{}").unwrap();
+        assert!(!signed_out(ProviderKind::Codex, Some(&home)));
     }
 
     #[test]

@@ -389,6 +389,9 @@ impl ControlStore {
 
     /// Move a task by hand. Ready also wakes its agent; stopping a working
     /// task is a separate request, because its process has to end first.
+    pub(crate) fn board_task(&self, id: Uuid) -> Result<BoardTask> {
+        find_task(&self.connect()?, id)?.context("This task was removed")
+    }
     pub fn move_board_task(
         &self,
         id: Uuid,

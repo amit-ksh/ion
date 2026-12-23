@@ -34,6 +34,9 @@ impl AccountsUi {
             error: None,
         }
     }
+    pub(super) fn known(&self) -> &[HarnessAccountStatus] {
+        &self.list.accounts
+    }
     pub(super) fn name_input(&self) -> &Entity<TextInput> {
         &self.name
     }
@@ -59,6 +62,10 @@ impl Waku {
         if !self.accounts.loaded {
             self.account_command(Rpc::ListHarnessAccounts, cx);
         }
+    }
+
+    pub(super) fn refresh_accounts(&mut self, cx: &mut Context<Self>) {
+        self.account_command(Rpc::ListHarnessAccounts, cx);
     }
 
     fn account_command(&mut self, command: Rpc, cx: &mut Context<Self>) {

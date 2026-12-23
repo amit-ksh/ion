@@ -120,6 +120,7 @@ export type { PlanUsage } from "./PlanUsage";
 export type { PlanWindow } from "./PlanWindow";
 export type { PricingStatus } from "./PricingStatus";
 export type { Project } from "./Project";
+export type { ProjectOrigin } from "./ProjectOrigin";
 export type { ProjectSlice } from "./ProjectSlice";
 export type { ProviderAgentPreset } from "./ProviderAgentPreset";
 export type { ProviderDay } from "./ProviderDay";

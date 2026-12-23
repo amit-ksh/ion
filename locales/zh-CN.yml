@@ -231,7 +231,7 @@ computers.name_placeholder: "构建服务器"
 computers.address: "SSH 地址，或 SSH 配置中的名称"
 computers.port: "端口（可选）"
 computers.port_invalid: "请输入 1 到 65535 之间的端口"
-computers.key_hint: "支持 Linux 和 macOS。必须能用您的 SSH 密钥登录；Ion 从不询问密码。智能体使用那台电脑上的登录，您的登录绝不会被复制。"
+computers.key_hint: "支持 Linux、macOS 和 Windows。必须能用您的 SSH 密钥登录；Ion 从不询问密码。智能体使用那台电脑上的登录，您的登录绝不会被复制。"
 computers.trust: "首次连接。请确认这些指纹属于您的电脑："
 computers.trust_action: "信任并继续"
 computers.install: "这台电脑上还没有 Ion。要安装到那里的主文件夹吗？无需管理员权限。"
@@ -245,6 +245,17 @@ computers.window_description: "本窗口中的任务、循环和智能体在那�
 computers.project: "添加项目：那里的文件夹，或要克隆的 Git 地址"
 computers.project_adding: "正在添加…"
 computers.project_failed: "无法添加项目"
+computers.working: "%{count} 个正在运行"
+computers.agents: "智能体：%{list}"
+computers.no_agents: "那里没有找到智能体。请在那台电脑上安装 Claude Code、Codex 或其他智能体，然后重新检查。"
+computers.projects: "项目：%{list}"
+computers.no_projects: "还没有项目"
+computers.check_again: "重新检查"
+computers.start_on: "在另一台电脑上开始"
+computers.move_attachments: "附件会留在这台电脑上。要在另一台电脑上开始，请先移除附件。"
+computers.move_no_address: "另一台电脑会从 Git 获取代码，但此项目没有名为 origin 的 https 或 ssh 地址。请先推送，或打开那台电脑并在那里添加文件夹。"
+computers.move_getting_code: "正在从 Git 获取项目代码…"
+computers.move_unshared: "原电脑上有未推送的更改，这里没有。如果此任务需要，请先在那里推送。"
 model_servers.title: 你自己电脑上的模型
 model_servers.description: Ion Agent 可以使用任何兼容 OpenAI API 的服务器。运行在本机的服务器无需密钥，也不产生费用。请先启动服务器，再在此添加。
 model_servers.name: 名称
@@ -340,7 +351,6 @@ project.new_project: 新建项目…
 project.no_project: 不使用项目
 project.no_project_name: 无项目
 project.choose_project: 选择项目
-project.default_folder: 默认文件夹
 project.project_lower: 项目
 project.without_a_project: 不使用项目
 project.your_project: 你的项目
@@ -391,7 +401,6 @@ activity.action_read: 读取
 activity.action_search: 搜索
 activity.action_list: 列出
 activity.action_plan: 计划
-activity.action_use: 使用
 activity.ask_questions: 提问
 activity.arguments: 参数
 activity.tool_name: 工具
@@ -510,9 +519,6 @@ computer_use.screenshot_shared: 此窗口的截图将发送给当前使用的 Co
 computer_use.sensitive_action: 此操作可以输入文字或按下按键
 computer_use.bundle_id: "Bundle ID：%{id}"
 computer_use.no_bundle_id: 此应用没有 Bundle ID，因此无法设为始终允许
-computer_use.stopped: 已停止
-computer_use.controlling: 正在控制
-computer_use.captured: 已截取
 computer_use.preparing_preview: 正在准备预览…
 common.deny: 拒绝
 permission.allow_once: 仅允许一次
@@ -598,7 +604,6 @@ skills.duplicate_many: "另有 %{count} 处同名技能 — 更具体的一份�
 skills.open_file: 打开 SKILL.md
 skills.reveal: 在文件管理器中显示
 skills.copy_path: 复制路径
-skills.path_copied: 已复制路径
 skills.delete: 删除
 skills.confirm_delete: 确认删除
 skills.deleted_toast: "已将“%{name}”移到废纸篓"
@@ -677,7 +682,6 @@ workspace.work_in: 工作位置
 workspace.local: 本地
 workspace.new_worktree: 新建工作树
 workspace.workspace: 工作区
-workspace.worktree: 工作树
 terminal.starting: 正在启动终端…
 project.add_project: 添加项目
 session.stopped: 已停止
@@ -708,8 +712,6 @@ errors.provider_native_thread_cursor_unavailable: "%{provider} 的原生线程�
 errors.provider_waku_task_unavailable: "%{provider} 对应的 ion 任务不可用"
 errors.provider_not_installed: "尚未安装 %{provider}"
 errors.provider_not_found: "尚未安装 %{provider}，或无法找到该程序"
-errors.claude_fork_checkpoint_missing: Claude 未返回派生任务所需的检查点
-errors.claude_turn_checkpoint_unavailable: "Claude 中该轮任务的原生检查点不可用：%{error}"
 errors.provider_session_file_unavailable: "%{provider} 的原生会话文件不可用"
 errors.provider_turn_branching_unsupported: "%{provider} 无法在指定轮次回退或分支对话"
 errors.fork_task: "无法派生任务：%{error}"
@@ -718,8 +720,6 @@ errors.restore_checkpoint: "无法恢复检查点：%{error}"
 errors.restore_checkpoint_and_safety: "检查点恢复失败（%{error}），安全快照也未能恢复（%{restore_error}）。恢复引用已保留在 %{safety_ref}"
 errors.rollback_rejected_workspace_restored: "服务商拒绝回退，工作区已恢复：%{error}"
 errors.rollback_and_safety_failed: "服务商回退失败（%{error}），安全快照也未能恢复（%{restore_error}）。恢复引用已保留在 %{safety_ref}"
-errors.no_session_selected: 尚未选择任务
-errors.session_not_found: 找不到任务
 errors.task_not_found: 找不到任务
 errors.task_not_loaded: 此任务尚未加载
 errors.task_already_forking: 此任务正在派生
@@ -732,7 +732,6 @@ errors.rename_task: "无法重命名任务：%{error}"
 errors.remove_task: "无法移除任务：%{error}"
 errors.save_draft: "无法保存草稿：%{error}"
 errors.rewind_task: "无法回退任务：%{error}"
-errors.project_not_found: 找不到项目
 errors.prepare_task_project_not_found: 无法准备任务：找不到项目
 errors.store_pasted_image: "无法添加粘贴的图片：%{error}"
 errors.create_worktree: "无法创建工作树：%{error}"
@@ -752,7 +751,6 @@ errors.provider_rejected_prompt_detail: "%{provider} 拒绝了消息：%{error}"
 errors.stop_provider: "无法停止 %{provider}：%{error}"
 errors.switch_provider_model: "无法切换 %{provider} 模型：%{error}"
 errors.change_provider_thinking: "无法更改 %{provider} 的思考强度：%{error}"
-errors.open_provider_session: "无法打开 %{provider} 会话：%{error}"
 errors.select_model: "无法选择模型：%{error}"
 errors.read_provider_event_stream: "无法读取 %{provider} 事件流：%{error}"
 errors.answer_provider_permission: "无法响应 %{provider} 的权限请求：%{error}"
@@ -823,25 +821,18 @@ commit.committing: 正在提交…
 commit.committing_and_pushing: 正在提交并推送…
 commit.pushing: 正在推送…
 commit.no_task: 没有可提交的任务
-commit.no_workspace: 当前任务没有工作区
-commit.no_changes: 没有可提交的更改
 commit.agent_unavailable: 当前智能体命令行不可用，无法生成提交信息
 commit.committed: 已提交更改
 commit.committed_and_pushed: 已提交并推送更改
 commit.pushed: 已推送更改
-background.title: 后台工作
-background.description: 查看智能体启动的进程和子智能体
 background.processes: 后台进程
 background.agents: 子智能体
 background.process: 进程
 background.monitor: 监控
 background.subagent: 子智能体
 background.no_work: 暂无后台工作
-background.no_work_description: 长时间运行的命令和子智能体显示在这里。
-background.view: 查看
 background.stop: 停止
 background.stop_named: 停止 %{name}
-background.stop_all: 全部停止
 background.stop_not_running: 该进程已不再运行。
 background.output: 输出
 background.no_output: 暂无输出
@@ -877,7 +868,6 @@ files.could_not_save: "无法保存 %{path}：%{error}"
 files.preview_markdown: 预览 Markdown
 files.edit_markdown_source: 编辑源码
 files.resize_tree: 调整文件树宽度
-files.refresh: 刷新文件
 files.loading: 正在加载文件…
 files.workspace_files: 工作区文件
 files.loading_file: 正在加载文件
@@ -888,8 +878,6 @@ files.preparing_editor: 正在准备编辑器…
 files.preparing_syntax: 正在准备语法高亮。
 file_picker.open_project: 打开项目
 file_picker.attach: 添加附件
-file_picker.daemon_folders: 守护进程文件夹
-file_picker.daemon_items: 守护进程上的文件和文件夹
 file_picker.choose_project_folder: 从守护进程中选择项目文件夹
 file_picker.attach_from_daemon: 从守护进程中添加文件或文件夹
 file_picker.daemon_disconnected: 守护进程未连接
@@ -902,22 +890,15 @@ file_picker.enclosing_folder: 上级文件夹
 file_picker.filter_folder: 筛选此文件夹
 file_picker.filter: 筛选
 file_picker.refresh: 刷新
-file_picker.name: 名称
-file_picker.kind: 类型
 file_picker.loading_folder: 正在加载文件夹…
 file_picker.no_matching_items: 没有匹配项
 file_picker.empty_folder: 此文件夹为空
 file_picker.folders: 文件夹
 file_picker.files: 文件
-file_picker.selected_folder: 已选文件夹
-file_picker.selected_item: 已选项目
 file_picker.none: 无
 file_picker.opening: 正在打开…
 file_picker.attaching: 正在添加…
 file_picker.open: 打开
-file_picker.folder: 文件夹
-file_picker.file: 文件
-file_picker.typed_file: "%{type} 文件"
 diff.no_changes: 没有更改
 diff.no_changes_description: 此来源没有可审阅的文件更改
 diff.filter_files: 筛选文件…
@@ -942,10 +923,6 @@ diff.expand_context_above: 显示上方 100 行 · 按住 Shift 点击可全部�
 diff.expand_context_below: 显示下方 100 行 · 按住 Shift 点击可全部展开
 diff.resize_tree: 调整差异文件树宽度
 diff.changed_files: 已更改的文件
-diff.file_count_one: 1 个文件
-diff.file_count: "%{count} 个文件"
-diff.status_added: 新增
-diff.status_deleted: 删除
 diff.rows_hidden_one: 还有 1 行 · 打开审阅查看完整更改
 diff.rows_hidden: "还有 %{count} 行 · 打开审阅查看完整更改"
 terminal.transport_failed: 终端传输失败

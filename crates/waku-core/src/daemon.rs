@@ -510,6 +510,7 @@ impl Backend for WakuBackend {
                     );
                     root.clone()
                 };
+                self.check_ready(root.project_id, team_id)?;
                 let snapshot = self.teams.prepare(
                     crate::teams::PrepareRun {
                         account_scope: waku_credentials::cloud::status()?.workspace_id,
@@ -746,6 +747,18 @@ impl Backend for WakuBackend {
                 definition_id,
                 expected_definition_revision,
             } => {
+                let project = self.control.load()?.records.iter().find_map(|r| match r {
+                    waku_protocol::control::ControlRecord::Workflow(w) if w.id == definition_id => {
+                        Some(w.project_id)
+                    }
+                    waku_protocol::control::ControlRecord::Routine(r) if r.id == definition_id => {
+                        Some(r.project_id)
+                    }
+                    _ => None,
+                });
+                if let Some(project) = project {
+                    self.check_ready(project, definition_id)?;
+                }
                 let projects = self
                     .task_state
                     .lock()
@@ -855,6 +868,9 @@ impl Backend for WakuBackend {
             }
             Command::PrepareProject { source } => Ok(ResponsePayload::ProjectFolder {
                 path: crate::project_folder::prepare(&source)?,
+            }),
+            Command::ReadProjectOrigin { project_id } => Ok(ResponsePayload::ProjectOrigin {
+                origin: crate::project_folder::origin(&self.project_path(project_id)?),
             }),
             Command::ListWorkflowFiles { project_id } => Ok(ResponsePayload::WorkflowFiles {
                 files: crate::workflow_library::files(&self.project_path(project_id)?)?,
@@ -1004,6 +1020,9 @@ impl Backend for WakuBackend {
                 expected_revision,
                 start,
             } => {
+                if start {
+                    self.check_agent_ready(task.project_id, task.owner)?;
+                }
                 self.control.save_board_task(
                     &task,
                     expected_revision,
@@ -1018,6 +1037,10 @@ impl Backend for WakuBackend {
                 state,
                 message,
             } => {
+                if state == waku_protocol::board::BoardState::Ready {
+                    let task = self.control.board_task(id)?;
+                    self.check_agent_ready(task.project_id, task.owner)?;
+                }
                 self.control.move_board_task(
                     id,
                     expected_revision,
@@ -2686,6 +2709,37 @@ impl WakuBackend {
             .context("Choose a project that is open in Ion")
     }
 
+    /// Refuse a team, workflow or routine this computer cannot run yet.
+    fn check_ready(&self, project: Uuid, definition: Uuid) -> anyhow::Result<()> {
+        let records = self.control.load()?.records;
+        self.check_agents_ready(project, &crate::readiness::agents_of(&records, definition))
+    }
+    /// The same for one agent. A task without an owner is the user's own work.
+    fn check_agent_ready(&self, project: Uuid, agent: Option<Uuid>) -> anyhow::Result<()> {
+        let Some(id) = agent else {
+            return Ok(());
+        };
+        let records = self.control.load()?.records;
+        let agents: Vec<_> = records
+            .iter()
+            .filter_map(|record| match record {
+                waku_protocol::control::ControlRecord::Agent(agent) if agent.id == id => {
+                    Some(agent)
+                }
+                _ => None,
+            })
+            .collect();
+        self.check_agents_ready(project, &agents)
+    }
+    fn check_agents_ready(
+        &self,
+        project: Uuid,
+        agents: &[&waku_protocol::control::AgentProfile],
+    ) -> anyhow::Result<()> {
+        ensure_shell_environment();
+        crate::readiness::check(&self.settings.get(), &self.project_path(project)?, agents)
+    }
+
     /// One plain question to an installed harness: it may read, not act.
     fn text_options(
         &self,
@@ -3060,6 +3114,7 @@ fn handle_driver_command(
         | Command::PreviewRoutineSchedule { .. }
         | Command::GenerateWorkflow { .. }
         | Command::PrepareProject { .. }
+        | Command::ReadProjectOrigin { .. }
         | Command::ListWorkflowFiles { .. }
         | Command::OpenWorkflow { .. }
         | Command::ExportWorkflow { .. }

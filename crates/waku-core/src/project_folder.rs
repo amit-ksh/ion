@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, bail, ensure};
+use waku_protocol::ProjectOrigin;
 
 /// Cloned projects go here, inside the home folder.
 const FOLDER: &str = "ion-projects";
@@ -67,6 +68,48 @@ fn repository_name(source: &str) -> Result<Option<String>> {
         "This Git address names no repository"
     );
     Ok(Some(name.to_owned()))
+}
+/// The Git address another computer can clone `project` from.
+pub(crate) fn origin(project: &Path) -> Option<ProjectOrigin> {
+    let git = |args: &[&str]| {
+        let output = crate::command_env::plain_command("git")
+            .args(args)
+            .current_dir(project)
+            .stdin(std::process::Stdio::null())
+            .output()
+            .ok()?;
+        output
+            .status
+            .success()
+            .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+    };
+    let address = without_login(&git(&["remote", "get-url", "origin"])?);
+    // Anything `prepare` would not clone is no use to another computer.
+    repository_name(&address).ok().flatten()?;
+    // Commits no remote branch has, or files Git has not recorded.
+    let ahead = git(&["rev-list", "--max-count=1", "HEAD", "--not", "--remotes"]);
+    let changed = git(&["status", "--porcelain"]);
+    let clean = |answer: Option<String>| answer.is_some_and(|text| text.is_empty());
+    Some(ProjectOrigin {
+        address,
+        unshared: !(clean(ahead) && clean(changed)),
+    })
+}
+/// People save tokens inside `https` addresses, and a sign-in never leaves its
+/// computer. An `ssh` address keeps its user name, which is not a secret.
+fn without_login(address: &str) -> String {
+    let Some((scheme, rest)) = address.split_once("://") else {
+        return address.to_owned();
+    };
+    let end = rest.find('/').unwrap_or(rest.len());
+    let Some((login, _)) = rest[..end].rsplit_once('@') else {
+        return address.to_owned();
+    };
+    let after = &rest[login.len() + 1..];
+    match login.split(':').next() {
+        Some(user) if scheme == "ssh" && !user.is_empty() => format!("{scheme}://{user}@{after}"),
+        _ => format!("{scheme}://{after}"),
+    }
 }
 fn clone(address: &str, folder: &Path, name: &str) -> Result<PathBuf> {
     let target = folder.join(name);
@@ -134,6 +177,68 @@ mod tests {
         ] {
             assert!(repository_name(address).is_err(), "{address}");
         }
+    }
+
+    #[test]
+    fn a_shared_address_never_carries_a_login() {
+        for (saved, shared) in [
+            (
+                "https://me:secret@example.com/me/app.git",
+                "https://example.com/me/app.git",
+            ),
+            (
+                "https://token@example.com/me/app",
+                "https://example.com/me/app",
+            ),
+            (
+                "https://a:p@ss@example.com/me/app",
+                "https://example.com/me/app",
+            ),
+            (
+                "ssh://git:pw@example.com:22/me/app",
+                "ssh://git@example.com:22/me/app",
+            ),
+            ("git@example.com:me/app.git", "git@example.com:me/app.git"),
+            ("https://example.com/@me/app", "https://example.com/@me/app"),
+        ] {
+            assert_eq!(without_login(saved), shared);
+        }
+    }
+
+    #[test]
+    fn a_project_says_where_its_code_is_and_whether_all_of_it_is_there() {
+        let folder = std::env::temp_dir().join(format!("ion-origin-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let git = |args: &[&str]| {
+            let done = crate::command_env::plain_command("git")
+                .args(["-c", "user.name=Ion", "-c", "user.email=ion@localhost"])
+                .args(args)
+                .current_dir(&folder)
+                .output()
+                .unwrap();
+            assert!(done.status.success(), "{done:?}");
+        };
+        assert_eq!(origin(&folder), None);
+        git(&["init", "--quiet"]);
+        assert_eq!(origin(&folder), None);
+        git(&[
+            "remote",
+            "add",
+            "origin",
+            "https://me:key@example.com/me/app",
+        ]);
+        git(&["commit", "--quiet", "--allow-empty", "-m", "First"]);
+        let found = origin(&folder).unwrap();
+        assert_eq!(found.address, "https://example.com/me/app");
+        assert!(found.unshared);
+        git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        assert!(!origin(&folder).unwrap().unshared);
+        std::fs::write(folder.join("new.txt"), "new").unwrap();
+        assert!(origin(&folder).unwrap().unshared);
+        // Another computer could not reach a folder on this one.
+        git(&["remote", "set-url", "origin", "/srv/app.git"]);
+        assert_eq!(origin(&folder), None);
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

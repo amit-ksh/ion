@@ -19,7 +19,7 @@ use crate::usage::PlanUsage;
 use crate::usage_history::{UsageHistory, UsageWindow};
 use crate::workspace::{WorkspaceOperation, WorkspaceResult};
 
-pub const PROTOCOL_VERSION: u32 = 54;
+pub const PROTOCOL_VERSION: u32 = 55;
 pub const MAX_WIRE_MESSAGE_BYTES: usize = 48 * 1024 * 1024;
 pub const DAEMON_TOKEN_ENV: &str = "WAKU_DAEMON_TOKEN";
 pub const DAEMON_ADDRESS_ENV: &str = "WAKU_DAEMON_ADDRESS";
@@ -68,6 +68,16 @@ pub struct ReplayCursor {
     /// Identifies the daemon process that assigned `sequence`.
     pub epoch: Uuid,
     pub sequence: u64,
+}
+
+/// The shared Git copy of a project.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectOrigin {
+    /// Never holds a password or token.
+    pub address: String,
+    /// Some work here is not in the shared copy yet.
+    pub unshared: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
@@ -427,12 +437,16 @@ pub enum Command {
         account_id: Option<Uuid>,
         model: Option<String>,
     },
-    /// Workflow files in the project's `.ion/workflows` folder.
     /// Find or clone a project folder on the daemon's computer. `source` is a
     /// path there, or an `https` or `ssh` Git address.
     PrepareProject {
         source: String,
     },
+    /// Where another computer can get a project's code.
+    ReadProjectOrigin {
+        project_id: Uuid,
+    },
+    /// Workflow files in the project's `.ion/workflows` folder.
     ListWorkflowFiles {
         project_id: Uuid,
     },
@@ -834,6 +848,10 @@ pub enum ResponsePayload {
     },
     ProjectFolder {
         path: PathBuf,
+    },
+    /// `None` when no other computer could clone the project.
+    ProjectOrigin {
+        origin: Option<ProjectOrigin>,
     },
     WorkflowFiles {
         files: Vec<crate::workflow_files::WorkflowFileEntry>,

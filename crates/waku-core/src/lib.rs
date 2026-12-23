@@ -60,6 +60,7 @@ pub mod persistence;
 pub mod pi_session;
 mod project_folder;
 pub mod projectless;
+mod readiness;
 pub mod settings;
 pub mod skills;
 mod slash_command_catalog;

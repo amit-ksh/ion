@@ -477,7 +477,7 @@ computers.port:
 computers.port_invalid:
   en: "Enter a port between 1 and 65535"
 computers.key_hint:
-  en: "Linux and macOS. It must accept your SSH key; Ion never asks for a password. Agents use the sign-ins on that computer, and yours are never copied."
+  en: "Linux, macOS and Windows. It must accept your SSH key; Ion never asks for a password. Agents use the sign-ins on that computer, and yours are never copied."
 computers.trust:
   en: "First connection. Check that these fingerprints belong to your computer:"
 computers.trust_action:
@@ -504,6 +504,28 @@ computers.project_adding:
   en: "Adding…"
 computers.project_failed:
   en: "The project could not be added"
+computers.working:
+  en: "%{count} working"
+computers.agents:
+  en: "Agents: %{list}"
+computers.no_agents:
+  en: "No agents found there. Install Claude Code, Codex or another one on that computer, then check again."
+computers.projects:
+  en: "Projects: %{list}"
+computers.no_projects:
+  en: "No projects yet"
+computers.check_again:
+  en: "Check again"
+computers.start_on:
+  en: "Start on another computer"
+computers.move_attachments:
+  en: "Attached files stay on this computer. Remove them to start the task on another one."
+computers.move_no_address:
+  en: "Another computer gets the code from Git, and this project has no https or ssh address named origin. Push it somewhere first, or open that computer and add the folder there."
+computers.move_getting_code:
+  en: "Getting the project's code from Git…"
+computers.move_unshared:
+  en: "Some changes on the other computer are not pushed, so they are not here. Push them there first if this task needs them."
 model_servers.title:
   en: Models on your own computer
 model_servers.description:
@@ -705,8 +727,6 @@ project.no_project_name:
   en: No project
 project.choose_project:
   en: choose a project
-project.default_folder:
-  en: Default folder
 project.project_lower:
   en: project
 project.without_a_project:
@@ -871,8 +891,6 @@ activity.action_list:
   en: List
 activity.action_plan:
   en: Plan
-activity.action_use:
-  en: Use
 activity.ask_questions:
   en: Ask questions
 activity.arguments:
@@ -1120,12 +1138,6 @@ computer_use.bundle_id:
   en: "Bundle ID: %{id}"
 computer_use.no_bundle_id:
   en: This app has no bundle identifier, so it cannot be always allowed
-computer_use.stopped:
-  en: Stopped
-computer_use.controlling:
-  en: Controlling
-computer_use.captured:
-  en: Captured
 computer_use.preparing_preview:
   en: Preparing preview…
 
@@ -1302,8 +1314,6 @@ skills.reveal:
   en: Show in File Manager
 skills.copy_path:
   en: Copy Path
-skills.path_copied:
-  en: Path copied
 skills.delete:
   en: Delete
 skills.confirm_delete:
@@ -1464,9 +1474,6 @@ workspace.new_worktree:
   en: New worktree
 workspace.workspace:
   en: workspace
-workspace.worktree:
-  en: Worktree
-
 terminal.starting:
   en: Starting terminal…
 
@@ -1530,10 +1537,6 @@ errors.provider_not_installed:
   en: "%{provider} is not installed"
 errors.provider_not_found:
   en: "%{provider} is not installed or could not be found"
-errors.claude_fork_checkpoint_missing:
-  en: Claude omitted the fork checkpoint
-errors.claude_turn_checkpoint_unavailable:
-  en: "Claude's native checkpoint for that turn is unavailable: %{error}"
 errors.provider_session_file_unavailable:
   en: "%{provider}'s native session file is unavailable"
 errors.provider_turn_branching_unsupported:
@@ -1550,10 +1553,6 @@ errors.rollback_rejected_workspace_restored:
   en: "The provider rejected the rollback, so the workspace was restored: %{error}"
 errors.rollback_and_safety_failed:
   en: "Provider rollback failed (%{error}) and the safety snapshot could not be restored (%{restore_error}). Recovery ref retained at %{safety_ref}"
-errors.no_session_selected:
-  en: No session selected
-errors.session_not_found:
-  en: Session not found
 errors.task_not_found:
   en: Task not found
 errors.task_not_loaded:
@@ -1578,8 +1577,6 @@ errors.save_draft:
   en: "Could not save the draft: %{error}"
 errors.rewind_task:
   en: "Could not rewind the task: %{error}"
-errors.project_not_found:
-  en: Project not found
 errors.prepare_task_project_not_found:
   en: "Could not prepare the task: project not found"
 errors.store_pasted_image:
@@ -1618,8 +1615,6 @@ errors.switch_provider_model:
   en: "Could not switch the %{provider} model: %{error}"
 errors.change_provider_thinking:
   en: "Could not change %{provider}'s thinking level: %{error}"
-errors.open_provider_session:
-  en: "Could not open a %{provider} session: %{error}"
 errors.select_model:
   en: "Could not select the model: %{error}"
 errors.read_provider_event_stream:
@@ -1765,10 +1760,6 @@ commit.pushing:
   en: Pushing…
 commit.no_task:
   en: No task is available to commit
-commit.no_workspace:
-  en: This task has no workspace
-commit.no_changes:
-  en: There are no changes to commit
 commit.agent_unavailable:
   en: The current agent CLI is unavailable, so it cannot generate a commit message
 commit.committed:
@@ -1778,10 +1769,6 @@ commit.committed_and_pushed:
 commit.pushed:
   en: Pushed changes
 
-background.title:
-  en: Background
-background.description:
-  en: Inspect agent-started processes and subagents
 background.processes:
   en: Background processes
 background.agents:
@@ -1794,16 +1781,10 @@ background.subagent:
   en: Subagent
 background.no_work:
   en: No background work
-background.no_work_description:
-  en: Long-running commands and subagents will appear here.
-background.view:
-  en: View
 background.stop:
   en: Stop
 background.stop_named:
   en: Stop %{name}
-background.stop_all:
-  en: Stop all
 background.stop_not_running:
   en: The process is no longer running.
 background.output:
@@ -1875,8 +1856,6 @@ files.edit_markdown_source:
   en: Edit source
 files.resize_tree:
   en: Resize file tree
-files.refresh:
-  en: Refresh files
 files.loading:
   en: Loading files…
 files.workspace_files:
@@ -1898,10 +1877,6 @@ file_picker.open_project:
   en: Open Project
 file_picker.attach:
   en: Attach
-file_picker.daemon_folders:
-  en: Daemon folders
-file_picker.daemon_items:
-  en: Daemon files and folders
 file_picker.choose_project_folder:
   en: Choose a project folder from the daemon
 file_picker.attach_from_daemon:
@@ -1926,10 +1901,6 @@ file_picker.filter:
   en: Filter
 file_picker.refresh:
   en: Refresh
-file_picker.name:
-  en: Name
-file_picker.kind:
-  en: Kind
 file_picker.loading_folder:
   en: Loading folder…
 file_picker.no_matching_items:
@@ -1940,10 +1911,6 @@ file_picker.folders:
   en: Folders
 file_picker.files:
   en: Files
-file_picker.selected_folder:
-  en: Selected folder
-file_picker.selected_item:
-  en: Selected item
 file_picker.none:
   en: None
 file_picker.opening:
@@ -1952,13 +1919,6 @@ file_picker.attaching:
   en: Attaching…
 file_picker.open:
   en: Open
-file_picker.folder:
-  en: Folder
-file_picker.file:
-  en: File
-file_picker.typed_file:
-  en: "%{type} file"
-
 diff.no_changes:
   en: No changes
 diff.no_changes_description:
@@ -2007,14 +1967,6 @@ diff.resize_tree:
   en: Resize diff file tree
 diff.changed_files:
   en: Changed files
-diff.file_count_one:
-  en: 1 file
-diff.file_count:
-  en: "%{count} files"
-diff.status_added:
-  en: Added
-diff.status_deleted:
-  en: Deleted
 diff.rows_hidden_one:
   en: 1 more line · open Review to read the whole change
 diff.rows_hidden:
