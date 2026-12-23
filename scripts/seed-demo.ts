@@ -9,7 +9,7 @@
 //   ION_DEBUG_DATA=<folder> target/debug/waku
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
@@ -48,6 +48,67 @@ for (const project of projects) {
     git("init", "-q", "-b", "main");
     git("add", "-A");
     git("commit", "-q", "-m", "Start");
+  }
+}
+
+// ------------------------------------------------------------------ assets
+
+/** Height lines around a summit, the look of every picture in this demo. */
+const hills = (width: number, height: number, line: string, cx = 0.62, cy = 0.45) =>
+  Array.from({ length: 13 }, (_, ring) => {
+    const points = Array.from({ length: 48 }, (_, step) => {
+      const angle = (step / 48) * Math.PI * 2;
+      const wobble = 1 + 0.16 * Math.sin(angle * 3 + ring * 0.35) + 0.09 * Math.cos(angle * 5 - ring * 0.2);
+      const radius = (18 + ring * 30) * wobble;
+      return `${(width * cx + Math.cos(angle) * radius * 1.35).toFixed(1)},${(height * cy + Math.sin(angle) * radius).toFixed(1)}`;
+    });
+    return `<polygon points="${points.join(" ")}" fill="none" stroke="${line}" stroke-width="1.6" opacity="${(0.95 - ring * 0.055).toFixed(2)}"/>`;
+  }).join("");
+const svg = (width: number, height: number, body: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${body}</svg>\n`;
+const route = (color: string) =>
+  `<path d="M90 380 C 170 320 190 250 280 262 S 420 330 470 230 S 590 120 700 150" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 13"/><circle cx="90" cy="380" r="9" fill="${color}"/><circle cx="700" cy="150" r="9" fill="${color}"/>`;
+const phone = (x: number, paper: string, ink: string, accent: string, dense: boolean) => {
+  const rows = dense ? 6 : 3;
+  const height = dense ? 40 : 76;
+  return `<g transform="translate(${x} 30)"><rect width="200" height="400" rx="26" fill="${paper}"/><rect x="16" y="24" width="168" height="${dense ? 70 : 130}" rx="12" fill="${accent}" opacity=".35"/>${Array.from({ length: rows }, (_, row) => {
+    const y = (dense ? 108 : 170) + row * (height + 7);
+    return `<rect x="16" y="${y}" width="168" height="${height}" rx="10" fill="${ink}" opacity=".08"/><rect x="28" y="${y + 13}" width="${96 - row * 8}" height="8" rx="4" fill="${ink}" opacity=".75"/><rect x="28" y="${y + height - 13}" width="${140 - row * 14}" height="4" rx="2" fill="${accent}"/>`;
+  }).join("")}</g>`;
+};
+const pictures: Array<[string, string, string, number]> = [
+  ["trailhead", "design/hero.svg", svg(800, 460, `<rect width="800" height="460" fill="#10241d"/>${hills(800, 460, "#7fd1a6")}${route("#c2ef68")}`), 5],
+  ["trailhead", "design/download-calm.svg", svg(800, 460, `<rect width="800" height="460" fill="#e9f1e4"/>${phone(300, "#ffffff", "#16211a", "#4f8f5b", false)}`), 55],
+  ["trailhead", "design/download-dense.svg", svg(800, 460, `<rect width="800" height="460" fill="#1a2430"/>${phone(300, "#243140", "#e8eef4", "#e8a04c", true)}`), 56],
+  ["trailhead", "design/icon.svg", svg(480, 480, `<rect width="480" height="480" rx="108" fill="#c2ef68"/><path d="M96 348 206 156l60 104 38-60 80 148z" fill="#1b2510"/>`), 200],
+  ["trailhead", "design/offline-poster.svg", svg(800, 460, `<rect width="800" height="460" fill="#f1ead9"/>${hills(800, 460, "#b9794a", 0.3, 0.6)}<text x="380" y="210" font-family="Georgia, serif" font-size="54" fill="#3b2a1c">No signal.</text><text x="380" y="272" font-family="Georgia, serif" font-size="54" fill="#3b2a1c">Still found.</text>`), 90],
+  ["field-notes", "maps/bear-valley.svg", svg(800, 460, `<rect width="800" height="460" fill="#24331f"/>${hills(800, 460, "#d9c98a", 0.5, 0.5)}${route("#f2f0df")}`), 180],
+];
+const page = "<!doctype html><title>Trailhead</title><body style='font:18px system-ui;margin:12vmin;background:#10241d;color:#e8f3ec'><h1>Know the way, even without a signal.</h1><p>Save a trail once. Walk it anywhere.</p>";
+const place = (project: string, path: string, content: string | Uint8Array, age: number) => {
+  const file = join(projects.find((candidate) => candidate.key === project)!.path, path);
+  mkdirSync(resolve(file, ".."), { recursive: true });
+  writeFileSync(file, content);
+  utimesSync(file, minutes(age), minutes(age));
+};
+for (const [project, path, content, age] of pictures) place(project, path, content, age);
+place("trailhead-site", "index.html", page, 48);
+place("trailhead", "models/summit-marker.gltf", JSON.stringify({ asset: { version: "2.0" }, scenes: [{ nodes: [] }], scene: 0 }), 320);
+// A short clip and a sound, when ffmpeg is there to make them.
+if (Bun.which("ffmpeg")) {
+  const make = (project: string, path: string, age: number, ...input: string[]) => {
+    const file = join(projects.find((candidate) => candidate.key === project)!.path, path);
+    mkdirSync(resolve(file, ".."), { recursive: true });
+    const made = Bun.spawnSync(["ffmpeg", "-v", "error", "-y", ...input, file]);
+    if (made.success) utimesSync(file, minutes(age), minutes(age));
+  };
+  make("trailhead-site", "out/launch.mp4", 30, "-f", "lavfi", "-i", "gradients=s=960x540:c0=#10241d:c1=#c2ef68:duration=3:speed=0.02", "-pix_fmt", "yuv420p");
+  make("trailhead-site", "out/launch-theme.mp3", 31, "-f", "lavfi", "-i", "sine=frequency=330:duration=2");
+}
+
+for (const project of projects) {
+  for (const args of [["add", "-A"], ["-c", "user.name=Demo", "-c", "user.email=demo@example.com", "commit", "-q", "-m", "Add the pictures"]]) {
+    Bun.spawnSync(["git", ...args], { cwd: project.path });
   }
 }
 
@@ -288,9 +349,10 @@ control.transaction(() => {
 })();
 control.close();
 
+rmSync(join(folder, "composer-drafts.json"), { force: true });
 const statePath = join(folder, "state.json");
 const state = JSON.parse(readFileSync(statePath, "utf8"));
-writeFileSync(statePath, JSON.stringify({ ...state, selected_project: trailhead.id, selected_session: null }, null, 2));
+writeFileSync(statePath, JSON.stringify({ ...state, selected_project: trailhead.id, selected_session: null, right_panel_visible: false }, null, 2));
 const settingsPath = join(folder, "daemon-settings.json");
 const settings = existsSync(settingsPath) ? JSON.parse(readFileSync(settingsPath, "utf8")) : {};
 writeFileSync(settingsPath, JSON.stringify({ ...settings, ion_onboarding: { version: 1, step: "gateway", dismissed: true } }, null, 2));

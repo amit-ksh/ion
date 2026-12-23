@@ -62,6 +62,7 @@ const SHOTS = {
   board: { left: 955, top: 60 },
   teams: { left: 880, top: 160 },
   loops: { left: 345, top: 60 },
+  assets: { left: 345, top: 215 },
   chat: { left: 605, top: 290 },
 }
 

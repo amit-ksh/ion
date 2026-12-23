@@ -101,6 +101,12 @@ const VIEWS = [
     alt: 'A team chart: a planner on Codex leads a builder and a designer on Claude Code, a tester on Codex and a researcher on OpenCode.',
   },
   {
+    id: 'assets',
+    title: 'See what they make',
+    text: 'Pictures, video, audio, 3D files and pages from your projects sit in one place, next to the documents agents write. Open one, or use it in the next task.',
+    alt: 'The Assets page: map artwork, two versions of a download screen, a poster and an app icon as pictures, with a video, a sound, a web page and a 3D file.',
+  },
+  {
     id: 'chat',
     title: 'You accept',
     text: 'Finished work comes back with what changed and how it was checked. Accept it, or send it back with what to change. The whole conversation stays open to you.',
