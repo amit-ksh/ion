@@ -29,10 +29,10 @@ export const Route = createRootRouteWithContext<{
       { property: 'og:type', content: 'website' },
       ...(SITE_URL ? [
         { property: 'og:url', content: SITE_URL },
-        { property: 'og:image', content: `${SITE_URL}/og-icon.png` },
+        { property: 'og:image', content: `${SITE_URL}/app/share.jpg` },
       ] : []),
       { property: 'og:site_name', content: 'Ion' },
-      { name: 'twitter:card', content: 'summary' },
+      { name: 'twitter:card', content: SITE_URL ? 'summary_large_image' : 'summary' },
       {
         name: 'theme-color',
         content: '#ffffff',

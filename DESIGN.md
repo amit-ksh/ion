@@ -298,7 +298,7 @@ Three clients, one vocabulary:
 
 - **Desktop** (Rust/GPUI): compact chrome, `sp()` scaled type, the full workspace. Tokens in `src/theme.rs`; shared parts in `src/ui/`.
 - **Android** (Expo/React Native): the same palette mirrored in `apps/mobile/src/constants/theme.ts`, with 36-48dp touch targets and larger type.
-- **Website** (TanStack Start + Tailwind, `website/src/styles.css`): the "forge" register. Light only, oversized uppercase Geist display, square 2px CTA blocks and dark "night" bands. It reuses the app's ink, canvas, lime, leaf and glow, and shows the product through a hero demo of the composer and rail.
+- **Website** (TanStack Start + Tailwind, `website/src/styles.css`): the "forge" register. Light only, oversized uppercase Geist display, square 2px CTA blocks and dark "night" bands. It reuses the app's ink, canvas, lime, leaf and glow, and shows the product with pictures of the real app.
 
 **Key Characteristics:**
 
@@ -442,7 +442,7 @@ A fixed 18px icon column so files, teams and apps line up. A 32px footer legend 
 
 ### Website
 
-`.block-link` is the CTA: 52px, 2px corners, uppercase 13px / 650 / 0.06em, tones lime, grey, ink, night; press scales to 0.96. `.chip` is a 34px white pill with a ring shadow. The hero demo replays the composer and a Live work rail of tickets.
+`.block-link` is the CTA: 52px, 2px corners, uppercase 13px / 650 / 0.06em, tones lime, grey, ink, night; press scales to 0.96. `.chip` is a 34px white pill with a ring shadow. Pictures are real: `scripts/seed-demo.ts` fills a separate development copy with made-up work, and `Shot` shows the whole window, or a readable close-up on a phone. Drawings belong on the details page and say that they are drawings.
 
 ## Do's and Don'ts
 
