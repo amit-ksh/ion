@@ -25,10 +25,10 @@ const CONTROLS_W: f32 = 56.0;
 pub(super) struct View {
     /// Top-left of the chart in viewport pixels; `None` until the user moves it.
     pan: Option<Point<f32>>,
-    zoom: f32,
+    zoom: Cell<f32>,
     /// Width the clusters wrap within, in chart units; fit sets it so the
     /// chart takes the viewport's shape. `None` wraps to the viewport.
-    wrap: Option<f32>,
+    wrap: Cell<Option<f32>>,
     drag: Option<(Point<Pixels>, Point<f32>)>,
     /// What the last frame drew, so input handlers move from what is on screen.
     drawn: Cell<Drawn>,
@@ -42,8 +42,8 @@ impl Default for View {
     fn default() -> Self {
         Self {
             pan: None,
-            zoom: 1.0,
-            wrap: None,
+            zoom: Cell::new(1.0),
+            wrap: Cell::new(None),
             drag: None,
             drawn: Cell::new(Drawn::default()),
         }
@@ -190,7 +190,7 @@ impl Waku {
 
     fn org_zoom_by(&mut self, factor: f32, cx: &mut Context<Self>) {
         let drawn = self.control_ui.org.drawn.get();
-        let zoom = self.control_ui.org.zoom;
+        let zoom = self.control_ui.org.zoom.get();
         let next = (zoom * factor).clamp(MIN_ZOOM, MAX_ZOOM);
         // Keep the viewport's center fixed while the scale changes.
         let center = point(drawn.viewport.width / 2.0, drawn.viewport.height / 2.0);
@@ -199,29 +199,36 @@ impl Waku {
             center.x - (center.x - drawn.pan.x) * scale,
             center.y - (center.y - drawn.pan.y) * scale,
         ));
-        self.control_ui.org.zoom = next;
+        self.control_ui.org.zoom.set(next);
         cx.notify();
     }
 
-    /// Fits the whole chart on screen at the largest zoom that works,
-    /// re-wrapping clusters to the viewport's shape on the way down.
+    /// The largest zoom at which the whole chart fits, with the wrap width and
+    /// the chart's size there. Clusters re-wrap to the viewport's shape on the
+    /// way down.
+    fn org_fitting(&self, viewport: Size<f32>) -> (f32, f32, f32, f32) {
+        let usable = viewport.width - CONTROLS_W;
+        let mut zoom = 1.0f32;
+        loop {
+            let wrap = usable / zoom;
+            let (_, width, height) = self.org_clusters(wrap);
+            if (width * zoom <= usable && height * zoom <= viewport.height) || zoom <= MIN_ZOOM {
+                return (zoom, wrap, width, height);
+            }
+            zoom = (zoom - 0.05).max(MIN_ZOOM);
+        }
+    }
+
+    /// Fits the whole chart on screen.
     fn org_fit(&mut self, cx: &mut Context<Self>) {
         let viewport = self.control_ui.org.drawn.get().viewport;
         if viewport.width <= 0.0 || viewport.height <= 0.0 {
             return;
         }
         let usable = viewport.width - CONTROLS_W;
-        let mut zoom = 1.0f32;
-        let (wrap, width, height) = loop {
-            let wrap = usable / zoom;
-            let (_, width, height) = self.org_clusters(wrap);
-            if (width * zoom <= usable && height * zoom <= viewport.height) || zoom <= MIN_ZOOM {
-                break (wrap, width, height);
-            }
-            zoom = (zoom - 0.05).max(MIN_ZOOM);
-        };
-        self.control_ui.org.zoom = zoom;
-        self.control_ui.org.wrap = Some(wrap);
+        let (zoom, wrap, width, height) = self.org_fitting(viewport);
+        self.control_ui.org.zoom.set(zoom);
+        self.control_ui.org.wrap.set(Some(wrap));
         self.control_ui.org.pan = Some(point(
             ((usable - width * zoom) / 2.0).max(0.0),
             ((viewport.height - height * zoom) / 2.0).max(0.0),
@@ -396,8 +403,18 @@ impl Waku {
         let theme = Theme::workspace(cx);
         let viewport = self.org_viewport(window);
         let view = &self.control_ui.org;
-        let z = view.zoom;
-        let wrap = view.wrap.unwrap_or(viewport.width - CONTROLS_W);
+        let usable = viewport.width - CONTROLS_W;
+        // A chart nobody has moved opens whole instead of cut at the edge.
+        if view.pan.is_none() && viewport.height > 0.0 {
+            let wrap = view.wrap.get().unwrap_or(usable);
+            if self.org_clusters(wrap).1 * view.zoom.get() > usable {
+                let (zoom, wrap, ..) = self.org_fitting(viewport);
+                view.zoom.set(zoom);
+                view.wrap.set(Some(wrap));
+            }
+        }
+        let z = view.zoom.get();
+        let wrap = view.wrap.get().unwrap_or(usable);
         let (clusters, width, height) = self.org_clusters(wrap);
         let pan = view
             .pan

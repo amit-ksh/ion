@@ -544,6 +544,7 @@ impl Waku {
             .gap(px(12.0))
             .px(px(28.0))
             .py(px(16.0))
+            .child(self.render_workspace_header(Page::Board, cx))
             .child(self.render_board_filters(cx));
         if let Some(error) = &ui.error {
             page = page.child(
@@ -556,25 +557,12 @@ impl Waku {
         let main = if ui.loaded && ui.board.tasks.is_empty() && ui.board.goals.is_empty() {
             div()
                 .flex_1()
-                .flex()
-                .flex_col()
-                .items_center()
-                .justify_center()
-                .gap(px(8.0))
-                .child(
-                    div()
-                        .text_heading()
-                        .text_color(theme.text)
-                        .child("Write down the first task"),
-                )
-                .child(
-                    div()
-                        .max_w(px(420.0))
-                        .text_center()
-                        .text_body()
-                        .text_color(theme.text_secondary)
-                        .child("Give it to an agent, or keep it for yourself. Goals and subtasks are there when you need them."),
-                )
+                .child(empty_state(
+                    "icons/list.svg",
+                    "Write down the first task",
+                    "Give it to an agent, or keep it for yourself. Goals and subtasks are there when you need them.",
+                    &theme,
+                ))
                 .into_any_element()
         } else {
             self.render_board_columns(cx)

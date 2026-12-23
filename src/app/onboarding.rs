@@ -605,9 +605,11 @@ impl Waku {
                 window,
                 cx,
             ));
+        // A fixed width: text measured at the window's width would wrap later
+        // than it is drawn, and the card would end too early.
         let mut form = div()
-            .w_full()
-            .max_w(px(680.0))
+            .w(px(680.0))
+            .max_w_full()
             .flex_none()
             .flex()
             .flex_col()
