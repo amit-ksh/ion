@@ -1,7 +1,6 @@
 use super::composer::next_picker_highlight;
 use super::*;
 use crate::ui::ActivationExt;
-use anyhow::Context as _;
 
 const SETTINGS_CONTENT_MAX_WIDTH: f32 = 760.0;
 
@@ -24,15 +23,6 @@ pub(super) enum CredentialAction {
     Set,
     Test,
     Delete,
-}
-
-#[derive(Clone, Copy)]
-pub(super) enum GatewayAction {
-    Pair,
-    Accounts,
-    ToggleProposal,
-    Propose,
-    Inspect,
 }
 
 /// The sidebar's rows in display order, each with the keyword haystack the
@@ -441,13 +431,12 @@ impl Waku {
     }
 
     pub(super) fn refresh_credential_statuses(&mut self, cx: &mut Context<Self>) {
-        self.refresh_cloud_account(cx);
+        self.refresh_sandbox(cx);
         use crate::credentials::{CredentialKind as Kind, CredentialService};
         let kinds = [
             Kind::NebiusTokenFactoryApiKey,
             Kind::NebiusSandboxProject,
             Kind::ComposioScopedProjectKey,
-            Kind::GatewayPairingToken,
         ];
         let kinds = kinds
             .into_iter()
@@ -496,287 +485,6 @@ impl Waku {
         .detach();
     }
 
-    fn pair_gateway(&mut self, cx: &mut Context<Self>) {
-        use crate::credentials::{CredentialKind as Kind, CredentialService};
-        let kind = Kind::GatewayPairingToken;
-        if !self.credential_busy.insert(kind) {
-            return;
-        }
-        let url = self.gateway_url_input.read(cx).content().trim().to_owned();
-        let invite = self
-            .gateway_invite_input
-            .read(cx)
-            .content()
-            .trim()
-            .to_owned();
-        if url.is_empty() || invite.is_empty() {
-            self.credential_busy.remove(&kind);
-            self.credential_feedback
-                .insert(kind, "Enter the gateway URL and one-use invite.".into());
-            cx.notify();
-            return;
-        }
-        self.gateway_invite_input
-            .update(cx, |input, cx| input.clear(cx));
-        let generation = self.credential_generation.entry(kind).or_default();
-        *generation = generation.wrapping_add(1);
-        let generation = *generation;
-        self.credential_feedback.remove(&kind);
-        cx.notify();
-        cx.spawn(async move |waku, cx| {
-            let result = cx
-                .background_executor()
-                .spawn(async move {
-                    let service = CredentialService::global();
-                    let paired = service.pair_gateway(&url, &invite, "ion desktop");
-                    let scope = service.gateway_api().map(|api| api.interaction_scope_key());
-                    (paired, service.status(kind), scope)
-                })
-                .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.credential_generation.get(&kind).copied() != Some(generation) {
-                    return;
-                }
-                waku.credential_busy.remove(&kind);
-                waku.credential_statuses.insert(kind, result.1);
-                if result.0.is_ok() {
-                    waku.onboarding_ui.failed_tests.remove(&kind);
-                    waku.gateway_accounts.clear();
-                    waku.gateway_last_proposal = None;
-                    if let (Some(bridge), Ok(scope)) = (&mut waku._gateway_bridge, result.2) {
-                        bridge.set_scope(Some(scope));
-                    }
-                    waku.republish_pending_gateway_interactions();
-                }
-                waku.credential_feedback.insert(
-                    kind,
-                    match result.0 {
-                        Ok(crate::credentials::CredentialStatus::StoredInVault) => {
-                            "Desktop paired. Device token saved in the OS vault.".into()
-                        }
-                        Ok(crate::credentials::CredentialStatus::ManagedFile) => {
-                            "Gateway pairing is managed by a private service file.".into()
-                        }
-                        Ok(crate::credentials::CredentialStatus::MemoryOnly) => {
-                            "Desktop paired for this app session only; OS vault unavailable.".into()
-                        }
-                        Ok(crate::credentials::CredentialStatus::Missing) => {
-                            "Pairing did not save.".into()
-                        }
-                        Err(error) => error.to_string(),
-                    },
-                );
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
-    pub(super) fn republish_pending_gateway_interactions(&self) {
-        let Some(bridge) = &self._gateway_bridge else {
-            return;
-        };
-        // Upsert this window's current state. A refresh must never reset another
-        // window's pending requests or erase resolutions awaiting delivery.
-        for (&task_id, runtime) in &self.runtimes {
-            let Some(runtime_id) = runtime.driver.runtime_id() else {
-                continue;
-            };
-            if let Some(permission) = &runtime.pending_permission {
-                bridge.update_interaction(crate::gateway_bridge::InteractionUpdate::Publish(
-                    crate::credentials::GatewayRelayInteraction {
-                        task_id: task_id.to_string(),
-                        runtime_id: runtime_id.to_string(),
-                        request_id: permission.request_id.clone(),
-                        kind: "permission".into(),
-                        title: permission.title.clone(),
-                        detail: permission.detail.clone(),
-                        options: permission
-                            .options
-                            .iter()
-                            .filter_map(|option| serde_json::to_value(option).ok())
-                            .collect(),
-                        questions: Vec::new(),
-                    },
-                ));
-            }
-            if let Some(input) = &runtime.pending_user_input {
-                bridge.update_interaction(crate::gateway_bridge::InteractionUpdate::Publish(
-                    crate::credentials::GatewayRelayInteraction {
-                        task_id: task_id.to_string(),
-                        runtime_id: runtime_id.to_string(),
-                        request_id: input.request_id.clone(),
-                        kind: "question".into(),
-                        title: "Provider question".into(),
-                        detail: String::new(),
-                        options: Vec::new(),
-                        questions: input
-                            .questions
-                            .iter()
-                            .filter_map(|question| serde_json::to_value(question).ok())
-                            .collect(),
-                    },
-                ));
-            }
-        }
-    }
-
-    pub(super) fn refresh_gateway_accounts(&mut self, cx: &mut Context<Self>) {
-        use crate::credentials::{CredentialKind as Kind, CredentialService};
-        let kind = Kind::GatewayPairingToken;
-        if !self.credential_busy.insert(kind) {
-            return;
-        }
-        let generation = self.credential_generation.entry(kind).or_default();
-        *generation = generation.wrapping_add(1);
-        let generation = *generation;
-        cx.notify();
-        cx.spawn(async move |waku, cx| {
-            let result = cx
-                .background_executor()
-                .spawn(async move { CredentialService::global().gateway_accounts() })
-                .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.credential_generation.get(&kind).copied() != Some(generation) {
-                    return;
-                }
-                waku.credential_busy.remove(&kind);
-                match result {
-                    Ok(accounts) => {
-                        let count = accounts.len();
-                        waku.gateway_accounts = accounts;
-                        waku.credential_feedback
-                            .insert(kind, format!("{count} connected accounts available."));
-                    }
-                    Err(error) => {
-                        waku.credential_feedback.insert(kind, error.to_string());
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
-    fn propose_gateway_action(&mut self, cx: &mut Context<Self>) {
-        use crate::credentials::{CredentialKind as Kind, CredentialService, GatewayEffect};
-        let kind = Kind::GatewayPairingToken;
-        if !self.credential_busy.insert(kind) {
-            return;
-        }
-        let field = |name: &'static str| {
-            self.gateway_effect_inputs[name]
-                .read(cx)
-                .content()
-                .trim()
-                .to_owned()
-        };
-        let body = field("body");
-        let parsed_body = serde_json::from_str::<serde_json::Value>(&body);
-        if !matches!(parsed_body, Ok(serde_json::Value::Object(_))) {
-            self.credential_busy.remove(&kind);
-            self.credential_feedback
-                .insert(kind, "Arguments must be a JSON object.".into());
-            cx.notify();
-            return;
-        }
-        let effect = GatewayEffect {
-            toolkit: field("toolkit"),
-            tool: field("tool"),
-            version: field("version"),
-            account_id: field("account"),
-            target: field("target"),
-            body,
-            scopes: field("scopes")
-                .split(',')
-                .map(str::trim)
-                .filter(|scope| !scope.is_empty())
-                .map(str::to_owned)
-                .collect(),
-        };
-        if effect.toolkit.is_empty()
-            || effect.tool.is_empty()
-            || effect.version.is_empty()
-            || effect.account_id.is_empty()
-            || effect.target.is_empty()
-        {
-            self.credential_busy.remove(&kind);
-            self.credential_feedback.insert(
-                kind,
-                "Fill in the toolkit, tool, version, account, and target.".into(),
-            );
-            cx.notify();
-            return;
-        }
-        let generation = self.credential_generation.entry(kind).or_default();
-        *generation = generation.wrapping_add(1);
-        let generation = *generation;
-        self.credential_feedback.remove(&kind);
-        cx.notify();
-        cx.spawn(async move |waku, cx| {
-            let result = cx
-                .background_executor()
-                .spawn(async move { CredentialService::global().gateway_propose(effect) })
-                .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.credential_generation.get(&kind).copied() != Some(generation) {
-                    return;
-                }
-                waku.credential_busy.remove(&kind);
-                match result {
-                    Ok(proposal) => {
-                        waku.credential_feedback.insert(
-                            kind,
-                            "Action submitted for owner review. It has not executed.".into(),
-                        );
-                        waku.gateway_last_proposal = Some(proposal);
-                    }
-                    Err(error) => {
-                        waku.credential_feedback.insert(kind, error.to_string());
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
-    fn inspect_gateway_action(&mut self, cx: &mut Context<Self>) {
-        use crate::credentials::{CredentialKind as Kind, CredentialService};
-        let kind = Kind::GatewayPairingToken;
-        if !self.credential_busy.insert(kind) {
-            return;
-        }
-        let Some(proposal_id) = self.gateway_last_proposal.as_ref().map(|p| p.id.clone()) else {
-            self.credential_busy.remove(&kind);
-            return;
-        };
-        let generation = self.credential_generation.entry(kind).or_default();
-        *generation = generation.wrapping_add(1);
-        let generation = *generation;
-        cx.notify();
-        cx.spawn(async move |waku, cx| {
-            let result = cx
-                .background_executor()
-                .spawn(async move { CredentialService::global().gateway_inspect(&proposal_id) })
-                .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.credential_generation.get(&kind).copied() != Some(generation) {
-                    return;
-                }
-                waku.credential_busy.remove(&kind);
-                match result {
-                    Ok(proposal) => waku.gateway_last_proposal = Some(proposal),
-                    Err(error) => {
-                        waku.credential_feedback.insert(kind, error.to_string());
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
     pub(super) fn run_credential_action(
         &mut self,
         kind: crate::credentials::CredentialKind,
@@ -801,7 +509,6 @@ impl Waku {
             cx.notify();
             return;
         }
-        let expected_workspace = self.cloud_ui.status.workspace_id.clone();
         if !self.credential_busy.insert(kind) {
             return;
         }
@@ -851,9 +558,7 @@ impl Waku {
                         match action {
                             CredentialAction::Set => {
                                 let value = value.unwrap();
-                                let status = if kind == Kind::NebiusSandboxProject {
-                                    service.save_nebius_project(&value, expected_workspace.as_deref().context("Sign in to Ion first")?)?
-                                } else { service.set(kind, value)? };
+                                let status = service.set(kind, value)?;
                                 let note =
                                     if status == crate::credentials::CredentialStatus::MemoryOnly {
                                         "Saved for this app session only; OS vault unavailable."
@@ -863,9 +568,7 @@ impl Waku {
                                     };
                                 Ok((note, None))
                             }
-                            CredentialAction::Test => match if kind == Kind::NebiusSandboxProject {
-                                CredentialTest::NebiusProject(service.test_nebius_project_for(expected_workspace.as_deref().context("Sign in to Ion first")?)?)
-                            } else { service.test(kind)? } {
+                            CredentialAction::Test => match service.test(kind)? {
                                 CredentialTest::NebiusModels(models) => Ok((
                                     format!(
                                         "Nebius key verified; {} models available.",
@@ -881,20 +584,9 @@ impl Waku {
                                     "Composio key verified with Tools read access.".into(),
                                     None,
                                 )),
-                                CredentialTest::GatewayConnected(session) => Ok((
-                                    format!(
-                                        "Gateway connected as {} ({}); grants: {}.",
-                                        session.name,
-                                        session.id,
-                                        session.grants.join(", ")
-                                    ),
-                                    None,
-                                )),
                             },
                             CredentialAction::Delete => {
-                                if kind == Kind::NebiusSandboxProject {
-                                    service.delete_nebius_project_for(expected_workspace.as_deref().context("Sign in to Ion first")?)?;
-                                } else { service.delete(kind)?; }
+                                service.delete(kind)?;
                                 Ok(("Credential deleted.".into(), None))
                             }
                         }
@@ -937,18 +629,11 @@ impl Waku {
                             match action {
                                 CredentialAction::Set => waku.prepare_personal_sandbox(cx),
                                 CredentialAction::Delete => {
-                                    waku.cloud_ui.personal_sandbox = None;
-                                    waku.cloud_ui.personal_sandbox_error = None;
-                                    waku.refresh_cloud_account(cx);
+                                    waku.sandbox.target = None;
+                                    waku.sandbox.error = None;
                                 }
                                 CredentialAction::Test => {}
                             }
-                        }
-                        if kind == Kind::GatewayPairingToken
-                            && matches!(action, CredentialAction::Delete)
-                        {
-                            waku.gateway_accounts.clear();
-                            waku.gateway_last_proposal = None;
                         }
                     }
                     Err(error) => {
@@ -1001,49 +686,6 @@ impl Waku {
         .into_any_element()
     }
 
-    pub(super) fn gateway_button(
-        &self,
-        action: GatewayAction,
-        label: &'static str,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let theme = Theme::current(cx);
-        let busy = self
-            .credential_busy
-            .contains(&crate::credentials::CredentialKind::GatewayPairingToken);
-        let id = SharedString::from(format!("gateway-{label}"));
-        button(id, label, Tone::Secondary, &theme)
-            .opacity(if busy { 0.5 } else { 1.0 })
-            .on_click(cx.listener(move |this, _, _, cx| match action {
-                GatewayAction::Pair => this.pair_gateway(cx),
-                GatewayAction::Accounts => this.refresh_gateway_accounts(cx),
-                GatewayAction::ToggleProposal => {
-                    this.gateway_effect_expanded = !this.gateway_effect_expanded;
-                    cx.notify();
-                }
-                GatewayAction::Propose => this.propose_gateway_action(cx),
-                GatewayAction::Inspect => this.inspect_gateway_action(cx),
-            }))
-            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
-                if !event.keystroke.modifiers.modified()
-                    && matches!(event.keystroke.key.as_str(), "enter" | "space")
-                {
-                    match action {
-                        GatewayAction::Pair => this.pair_gateway(cx),
-                        GatewayAction::Accounts => this.refresh_gateway_accounts(cx),
-                        GatewayAction::ToggleProposal => {
-                            this.gateway_effect_expanded = !this.gateway_effect_expanded;
-                            cx.notify();
-                        }
-                        GatewayAction::Propose => this.propose_gateway_action(cx),
-                        GatewayAction::Inspect => this.inspect_gateway_action(cx),
-                    }
-                    cx.stop_propagation();
-                }
-            }))
-            .into_any_element()
-    }
-
     pub(super) fn render_models_speech_settings(&self, cx: &mut Context<Self>) -> AnyElement {
         use crate::credentials::{CredentialKind as Kind, CredentialStatus};
         let theme = Theme::current(cx);
@@ -1070,15 +712,8 @@ impl Waku {
                 .copied()
                 .unwrap_or(CredentialStatus::Missing)
             {
-                CredentialStatus::Missing
-                    if kind == Kind::NebiusTokenFactoryApiKey
-                        && self.shared_inference_enabled() =>
-                {
-                    "Shared inference enabled; personal key optional"
-                }
                 CredentialStatus::Missing => "Not configured",
                 CredentialStatus::StoredInVault => "Stored in OS vault",
-                CredentialStatus::ManagedFile => "Managed by a private service file",
                 CredentialStatus::MemoryOnly => "Stored for this app session only",
             };
             let input = self.credential_inputs.get(&kind).unwrap().clone();
@@ -1140,11 +775,7 @@ impl Waku {
             if kind == Kind::NebiusTokenFactoryApiKey
                 && matches!(
                     self.credential_statuses.get(&kind),
-                    Some(
-                        CredentialStatus::StoredInVault
-                            | CredentialStatus::MemoryOnly
-                            | CredentialStatus::ManagedFile
-                    )
+                    Some(CredentialStatus::StoredInVault | CredentialStatus::MemoryOnly)
                 )
             {
                 card = card.child(self.setup_personal_project(cx));
@@ -1166,7 +797,6 @@ impl Waku {
             }
             content = content.child(card);
         }
-        content = content.child(self.render_cloud_account(cx));
         let mut speech = div()
             .w_full()
             .p(px(18.0))
@@ -1266,108 +896,13 @@ impl Waku {
             }
         }
         content = content.child(speech);
-        let gateway_kind = Kind::GatewayPairingToken;
-        let gateway_status = match self
-            .credential_statuses
-            .get(&gateway_kind)
-            .copied()
-            .unwrap_or(CredentialStatus::Missing)
-        {
-            CredentialStatus::Missing => "Not paired",
-            CredentialStatus::StoredInVault => "Device token stored in OS vault",
-            CredentialStatus::ManagedFile => "Device token managed by a private service file",
-            CredentialStatus::MemoryOnly => "Paired for this app session only",
-        };
-        let mut gateway = div()
-            .w_full().p(px(18.0)).rounded(radius::LARGE).bg(theme.raised)
-            .flex().flex_col().gap(px(8.0))
-            .child(div().text_title().font_weight(FontWeight::MEDIUM).text_color(theme.text).child("Personal gateway"))
-            .child(div().text_body().text_color(theme.text_secondary)
-                .child("Open /owner on your gateway, create a one-use invite, then pair this desktop. Remote gateways require HTTPS. The device token uses your OS vault when available."))
-            .child(TextField::new("gateway-url", self.gateway_url_input.clone()).w_full())
-            .child(TextField::new("gateway-invite", self.gateway_invite_input.clone()).w_full())
-            .child(div().flex().flex_wrap().gap(px(8.0))
-                .child(self.gateway_button(GatewayAction::Pair, "Pair desktop", cx))
-                .child(self.credential_button(gateway_kind, CredentialAction::Test, "Test pairing", cx))
-                .child(self.gateway_button(GatewayAction::Accounts, "List accounts", cx))
-                .child(self.credential_button(gateway_kind, CredentialAction::Delete, "Remove pairing", cx)))
-            .child(self.gateway_button(
-                GatewayAction::ToggleProposal,
-                if self.gateway_effect_expanded { "Hide action form" } else { "Propose test action" },
-                cx,
-            ))
-            .child(div().text_body().text_color(theme.text_secondary).child(gateway_status));
-        if let Some(feedback) = self.credential_feedback.get(&gateway_kind) {
-            gateway = gateway.child(
-                div()
-                    .text_body()
-                    .text_color(theme.text_secondary)
-                    .child(feedback.clone()),
-            );
-        }
-        for account in &self.gateway_accounts {
-            gateway = gateway.child(div().text_body().text_color(theme.text).child(format!(
-                "{} · {} · {}",
-                account.toolkit, account.id, account.status
-            )));
-        }
-        if self.gateway_effect_expanded {
-            let mut form = div()
-                .w_full()
-                .flex()
-                .flex_col()
-                .gap(px(8.0))
-                .child(div().text_body().text_color(theme.text_secondary)
-                    .child("Submit an exact test action to your gateway. The owner must review and execute it separately in /owner. Use a disposable account and a harmless target."));
-            for (name, label) in [
-                ("toolkit", "Toolkit"),
-                ("tool", "Tool slug"),
-                ("version", "Pinned tool version"),
-                ("account", "Connected account ID"),
-                ("target", "Exact target"),
-                ("body", "JSON arguments object"),
-                ("scopes", "Requested scopes, comma separated"),
-            ] {
-                form = form.child(
-                    div()
-                        .w_full()
-                        .flex()
-                        .flex_col()
-                        .gap(px(4.0))
-                        .child(div().text_body().text_color(theme.text).child(label))
-                        .child(
-                            TextField::new(
-                                SharedString::from(format!("gateway-effect-{name}")),
-                                self.gateway_effect_inputs[name].clone(),
-                            )
-                            .w_full(),
-                        ),
-                );
-            }
-            form = form.child(self.gateway_button(
-                GatewayAction::Propose,
-                "Submit for owner review",
-                cx,
-            ));
-            gateway = gateway.child(form);
-        }
-        if let Some(proposal) = &self.gateway_last_proposal {
-            gateway = gateway
-                .child(
-                    div()
-                        .text_body()
-                        .text_color(theme.text)
-                        .child(format!("Proposal {} · {}", proposal.id, proposal.status)),
-                )
-                .child(self.gateway_button(GatewayAction::Inspect, "Check proposal status", cx));
-        }
         let sandbox_enabled = self.state.nebius_sandbox_enabled();
-        let preparing = self.cloud_ui.personal_sandbox_progress.clone();
+        let preparing = self.sandbox.progress.clone();
         let sandbox_status: (SharedString, Hsla) = if let Some(step) = &preparing {
             (format!("{step}…").into(), theme.text_secondary)
-        } else if let Some(error) = &self.cloud_ui.personal_sandbox_error {
+        } else if let Some(error) = &self.sandbox.error {
             (error.clone().into(), theme.danger)
-        } else if let Some(target) = &self.cloud_ui.personal_sandbox {
+        } else if let Some(target) = &self.sandbox.target {
             (
                 format!("Ready · {}", target.split('@').next().unwrap_or(target)).into(),
                 theme.success,
@@ -1384,7 +919,7 @@ impl Waku {
             )
         };
         let can_prepare = preparing.is_none() && self.onboarding_ui.saved_nebius_project.is_some();
-        let prepare_label = if self.cloud_ui.personal_sandbox.is_some() {
+        let prepare_label = if self.sandbox.target.is_some() {
             "Rebuild"
         } else {
             "Prepare sandbox"
@@ -1409,7 +944,6 @@ impl Waku {
                         .on_click(cx.listener(|this, _, _, cx| this.prepare_personal_sandbox(cx))))
                     .child(icon("icons/rotate-cw.svg", 14.0, theme.text_secondary))
                     .child(prepare_label))));
-        content = content.child(gateway);
         content.into_any_element()
     }
 

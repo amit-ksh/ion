@@ -424,6 +424,37 @@ control.transaction(() => {
     );
   }
   control.run("INSERT INTO ion_agencies(project_id, body) VALUES (?, ?)", [product.id, JSON.stringify(agency)]);
+  // The product outside its project, as Ion would know it after a launch.
+  control.exec(`CREATE TABLE IF NOT EXISTS ion_products (project_id TEXT PRIMARY KEY,body TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS ion_mentions (project_id TEXT NOT NULL,id TEXT NOT NULL,at INTEGER NOT NULL,found_at INTEGER NOT NULL,body TEXT NOT NULL,PRIMARY KEY(project_id,id));
+    DELETE FROM ion_products; DELETE FROM ion_mentions;`);
+  control.run("INSERT INTO ion_products(project_id, body) VALUES (?, ?)", [
+    product.id,
+    JSON.stringify({
+      settings: { site: null, words: [], appStore: null, github: null },
+      revenue: { currency: "eur", last: 124000, before: 98000, payments: 62, asOf: minutes(20) },
+      revenueConnected: false,
+      problems: [],
+      seenAt: minutes(600),
+    }),
+  ]);
+  for (const [key, source, author, text, rating, age] of [
+    ["a", "App Store", "mossy_trail", "Worked the whole week in the valley without a signal. I would love to export a notebook as a PDF.", 5, 90],
+    ["b", "Hacker News", "tkoss", "Does it keep photos at full size when it brings the notes together? Could not find it on the site.", null, 260],
+    ["c", "GitHub", "ellen-w", "Photos turned sideways after sync on an older phone", null, 1500],
+  ] as const) {
+    control.run("INSERT INTO ion_mentions(project_id, id, at, found_at, body) VALUES (?, ?, ?, ?, ?)", [
+      product.id,
+      key,
+      minutes(age),
+      minutes(age),
+      JSON.stringify({ id: key, source, author, text, url: "https://example.com/", at: minutes(age), rating }),
+    ]);
+  }
+  const drafts = join(product.path, "marketing/posts");
+  mkdirSync(drafts, { recursive: true });
+  writeFileSync(join(drafts, "offline.md"), "---\nto: bluesky, linkedin, hacker news\ntitle: Notes that work where the signal does not\nwhen: 2027-01-12\n---\n\nWe spent a week in a valley without a signal and wrote down everything that broke. Field Notes now keeps text, photos and places together, and brings them home when you are back online.\n");
+  writeFileSync(join(drafts, "photos.md"), "---\nto: mastodon, x\nwhen: 2027-01-14\n---\n\nOne thing we learned: nobody wants to choose a folder with cold fingers.\n");
   // Nobody starts by themselves: this copy is for looking, not for working.
   for (const { id: agentId } of agents) control.run("INSERT OR IGNORE INTO ion_paused_agents(agent_id) VALUES (?)", [agentId]);
 })();

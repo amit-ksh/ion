@@ -1053,9 +1053,6 @@ pub struct Waku {
     /// app entity. Debug builds can replace it independently after a rebuild;
     /// all live driver handles below are lightweight RPC proxies.
     daemon: waku_client::DaemonSupervisor,
-    /// Publishes task summaries and dispatches one-shot phone controls from
-    /// the paired gateway on a dedicated worker thread.
-    _gateway_bridge: Option<crate::gateway_bridge::GatewayBridge>,
     /// Cached once at construction for the Daemon settings connection URL;
     /// rendering must not query account or network configuration.
     daemon_hostname: String,
@@ -1144,13 +1141,7 @@ pub struct Waku {
     remote: Option<RemoteComputer>,
     credential_inputs: HashMap<crate::credentials::CredentialKind, Entity<TextInput>>,
     onboarding_ui: onboarding::OnboardingUi,
-    gateway_url_input: Entity<TextInput>,
-    gateway_invite_input: Entity<TextInput>,
-    gateway_accounts: Vec<crate::credentials::GatewayAccount>,
-    gateway_effect_inputs: HashMap<&'static str, Entity<TextInput>>,
-    gateway_effect_expanded: bool,
-    gateway_last_proposal: Option<crate::credentials::GatewayProposal>,
-    cloud_ui: cloud_account::CloudUiState,
+    sandbox: sandbox::SandboxUi,
     credential_statuses:
         HashMap<crate::credentials::CredentialKind, crate::credentials::CredentialStatus>,
     credential_feedback: HashMap<crate::credentials::CredentialKind, String>,
@@ -1667,7 +1658,6 @@ mod attention;
 mod autocomplete;
 mod background_work;
 mod branches;
-mod cloud_account;
 mod command_palette;
 mod commit_dialog;
 mod components;
@@ -1690,6 +1680,7 @@ mod profiles_ui;
 mod render;
 mod right_panel;
 mod runtime;
+mod sandbox;
 mod sessions;
 mod settings;
 mod sidebar;
@@ -2151,30 +2142,6 @@ impl Waku {
                         input.secure()
                     }
                 }),
-            )
-        })
-        .collect::<HashMap<_, _>>();
-        let gateway_url_input =
-            cx.new(|cx| TextInput::new(window, cx).placeholder("https://your-gateway.example"));
-        let gateway_invite_input = cx.new(|cx| {
-            TextInput::new(window, cx)
-                .secure()
-                .placeholder("One-use pairing invite")
-        });
-        let gateway_effect_inputs = [
-            ("toolkit", "Toolkit slug, for example github"),
-            ("tool", "Exact tool slug"),
-            ("version", "Pinned tool version"),
-            ("account", "Connected account ID"),
-            ("target", "Exact target"),
-            ("body", "JSON arguments object"),
-            ("scopes", "Exact scopes, comma separated"),
-        ]
-        .into_iter()
-        .map(|(field, placeholder)| {
-            (
-                field,
-                cx.new(|cx| TextInput::new(window, cx).placeholder(placeholder)),
             )
         })
         .collect::<HashMap<_, _>>();
@@ -2943,12 +2910,6 @@ impl Waku {
                 })
             };
 
-            // One bridge speaks for this computer; its phone pairing is not
-            // shared with the others.
-            let gateway_bridge = remote
-                .is_none()
-                .then(|| crate::gateway_bridge::GatewayBridge::start(daemon.clone()).ok())
-                .flatten();
             cx.subscribe(
                 &control_ui.app_search,
                 |_: &mut Self, _, event: &InputEvent, cx| {
@@ -2969,7 +2930,6 @@ impl Waku {
             .detach();
             Self {
                 daemon,
-                _gateway_bridge: gateway_bridge,
                 daemon_hostname,
                 session_hydrations: HashSet::new(),
                 pending_session_activation: None,
@@ -3037,13 +2997,7 @@ impl Waku {
                 remote,
                 credential_inputs,
                 onboarding_ui: onboarding::OnboardingUi::new(onboarding_open, onboarding_step, cx),
-                gateway_url_input,
-                gateway_invite_input,
-                gateway_accounts: Vec::new(),
-                gateway_effect_inputs,
-                gateway_effect_expanded: false,
-                gateway_last_proposal: None,
-                cloud_ui: cloud_account::CloudUiState::new(cx),
+                sandbox: Default::default(),
                 credential_statuses: HashMap::new(),
                 credential_feedback: HashMap::new(),
                 credential_busy: HashSet::new(),
@@ -3319,7 +3273,7 @@ impl Waku {
         // that there is an entity to notify and deliberately not before the
         // first frame.
         entity.update(cx, |this, cx| {
-            this.start_account_refresh(cx);
+            this.refresh_sandbox(cx);
             this.restart_task_state_sync();
             this.restore_tabs(cx);
             this.refresh_kits(cx);

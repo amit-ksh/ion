@@ -1,7 +1,7 @@
-//! Inference credentials stay inside this module; managed requests are bound to
-//! the account that started the task and refresh native access tokens per call.
+//! Inference credentials stay inside this module; callers only get requests
+//! that already carry them.
 use crate::{CredentialKind, CredentialService, TOKEN_FACTORY_BASE_URL};
-use anyhow::{Context as _, Result, ensure};
+use anyhow::{Result, ensure};
 #[derive(Clone)]
 pub struct Inference {
     source: Source,
@@ -9,20 +9,12 @@ pub struct Inference {
 #[derive(Clone)]
 enum Source {
     Personal(String),
-    Managed(String),
     Server {
         base_url: String,
         key: Option<String>,
     },
 }
 impl Inference {
-    /// Non-secret identity used to bind persisted continuations to their payer.
-    pub fn workspace_id(&self) -> Option<&str> {
-        match &self.source {
-            Source::Managed(workspace) => Some(workspace),
-            Source::Personal(_) | Source::Server { .. } => None,
-        }
-    }
     pub fn personal(key: String) -> Result<Self> {
         check_key(&key)?;
         Ok(Self {
@@ -48,7 +40,7 @@ impl Inference {
         if let Some(key) = crate::vault::get(CredentialKind::NebiusTokenFactoryApiKey.account())? {
             return Self::personal(key);
         }
-        Self::managed()
+        anyhow::bail!("Save your own Nebius key first")
     }
     pub(crate) fn catalog(service: &CredentialService) -> Result<Self> {
         if let Some(key) = service
@@ -61,20 +53,6 @@ impl Inference {
             return Self::personal(key);
         }
         Self::runtime()
-    }
-    fn managed() -> Result<Self> {
-        let status = crate::cloud::status()?;
-        ensure!(
-            status.configured && status.signed_in,
-            "Sign in to Ion Cloud or save your own Nebius key"
-        );
-        Ok(Self {
-            source: Source::Managed(
-                status
-                    .workspace_id
-                    .context("Cloud account is unavailable")?,
-            ),
-        })
     }
     pub fn request(
         &self,
@@ -100,9 +78,6 @@ impl Inference {
                     Some(key) => request.bearer_auth(key),
                     None => request,
                 })
-            }
-            Source::Managed(workspace) => {
-                crate::cloud::services::inference_request(client, method, path, workspace)
             }
         }
     }

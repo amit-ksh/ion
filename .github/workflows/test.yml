@@ -94,12 +94,6 @@ jobs:
             check: typecheck
           - package: "@waku/mobile"
             check: typecheck
-          - package: "@ion/cloud"
-            check: check
-          - package: "@ion/cloud-client"
-            check: check
-          - package: "@waku/personal-gateway"
-            check: check
     runs-on: ubuntu-24.04
     timeout-minutes: 20
 

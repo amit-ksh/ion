@@ -16,16 +16,6 @@ pub(super) fn tools() -> Value {
         {"type":"function","function":{"name":"request_app_action","description":"Ask the user to approve exact account, action version and JSON arguments. Only approval runs the action once. A declined or uncertain effect must never be repeated automatically. Inspect the real provider receipt and log ID before claiming success.","parameters":{"type":"object","properties":{"account_id":{"type":"string"},"action":{"type":"string"},"version":{"type":"string"},"arguments":{"type":"object"}},"required":["account_id","action","version","arguments"],"additionalProperties":false}}}
     ])
 }
-fn account_guard(expected: Option<&str>) -> Result<()> {
-    if let Some(expected) = expected {
-        let current = waku_credentials::cloud::status()?;
-        anyhow::ensure!(
-            current.signed_in && current.workspace_id.as_deref() == Some(expected),
-            "The app account changed; restore this conversation's original Ion account"
-        );
-    }
-    Ok(())
-}
 pub(super) fn execute(
     receiver: &Receiver<Command>,
     cancelled: &AtomicBool,
@@ -35,7 +25,6 @@ pub(super) fn execute(
     call: &ToolCall,
     args: &Value,
 ) -> Result<String> {
-    account_guard(journal.managed_workspace.as_deref())?;
     let service = crate::credentials::CredentialService::global();
     let result = match call.name.as_str() {
         "list_connected_apps" => {
@@ -45,12 +34,7 @@ pub(super) fn execute(
                 cursor: Option<String>,
             }
             let a: Args = serde_json::from_value(args.clone())?;
-            let page = service.composio_app_page(
-                "",
-                a.cursor.as_deref(),
-                true,
-                journal.managed_workspace.as_deref(),
-            )?;
+            let page = service.composio_app_page("", a.cursor.as_deref(), true)?;
             json!({"accounts":page.accounts.iter().filter(|a|a.status=="ACTIVE").take(50).map(|a|json!({"account_id":a.id,"toolkit":a.toolkit})).collect::<Vec<_>>(),"next_cursor":page.next_cursor}).to_string()
         }
         "search_app_actions" => {
@@ -63,13 +47,8 @@ pub(super) fn execute(
                 cursor: Option<String>,
             }
             let a: Args = serde_json::from_value(args.clone())?;
-            let page = service.composio_tools_for(
-                &a.account_id,
-                &a.toolkit,
-                &a.query,
-                a.cursor.as_deref(),
-                journal.managed_workspace.as_deref(),
-            )?;
+            anyhow::ensure!(!a.account_id.is_empty(), "Choose a connected account first");
+            let page = service.composio_tools(&a.toolkit, &a.query, a.cursor.as_deref())?;
             let items:Vec<_>=page.items.iter().map(|t|json!({"action":t.slug,"name":t.name,"version":t.version,"description":t.description})).collect();
             json!({"items":items,"next_cursor":page.next_cursor}).to_string()
         }
@@ -82,12 +61,7 @@ pub(super) fn execute(
                 version: String,
             }
             let a: Args = serde_json::from_value(args.clone())?;
-            let tool = service.composio_tool_for(
-                &a.account_id,
-                &a.action,
-                &a.version,
-                journal.managed_workspace.as_deref(),
-            )?;
+            let tool = service.composio_tool(&a.account_id, &a.action, &a.version)?;
             json!({"action":tool.slug,"version":tool.version,"input_parameters":tool.input_parameters}).to_string()
         }
         "request_app_action" => {
@@ -100,12 +74,11 @@ pub(super) fn execute(
                 arguments: Value,
             }
             let a: Args = serde_json::from_value(args.clone())?;
-            let effect = service.prepare_composio_action_for(
+            let effect = service.prepare_composio_action(
                 &a.account_id,
                 &a.action,
                 &a.version,
                 &a.arguments,
-                journal.managed_workspace.as_deref(),
             )?;
             let _ = events.send(DriverEvent::Permission {
                 request_id: call.id.clone(),
@@ -148,7 +121,6 @@ pub(super) fn execute(
                     _ => {}
                 }
             }
-            account_guard(journal.managed_workspace.as_deref())?;
             anyhow::ensure!(
                 !cancelled.load(Ordering::Acquire),
                 "Stopped before app execution"

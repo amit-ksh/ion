@@ -60,7 +60,6 @@ pub struct WakuBackend {
     usage_rates_dir: std::path::PathBuf,
     default_cwd: std::path::PathBuf,
     control: Arc<crate::control::ControlStore>,
-    gateway_owner: Option<crate::gateway_owner::GatewayOwner>,
     teams: Arc<crate::teams::TeamCoordinator>,
     team_runtime: Arc<crate::team_runtime::TeamRuntime>,
     task_start_gates: Mutex<HashMap<Uuid, std::sync::Weak<Mutex<()>>>>,
@@ -116,7 +115,6 @@ impl WakuBackend {
             control: Arc::new(crate::control::ControlStore::new(
                 task_store.path().with_file_name("ion-control.db"),
             )),
-            gateway_owner: None,
             terminals: Mutex::new(HashMap::new()),
             #[cfg(all(test, unix))]
             terminal_shell: None,
@@ -133,24 +131,6 @@ impl WakuBackend {
             usage_rates_dir,
             default_cwd: std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from(".")),
         })
-    }
-
-    /// Explicit production opt-in: isolated backends/tests never contact a
-    /// real user's gateway. A configured Linux file also serves gateway app actions.
-    pub fn with_gateway_owner(mut self, pairing_file: Option<PathBuf>) -> anyhow::Result<Self> {
-        let file_managed = pairing_file.is_some();
-        if let Some(path) = pairing_file {
-            crate::credentials::CredentialService::global().configure_gateway_pairing_file(path)?;
-        }
-        self.gateway_owner = Some(crate::gateway_owner::GatewayOwner::new(
-            self.control.clone(),
-            self.teams.clone(),
-            self.task_state.clone(),
-            self.task_store.clone(),
-            &self.team_runtime,
-            file_managed,
-        ));
-        Ok(self)
     }
 
     #[cfg(all(test, unix))]
@@ -304,12 +284,6 @@ fn migrate_projectless_state(
 impl Backend for WakuBackend {
     fn start(&self, publisher: crate::RuntimePublisher) -> anyhow::Result<()> {
         self.team_runtime.start(publisher)?;
-        if let Some(owner) = &self.gateway_owner
-            && let Err(error) = owner.start()
-        {
-            self.team_runtime.shutdown();
-            return Err(error);
-        }
         Ok(())
     }
     fn handle(&self, request: Request, events: EventSink) -> anyhow::Result<ResponsePayload> {
@@ -415,7 +389,6 @@ impl Backend for WakuBackend {
                 };
                 let snapshot = self.teams.queue_default_task(
                     crate::teams::PrepareRun {
-                        account_scope: waku_credentials::cloud::status()?.workspace_id,
                         id: run_id,
                         root_task_id: session_id,
                         project_id,
@@ -513,7 +486,6 @@ impl Backend for WakuBackend {
                 self.check_ready(root.project_id, team_id)?;
                 let snapshot = self.teams.prepare(
                     crate::teams::PrepareRun {
-                        account_scope: waku_credentials::cloud::status()?.workspace_id,
                         id: run_id,
                         root_task_id: root.id,
                         project_id: root.project_id,
@@ -698,15 +670,6 @@ impl Backend for WakuBackend {
             }
             Command::LoadInbox => Ok(ResponsePayload::Inbox {
                 snapshot: self.control.load_inbox()?,
-            }),
-            Command::ApplyGatewayInbox { request } => Ok(ResponsePayload::InboxWrite {
-                receipt: self.control.apply_gateway_inbox(
-                    request,
-                    std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)?
-                        .as_millis()
-                        .try_into()?,
-                )?,
             }),
             Command::UpdateInboxItem {
                 expected_revision,
@@ -902,6 +865,19 @@ impl Backend for WakuBackend {
                 self.control.end_agency(project_id)?;
                 self.board_changed()
             }
+            Command::Outreach {
+                project_id,
+                request,
+            } => {
+                ensure_shell_environment();
+                let folder = self.project_path(project_id)?;
+                Ok(ResponsePayload::Outreach {
+                    reply: self
+                        .team_runtime
+                        .outreach
+                        .handle(project_id, &folder, request)?,
+                })
+            }
             Command::ReadProjectOrigin { project_id } => Ok(ResponsePayload::ProjectOrigin {
                 origin: crate::project_folder::origin(&self.project_path(project_id)?),
             }),
@@ -1011,17 +987,11 @@ impl Backend for WakuBackend {
             Command::ReadArtifactHtmlSource { query } => Ok(ResponsePayload::ArtifactHtmlSource {
                 result: self.teams.read_artifact_html_source(&query)?,
             }),
-            Command::ReadWorkflowHtml { query } => Ok(ResponsePayload::WorkflowHtml {
-                result: self.teams.read_workflow_html(&query)?,
-            }),
             Command::ReadArtifactDocument { query } => Ok(ResponsePayload::ArtifactDocument {
                 document: self.control.read_artifact_document(&query)?,
             }),
             Command::RenderArtifactPdfPage { query } => Ok(ResponsePayload::ArtifactPdfPage {
                 page: self.control.render_artifact_pdf(&query)?,
-            }),
-            Command::ReadWorkflowPdfPage { query } => Ok(ResponsePayload::WorkflowPdfPage {
-                result: self.teams.read_workflow_pdf_page(&query)?,
             }),
             Command::ReadWorkspaceArtifact { id } => Ok(ResponsePayload::BlobData {
                 bytes: self.control.read_document(id)?,
@@ -1922,9 +1892,7 @@ impl Backend for WakuBackend {
                     .iter()
                     .find(|s| s.id == session_id)
                     .map(|s| s.project_id);
-                let account_scope = waku_credentials::cloud::status()?.workspace_id;
                 let workspace = project_id.map(|project_id| driver::WorkspaceContext {
-                    account_scope: account_scope.clone(),
                     task_id: session_id,
                     project_id,
                     control_path: self.control.path(),
@@ -2040,9 +2008,6 @@ impl Backend for WakuBackend {
     }
 
     fn shutdown(&self) {
-        if let Some(owner) = &self.gateway_owner {
-            owner.shutdown();
-        }
         self.team_runtime.shutdown();
         let sessions = std::mem::take(&mut *self.sessions.lock());
         drop(sessions);
@@ -3125,6 +3090,7 @@ fn handle_driver_command(
         | Command::MoveBoardTask { .. }
         | Command::CreateProject { .. }
         | Command::StartAgency { .. }
+        | Command::Outreach { .. }
         | Command::OpenNextStage { .. }
         | Command::PauseAgency { .. }
         | Command::SetAgencyAutonomy { .. }
@@ -3152,7 +3118,6 @@ fn handle_driver_command(
         | Command::ListInboxHistory { .. }
         | Command::LoadInboxNotifications { .. }
         | Command::LoadInbox
-        | Command::ApplyGatewayInbox { .. }
         | Command::UpdateInboxItem { .. }
         | Command::SetNotificationPolicy { .. }
         | Command::LoadWorkspaceControl
@@ -3196,11 +3161,9 @@ fn handle_driver_command(
         | Command::ListArtifactRetention { .. }
         | Command::CleanupArtifact { .. }
         | Command::ListArtifactLibrary { .. }
-        | Command::ReadWorkflowPdfPage { .. }
         | Command::RenderArtifactPdfPage { .. }
         | Command::ReadArtifactHtmlManifest { .. }
         | Command::ReadArtifactHtmlSource { .. }
-        | Command::ReadWorkflowHtml { .. }
         | Command::ReadArtifactDocument { .. }
         | Command::ReadWorkspaceArtifact { .. }
         | Command::SaveTaskState { .. }

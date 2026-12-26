@@ -1,16 +1,10 @@
 import {
   readHtmlResourceSet,
-  validatePortfolioResult,
   type ArtifactLibraryItem,
   type HtmlSourceQuery,
-  type PortfolioQuery,
-  type PortfolioResult,
   type WakuClient,
-  type WorkflowDocument,
 } from "@waku/client";
 import { validateArtifactItem } from "./artifact-library";
-import type { GatewayPairing } from "./gateway-client";
-import { loadGatewayPortfolio } from "./gateway-portfolio";
 const shape = (v: unknown, fields: string): v is Record<string, any> =>
   !!v &&
   typeof v === "object" &&
@@ -58,56 +52,4 @@ export async function readArtifactHtmlResources(
     digest,
     current,
   });
-}
-export async function readGatewayHtmlResources(
-  pairing: GatewayPairing,
-  publisherId: string,
-  runId: string,
-  document: WorkflowDocument,
-  original: Uint8Array,
-  current: () => boolean,
-  nonce: () => string,
-  digest: (bytes: Uint8Array) => Promise<string>,
-  reader?: (query: PortfolioQuery) => Promise<PortfolioResult>,
-) {
-  const allowed = () =>
-    current() &&
-    pairing.expiresAt > Date.now() &&
-    pairing.grants.includes("evidenceRead");
-  if (!allowed())
-    throw new Error("Pair with Read workflow documents to read HTML resources");
-  if (document.format !== "html") return null;
-  const read = async (source?: HtmlSourceQuery) => {
-    if (!allowed()) throw new Error("HTML resource read scope changed");
-    const selection = {
-      runId,
-      artifactId: document.id,
-      sha256: document.sha256,
-    };
-    const query: PortfolioQuery = source
-      ? { kind: "workflowHtmlSource", query: { ...selection, source } }
-      : { kind: "workflowHtmlManifest", query: selection };
-    const result = await (reader
-      ? reader(query)
-      : loadGatewayPortfolio(pairing, publisherId, query, nonce(), allowed));
-    if (!allowed()) throw new Error("HTML resource read scope changed");
-    validatePortfolioResult(result, query);
-    if (
-      (result.kind !== "workflowHtmlManifest" &&
-        result.kind !== "workflowHtmlSource") ||
-      !same(
-        document,
-        result.page.document as unknown as Record<string, unknown>,
-      )
-    )
-      throw new Error("HTML resource belongs to different workflow evidence");
-    return result.kind === "workflowHtmlSource"
-      ? result.page.chunk
-      : result.page.manifest;
-  };
-  return readHtmlResourceSet(
-    { id: document.id, sha256: document.sha256 },
-    original,
-    { manifest: () => read(), chunk: (q) => read(q), digest, current: allowed },
-  );
 }

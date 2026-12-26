@@ -3,7 +3,7 @@ import type {
   HtmlSourceChunk,
   HtmlSourceQuery,
 } from "./generated";
-import { workflowChunkBytes } from "./gateway-history";
+import { base64Bytes } from "./base64";
 export type HtmlPublication = { id: string; sha256: string };
 export type VerifiedHtmlResources = {
   manifest: HtmlResourceManifest;
@@ -164,7 +164,7 @@ export function validateHtmlChunk(
     typeof v.data !== "string"
   )
     throw new Error("HTML resource chunk selection changed");
-  const bytes = workflowChunkBytes(v.data),
+  const bytes = base64Bytes(v.data),
     end = q.offset + bytes.length;
   if (
     !bytes.length ||
@@ -251,7 +251,7 @@ export async function readHtmlResourceSet(
             const result = await reader.chunk(query);
             allowed();
             validateHtmlChunk(result, query, expected);
-            const data = workflowChunkBytes(result.data),
+            const data = base64Bytes(result.data),
               end = at + data.length;
             if (
               data.length !== Math.min(16384, bytes.length - at) ||

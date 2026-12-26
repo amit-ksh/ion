@@ -38,16 +38,12 @@ fn download_host(url: &reqwest::Url) -> bool {
                     | "cdn-lfs-eu-1.hf.co"
                     | "cas-bridge.xethub.hf.co"
                     | "us.aws.cdn.hf.co"
-                    | "api.build-with-ion.tech"
             )
         )
 }
 fn pinned_source(url: &reqwest::Url, filename: &str) -> bool {
     if !download_host(url) || url.query().is_some() {
         return false;
-    }
-    if url.host_str() == Some("api.build-with-ion.tech") {
-        return url.path() == format!("/models/{filename}");
     }
     if url.host_str() != Some("huggingface.co") {
         return false;
@@ -380,7 +376,7 @@ mod tests {
             filename: "test.gguf".into(),
             bytes: data.len() as u64,
             sha256: format!("{:x}", Sha256::digest(data)),
-            url: "https://build-with-ion.tech/models/test.gguf".into(),
+            url: "https://huggingface.co/amit-ksh/ion-stt/resolve/main/test.gguf".into(),
         }
     }
     #[test]
@@ -388,9 +384,9 @@ mod tests {
         let m = manifest().unwrap();
         assert_eq!(m.model, "nvidia/parakeet-tdt_ctc-110m");
         assert_eq!(m.bytes, 146_029_600);
-        assert_eq!(
-            m.url,
-            format!("https://api.build-with-ion.tech/models/{}", m.filename)
+        assert!(
+            m.url
+                .starts_with("https://huggingface.co/amit-ksh/ion-stt/resolve/")
         );
     }
     #[test]

@@ -101,10 +101,8 @@ fn the_shipped_agency_covers_every_stage_and_asks_before_anything_public() {
     assert_eq!(heads.len(), 1);
     assert_eq!(heads[0].role, "director");
     for task in &plan.tasks {
-        let public = ["Put it online", "Tell people", "Publish"]
-            .iter()
-            .any(|word| task.title.starts_with(word));
-        assert_eq!(task.careful, public, "{}", task.title);
+        // Posts are only drafted by agents; a person publishes each of them.
+        assert_eq!(task.careful, task.key == "online", "{}", task.title);
     }
     // What repeats is only what keeps a live product going.
     assert!(

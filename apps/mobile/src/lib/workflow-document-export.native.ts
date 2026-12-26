@@ -1,13 +1,9 @@
 import { Directory, FileMode, type FileHandle } from "expo-file-system";
-import type { WorkflowDocument } from "@waku/client";
-import {
-  workflowExportName,
-  workflowDocumentMime,
-} from "./gateway-workflow-document";
+import { documentFileName, documentMime, type ExportedDocument } from "./document-file";
 
 /** Bounded bridge writes leave native input and cancellation runnable between chunks. */
 export async function exportWorkflowDocument(
-  document: Pick<WorkflowDocument, "name" | "format" | "id">,
+  document: ExportedDocument,
   bytes: Uint8Array,
   current: () => boolean,
 ): Promise<void> {
@@ -20,8 +16,8 @@ export async function exportWorkflowDocument(
   const directory = await Directory.pickDirectoryAsync();
   allowed();
   const file = directory.createFile(
-    workflowExportName(document, Date.now().toString()),
-    workflowDocumentMime(document.format),
+    documentFileName(document, Date.now().toString()),
+    documentMime(document.format),
   );
   let handle: FileHandle | undefined;
   let complete = false;

@@ -3,7 +3,6 @@ import { createHash, randomUUID } from "node:crypto";
 import type {
   ArtifactLibraryItem,
   WakuClient,
-  WorkflowDocument,
 } from "@waku/client";
 import { artifactText, readArtifactDocument } from "./artifact-library";
 import {
@@ -17,7 +16,6 @@ import {
   TEXT_DOCUMENT_FORMATS,
 } from "./document-text";
 import { prepareHtmlViews, prepareRenderedHtml } from "./html-rendering";
-import { readGatewayWorkflowDocument } from "./gateway-workflow-document";
 const digest = async (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
 
@@ -185,59 +183,6 @@ test("exact 16 MiB original survives direct immutable read, yielded decode and c
     clearInterval(heartbeat);
   }
 }, 60000);
-
-test("gateway reads and prepares the same complete larger text with immutable scope", async () => {
-  const bytes = Buffer.from("research 語 🚀\n".repeat(70000));
-  const item = publication(bytes, "md"),
-    run = randomUUID(),
-    owner = randomUUID();
-  const { origin: _origin, ...metadata } = item;
-  const record: WorkflowDocument = {
-    ...metadata,
-    stage: 0,
-    teamRunId: randomUUID(),
-    assignmentId: randomUUID(),
-  };
-  const received = await readGatewayWorkflowDocument(
-    {
-      id: randomUUID(),
-      baseUrl: "https://gateway.example",
-      token: "fixture-only",
-      grants: ["evidenceRead"],
-      expiresAt: Date.now() + 120000,
-    },
-    owner,
-    run,
-    record,
-    () => true,
-    randomUUID,
-    digest,
-    async (query) => {
-      if (query.kind !== "workflowDocument")
-        throw new Error("Unexpected query");
-      const offset = query.query.offset,
-        end = Math.min(bytes.length, offset + query.query.limit);
-      return {
-        kind: "workflowDocument",
-        page: {
-          runId: run,
-          document: { ...record },
-          offset,
-          nextOffset: end < bytes.length ? end : null,
-          data: bytes.subarray(offset, end).toString("base64"),
-        },
-        pageTruncated: false,
-        servedAt: Date.now(),
-      };
-    },
-  );
-  const text = await prepareDocumentText(received, () => true);
-  const views = await prepareTextDocumentViews(record.format, text, () => true);
-  expect(views.sourceRows.map((row) => row.text).join("")).toBe(
-    bytes.toString(),
-  );
-  expect(await digest(received)).toBe(record.sha256);
-}, 30000);
 
 test("byte ceilings refuse oversized text rather than truncating Unicode/source", async () => {
   await expect(

@@ -50,6 +50,7 @@ pub mod kits;
 pub mod model;
 pub mod model_catalog;
 pub mod model_servers;
+pub mod outreach;
 pub mod persistence;
 pub mod projectless;
 pub mod provider_session;
@@ -76,8 +77,5 @@ pub use workspace::{WorkspaceOperation, WorkspaceResult};
 pub mod control;
 pub mod teams;
 
-pub mod gateway;
-pub mod gateway_inbox;
-pub mod gateway_portfolio;
 pub mod workflow_files;
 pub mod workflow_insights;

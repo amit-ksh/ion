@@ -6,7 +6,7 @@ use crate::{
     settings::DaemonSettings,
     teams::{ModelCallAllowance, ModelTokenUsage, TeamCoordinator},
 };
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -73,7 +73,6 @@ pub(crate) struct WorkerResponse {
 pub(super) struct Client {
     http: reqwest::blocking::Client,
     token: String,
-    managed_workspace: Option<String>,
     /// Authenticated with the key and AI project saved in Settings, so Ion's
     /// own sandbox image and the mounted worker key apply.
     saved: bool,
@@ -83,61 +82,17 @@ pub(super) struct Client {
 }
 impl Client {
     pub(super) fn configured() -> Result<Self> {
-        let personal = match std::env::var("ION_NEBIUS_SANDBOX_IAM_TOKEN") {
-            Ok(token) => Some((
+        let (token, project, saved) = match std::env::var("ION_NEBIUS_SANDBOX_IAM_TOKEN") {
+            Ok(token) => (
                 token,
                 std::env::var("ION_NEBIUS_SANDBOX_PROJECT")
                     .context("Configure the sandbox's Nebius project on this owner")?,
                 false,
-            )),
+            ),
             Err(_) => waku_credentials::CredentialService::global()
                 .personal_sandbox()?
-                .map(|(key, project)| (key, project, true)),
-        };
-        let (token, project, saved) = match personal {
-            Some(personal) => personal,
-            None => {
-                let status = waku_credentials::cloud::status()?;
-                let workspace = status
-                    .workspace_id
-                    .filter(|_| status.signed_in)
-                    .context("Sign in to Ion to use managed sandboxes")?;
-                let http = reqwest::blocking::Client::builder()
-                    .redirect(reqwest::redirect::Policy::none())
-                    .connect_timeout(Duration::from_secs(3))
-                    .timeout(Duration::from_secs(20))
-                    .build()?;
-                let response = waku_credentials::cloud::services::sandbox_request(
-                    &http,
-                    reqwest::Method::GET,
-                    "/config",
-                    &workspace,
-                )?
-                .send()?;
-                ensure!(
-                    response.status().is_success(),
-                    "Managed sandbox configuration is unavailable"
-                );
-                let config = read_json(response, 64 * 1024)?;
-                ensure!(
-                    config["available"] == true,
-                    "Managed sandbox activation, permissions, reviewed images and pricing are required; Token Factory must be ON"
-                );
-                let project = config["project"]
-                    .as_str()
-                    .filter(|s| !s.is_empty() && s.len() <= 160)
-                    .context("Managed sandbox project missing")?
-                    .to_owned();
-                return Ok(Self {
-                    http,
-                    token: String::new(),
-                    managed_workspace: Some(workspace),
-                    saved: false,
-                    project,
-                    #[cfg(test)]
-                    base: BASE.into(),
-                });
-            }
+                .map(|(key, project)| (key, project, true))
+                .context("Prepare your own Token Factory sandbox in Settings first")?,
         };
         ensure!(
             !token.is_empty() && !project.is_empty() && project.len() <= 160,
@@ -150,7 +105,6 @@ impl Client {
                 .timeout(Duration::from_secs(8))
                 .build()?,
             token,
-            managed_workspace: None,
             saved,
             project,
             #[cfg(test)]
@@ -166,7 +120,6 @@ impl Client {
                 .build()
                 .unwrap(),
             token: "fixture-not-real".into(),
-            managed_workspace: None,
             saved: false,
             project: project.into(),
             base: base.into(),
@@ -187,84 +140,24 @@ impl Client {
         method: reqwest::Method,
         path: &str,
     ) -> Result<reqwest::blocking::RequestBuilder> {
-        if let Some(workspace) = &self.managed_workspace {
-            return waku_credentials::cloud::services::sandbox_request(
-                &self.http, method, path, workspace,
-            );
-        }
         Ok(self
             .http
             .request(method, format!("{}{path}", self.base()))
             .bearer_auth(&self.token)
             .header("Project", &self.project))
     }
-    pub(super) fn ensure_enabled(&self) -> Result<()> {
-        if self.managed_workspace.is_none() {
-            return Ok(());
-        }
-        let response = self.request(reqwest::Method::GET, "/config")?.send()?;
-        let config = read_json(response, 64 * 1024)?;
-        ensure!(
-            config["available"] == true && config["enabled"] == true,
-            "Managed sandbox is unavailable or Token Factory is OFF"
-        );
-        Ok(())
-    }
-    pub(super) fn recover_operation(&self, request: Uuid, operation: Uuid) -> Result<()> {
-        if self.managed_workspace.is_none() {
-            return Ok(());
-        }
-        let response = self
-            .request(reqwest::Method::POST, "/recover")?
-            .json(&json!({"requestId":request,"operationId":operation}))
-            .send()?;
-        ensure!(
-            response.status().is_success(),
-            "The gateway could not verify this original sandbox operation"
-        );
-        Ok(())
-    }
     pub(super) fn command_policy(&self, target: Uuid) -> Result<Option<Value>> {
         if self.saved {
             return Ok((personal_image()? == Some(target)).then(|| personal_policy(target)));
         }
-        if self.managed_workspace.is_none() {
-            return Ok(None);
-        }
-        let response = self
-            .request(reqwest::Method::GET, &format!("/images/{target}"))?
-            .send()?;
-        ensure!(
-            response.status().is_success(),
-            "Managed command image is unavailable"
-        );
-        Ok(Some(read_json(response, 64 * 1024)?))
+        Ok(None)
     }
     pub(super) fn default_command_target(&self) -> Result<Uuid> {
         if self.saved {
             return personal_image()?
                 .context("Prepare your Token Factory sandbox in Settings first");
         }
-        ensure!(
-            self.managed_workspace.is_some(),
-            "Use your explicitly configured personal sandbox transport"
-        );
-        let response = self.request(reqwest::Method::GET, "/config")?.send()?;
-        ensure!(
-            response.status().is_success(),
-            "Managed sandbox configuration is unavailable"
-        );
-        let config = read_json(response, 64 * 1024)?;
-        ensure!(
-            config["available"] == true && config["enabled"] == true,
-            "Managed sandbox is unavailable or Token Factory is OFF"
-        );
-        let target = config["images"]
-            .as_array()
-            .and_then(|rows| rows.iter().find(|i| i["kind"] == "command"))
-            .and_then(|i| i["target"].as_str())
-            .context("No credential-free command image is registered by the operator")?;
-        Ok(Uuid::parse_str(target)?)
+        bail!("Use your explicitly configured personal sandbox transport")
     }
     fn operation(&self, id: Uuid, image: Uuid) -> Result<Value> {
         self.operation_bounded(id, image, 512 * 1024)
@@ -401,7 +294,6 @@ pub(crate) fn ready(settings: &DaemonSettings, profile: &AgentProfile) -> Result
         "Token Factory sandbox is off in Settings"
     );
     let client = Client::configured()?;
-    client.ensure_enabled()?;
     capability(&client, profile)?;
     Ok(())
 }
@@ -508,7 +400,6 @@ fn run_with_client(
         events,
         cancelled,
         profile.provider,
-        client.managed_workspace.as_deref(),
         |model| {
             Ok(ModelCallAllowance {
                 model: model.into(),
@@ -813,7 +704,6 @@ fn bind_recovered_with(
     );
     let saved=coordinator.remote_input(request)?.context("Legacy request lacks an exact input witness; operator inspection cannot automatically bind it")?;
     let expected: Value = serde_json::from_str(&saved)?;
-    client.recover_operation(request, operation)?;
     let value = client.operation(operation, call.image)?;
     verify_original_request(&value, call.image, request, &expected)?;
     coordinator.bind_recovered_remote_operation(
@@ -1064,7 +954,6 @@ mod lifecycle_tests {
             let run = owner
                 .prepare(
                     PrepareRun {
-                        account_scope: None,
                         id: Uuid::new_v4(),
                         root_task_id: Uuid::new_v4(),
                         project_id: Uuid::new_v4(),
@@ -1147,7 +1036,6 @@ mod lifecycle_tests {
                 .build()
                 .unwrap(),
             token: "fixture-IAM-not-real".into(),
-            managed_workspace: None,
             saved: false,
             project: "fixture-project".into(),
             base: server.url.clone(),

@@ -78,7 +78,6 @@
           "microphonePermission": "Allow ion to record short dictation and send it to your selected paired ion desktop for transcription."
         }
       ],
-      "expo-notifications",
       [
         "expo-image-picker",
         {

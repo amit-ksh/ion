@@ -40,7 +40,7 @@ impl Binding {
         );
         ensure!(
             workspace_id(workspace),
-            "Sign in to Ion before saving a personal project"
+            "This saved project is not from this computer"
         );
         ensure!(
             !key.is_empty() && key.len() <= 16_384 && !key.contains(['\r', '\n']),

@@ -14,7 +14,6 @@ mod agency;
 mod artifact_library;
 pub(crate) mod artifact_retention;
 mod board;
-mod gateway_inbox;
 mod inbox;
 pub(crate) use agency::{ReviewJob, Verdict};
 pub(crate) use board::ClaimedTask;
@@ -386,18 +385,9 @@ impl ControlStore {
             !matches!(record, ControlRecord::Artifact(_)),
             "Artifacts are published by agents; their original evidence cannot be edited by clients"
         );
-        let scope = waku_credentials::cloud::status()?.workspace_id;
-        self.save_for_account(revision, record, scope.as_deref())
+        self.save(revision, record)
     }
     pub fn save(&self, revision: u64, record: ControlRecord) -> Result<ControlSnapshot> {
-        self.save_for_account(revision, record, None)
-    }
-    pub(crate) fn save_for_account(
-        &self,
-        revision: u64,
-        record: ControlRecord,
-        scope: Option<&str>,
-    ) -> Result<ControlSnapshot> {
         let mut db = self.connect()?;
         let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let mut snapshot = Self::read(&tx)?;
@@ -434,30 +424,6 @@ impl ControlStore {
         crate::teams::validate_automation_definition(&record, &snapshot)?;
         tx.execute("INSERT INTO ion_control_records VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body", params![record.id().to_string(),record.kind(),serde_json::to_string(&record)?])?;
         crate::teams::sync_automation_definition(&tx, &record)?;
-        if let (ControlRecord::Routine(r), Some(scope)) = (&record, scope) {
-            ensure!(
-                scope.len() == 64
-                    && scope
-                        .bytes()
-                        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
-                "Invalid routine account scope"
-            );
-            let original: Option<String> = tx
-                .query_row(
-                    "SELECT workspace FROM ion_routine_account_scopes WHERE id=?",
-                    [r.id.to_string()],
-                    |row| row.get(0),
-                )
-                .optional()?;
-            ensure!(
-                original.as_deref().is_none_or(|owner| owner == scope),
-                "This routine belongs to another Ion account; restore its original login or create a new routine"
-            );
-            tx.execute(
-                "INSERT OR IGNORE INTO ion_routine_account_scopes VALUES(?,?)",
-                params![r.id.to_string(), scope],
-            )?;
-        }
         tx.execute(
             "UPDATE ion_control_revision SET revision=revision+1 WHERE id=1",
             [],

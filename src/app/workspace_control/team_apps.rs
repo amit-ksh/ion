@@ -26,8 +26,6 @@ impl Waku {
         let generation = self.control_ui.app_action_generation;
         let editor = self.control_ui.editor_generation;
         self.control_ui.app_action_busy = true;
-        let expected_workspace = self.control_ui.apps_workspace.clone();
-        let request_account = account.clone();
         self.control_ui.app_action_tools.clear();
         self.control_ui.app_action_next = None;
         cx.spawn(async move |this, cx| {
@@ -35,12 +33,10 @@ impl Waku {
                 .background_executor()
                 .spawn(async move {
                     smol::unblock(move || {
-                        crate::credentials::CredentialService::global().composio_tools_for(
-                            &request_account,
+                        crate::credentials::CredentialService::global().composio_tools(
                             &toolkit,
                             &query,
                             cursor.as_deref(),
-                            expected_workspace.as_deref(),
                         )
                     })
                     .await

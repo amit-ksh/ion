@@ -14,8 +14,6 @@ import { useEffect, useMemo } from "react";
 import { Platform, StyleSheet, View, useColorScheme, useWindowDimensions } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { watchAccountQueries } from "@/lib/account-queries";
-import { cloudAccount } from "@/lib/cloud-account";
 import { Colors, MonoFont, Type } from "@/constants/theme";
 import {
   HeaderAction,
@@ -26,8 +24,6 @@ import { TaskDrawerHost, useTaskDrawer } from "@/components/task-drawer";
 import { WorkbenchNavigation } from "@/components/workbench-navigation";
 import { DaemonProvider, useDaemon } from "@/lib/daemon-context";
 import { RuntimeProvider } from "@/lib/runtime-context";
-import { listenForGatewayNotifications } from "@/lib/gateway-notifications";
-import { MOBILE_CLOUD_SERVICES } from '@/lib/mobile-capabilities';
 
 /** Deep links and state restores keep the new-task home as the stack anchor. */
 export const unstable_settings = { anchor: "index" };
@@ -108,21 +104,6 @@ function WorkbenchShell() {
 }
 
 function AppNavigator() {
-  useEffect(
-    () =>
-      MOBILE_CLOUD_SERVICES ? listenForGatewayNotifications((destination) => {
-        if (destination.scope === "inbox") router.push("/gateway-portfolio");
-        else
-          router.push({
-            pathname: "/gateway-task/[id]",
-            params: { id: destination.taskId },
-          });
-      }) : undefined,
-    [],
-  );
-  // An account change never interrupts tasks on a paired computer; it only
-  // replaces what the previous account could see.
-  useEffect(() => watchAccountQueries(cloudAccount, queryClient), []);
   const { phase, profiles } = useDaemon();
   const [fontReady, fontError] = useFonts({ [MonoFont]: require("../../assets/fonts/JetBrainsMono-Regular.ttf") });
   const { openTaskDrawer } = useTaskDrawer();
@@ -181,7 +162,6 @@ function AppNavigator() {
       <Stack.Protected guard={daemonRoutesAvailable}>
         <Stack.Screen name="work" options={{ ...drawerHeader, title: "Work" }} />
         <Stack.Screen name="settings" options={{ ...drawerHeader, title: "Settings" }} />
-        <Stack.Screen name="apps" options={{ ...surfaceHeader, title: "Apps" }} />
         <Stack.Screen name="agent-editor" options={{ ...surfaceHeader, title: "Agent" }} />
         <Stack.Screen name="team-editor" options={{ ...surfaceHeader, title: "Team" }} />
         <Stack.Screen
@@ -201,9 +181,6 @@ function AppNavigator() {
           name="inbox-source"
           options={{ ...surfaceHeader, title: "Review" }}
         />
-        <Stack.Protected guard={MOBILE_CLOUD_SERVICES}>
-        <Stack.Screen name="cloud-deployments" options={{ title: 'Deployments' }} />
-        </Stack.Protected>
         <Stack.Screen
           name="inbox"
           options={{ ...drawerHeader, title: "Inbox" }}
@@ -246,41 +223,6 @@ function AppNavigator() {
           title: "Pair a computer",
         }}
       />
-      <Stack.Protected guard={MOBILE_CLOUD_SERVICES}>
-      <Stack.Screen name="gateway" options={{ title: "Personal gateway" }} />
-      <Stack.Screen
-        name="remote-executions"
-        options={{ title: "Remote executions" }}
-      />
-      <Stack.Screen
-        name="gateway-remote-executions"
-        options={{ title: "Remote executions" }}
-      />
-      <Stack.Screen
-        name="gateway-workflow-history"
-        options={{ title: "Workflow history" }}
-      />
-      <Stack.Screen
-        name="gateway-workflow/[id]"
-        options={{ title: "Workflow run" }}
-      />
-      <Stack.Screen
-        name="gateway-workflow-evidence"
-        options={{ title: "Workflow documents" }}
-      />
-      <Stack.Screen
-        name="gateway-portfolio"
-        options={{ title: "Gateway history" }}
-      />
-      <Stack.Screen
-        name="gateway-automations"
-        options={{ title: "Gateway workflows" }}
-      />
-      <Stack.Screen
-        name="gateway-task/[id]"
-        options={{ title: "Gateway task" }}
-      />
-      </Stack.Protected>
     </Stack>
   );
 }

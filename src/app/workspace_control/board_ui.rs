@@ -346,6 +346,7 @@ impl Waku {
             None => {}
         }
         self.rebuild_board();
+        self.refresh_product(cx);
     }
 
     /// Send one change. The panel stays open with the reason if it fails.

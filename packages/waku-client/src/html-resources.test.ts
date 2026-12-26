@@ -7,11 +7,6 @@ import {
   validateHtmlManifest,
   validateHtmlSourceQuery,
 } from "./html-resources";
-import {
-  portfolioReadGrant,
-  validatePortfolioQuery,
-  validatePortfolioResult,
-} from "./gateway-portfolio";
 import type {
   HtmlResourceManifest,
   HtmlSourceChunk,
@@ -288,67 +283,6 @@ test("revocation at metadata, chunk, hashing and final return never exposes a re
       }),
     ).rejects.toThrow("scope changed");
   }
-});
-test("gateway HTML uses only evidenceRead and strict source-index queries", () => {
-  const f = fixture(),
-    base = {
-      runId: publicationId,
-      artifactId: f.expected.id,
-      sha256: f.expected.sha256,
-    };
-  for (const query of [
-    { kind: "workflowHtmlManifest", query: base },
-    {
-      kind: "workflowHtmlSource",
-      query: {
-        ...base,
-        source: {
-          manifestSha256: f.manifest.sha256,
-          sourceIndex: 0,
-          sourceSha256: f.manifest.sources[0]!.sha256,
-          offset: 0,
-          limit: 16384,
-        },
-      },
-    },
-  ])
-    expect(portfolioReadGrant(query as any)).toBe("evidenceRead");
-  expect(() =>
-    validatePortfolioQuery({
-      kind: "workflowHtmlManifest",
-      query: { ...base, url: "file:///secret" },
-    }),
-  ).toThrow();
-  const query = { kind: "workflowHtmlManifest", query: base } as const;
-  const document = {
-    id: f.expected.id,
-    sha256: f.expected.sha256,
-    name: "Report.html",
-    format: "html",
-    projectId: publicationId,
-    taskId: null,
-    stage: 0,
-    teamRunId: publicationId,
-    assignmentId: publicationId,
-    bytes: f.original.length,
-    createdAt: 100,
-  };
-  const result = {
-    kind: query.kind,
-    page: { runId: base.runId, document, manifest: f.manifest },
-    pageTruncated: false,
-    servedAt: 100,
-  };
-  validatePortfolioResult(result, query);
-  expect(() =>
-    validatePortfolioResult(
-      {
-        ...result,
-        page: { ...result.page, runId: "22222222-2222-4222-8222-222222222222" },
-      },
-      query,
-    ),
-  ).toThrow();
 });
 const native = process.env.ION_HTML_RESOURCES_FIXTURE;
 test.skipIf(!native)(

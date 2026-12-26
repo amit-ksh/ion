@@ -295,9 +295,6 @@ pub enum Command {
     ListInboxHistory {
         query: crate::inbox::InboxQuery,
     },
-    ApplyGatewayInbox {
-        request: crate::gateway_inbox::InboxWriteRequest,
-    },
     UpdateInboxItem {
         expected_revision: u64,
         key: String,
@@ -470,6 +467,11 @@ pub enum Command {
     EndAgency {
         project_id: Uuid,
     },
+    /// A product's channels, drafts, feedback and numbers; see [`crate::outreach`].
+    Outreach {
+        project_id: Uuid,
+        request: crate::outreach::OutreachRequest,
+    },
     /// Where another computer can get a project's code.
     ReadProjectOrigin {
         project_id: Uuid,
@@ -529,17 +531,11 @@ pub enum Command {
     ReadArtifactHtmlSource {
         query: crate::artifact_library::ArtifactHtmlSourceQuery,
     },
-    ReadWorkflowHtml {
-        query: crate::html_resources::WorkflowHtmlQuery,
-    },
     ReadArtifactDocument {
         query: crate::artifact_library::ArtifactDocumentQuery,
     },
     RenderArtifactPdfPage {
         query: crate::artifact_library::ArtifactPdfQuery,
-    },
-    ReadWorkflowPdfPage {
-        query: crate::gateway_portfolio::pdf::WorkflowPdfQuery,
     },
     ReadWorkspaceArtifact {
         id: Uuid,
@@ -808,19 +804,11 @@ pub enum ResponsePayload {
     ArtifactHtmlSource {
         result: crate::artifact_library::ArtifactHtmlSource,
     },
-    WorkflowHtml {
-        #[ts(type = "unknown")]
-        result: serde_json::Value,
-    },
     ArtifactDocument {
         document: crate::artifact_library::ArtifactDocument,
     },
     ArtifactPdfPage {
         page: crate::artifact_library::ArtifactPdfPage,
-    },
-    WorkflowPdfPage {
-        #[ts(type = "unknown")]
-        result: serde_json::Value,
     },
     WorkspaceControl {
         snapshot: crate::control::ControlSnapshot,
@@ -839,9 +827,6 @@ pub enum ResponsePayload {
     },
     RemoteExecutions {
         page: crate::remote_control::RemoteExecutionPage,
-    },
-    InboxWrite {
-        receipt: crate::gateway_inbox::InboxWriteReceipt,
     },
     Inbox {
         snapshot: crate::inbox::InboxSnapshot,
@@ -905,6 +890,9 @@ pub enum ResponsePayload {
         assets: Vec<crate::assets::ProjectAsset>,
         /// Older files were left out.
         more: bool,
+    },
+    Outreach {
+        reply: crate::outreach::OutreachReply,
     },
     Kits {
         kits: Vec<crate::kits::KitEntry>,

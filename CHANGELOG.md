@@ -18,6 +18,8 @@ the original feature bullet instead of adding separate entries for them.
 
 ### Added
 
+- An agency: describe an idea, and a crew of agents researches it, designs, builds, tests and launches it, then looks after it. See who works on what, answer their questions in place, and decide how often they ask you.
+- Follow a launched product: whether it is up, what it earns, what people say about it, and the posts that wait for your yes.
 - Pick up where you left off: Home lists what needs you first, with what was asked, answered and changed. **Next up** jumps to the next task that needs you, and **Focus** hides everything but the chat.
 - Chats in tabs, and two chats side by side, each with its own message box.
 - Profiles for work, personal or clients, each with its own sign-ins, agent, model and access. Every project remembers its profile.
@@ -25,6 +27,11 @@ the original feature bullet instead of adding separate entries for them.
 - Kits on Home for building, design, video, marketing, launch, automation and tracking. Projects can add their own as files.
 - Insights for workflows, on the desktop and the phone: which step fails most, time and tokens per step, one suggestion, and whether your last change helped.
 - Small animated characters that show how each agent is doing. They can be turned off.
+
+### Changed
+
+- Everything runs on your own computers. The Ion account and its server are gone, along with the phone relay, shared app connections and page publishing that needed them. Pair the phone with your desktop directly, and connect apps with your own Composio key.
+- Anonymous usage data is off unless you turn it on.
 
 ## [0.1.23]
 

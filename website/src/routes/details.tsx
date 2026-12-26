@@ -98,7 +98,7 @@ function Files() {
           items={[
             ['Read it before you trust it', 'HTML opens in a checked reading view or as source, with no way out to the web. PDFs page and zoom.'],
             ['Exact originals', 'HTML, Markdown, text, CSV, JSON, SVG, XML and YAML keep their originals. PDF, Office and image files are saved with a digest of their exact bytes.'],
-            ['Publish a page, if you want to', 'Build it on your computer, review it, then upload it with an optional Ion account. Pages are static, so no server code runs.'],
+            ['Publish where you want to', 'Build a page on your computer, review it, then let an agent put it on the host you use. Ion keeps no copy.'],
           ]}
         />
       </div>
@@ -198,7 +198,7 @@ function SpeechAndPhone() {
             Ion in your <B>pocket</B>
           </h2>
           <p className="mt-6 max-w-[48ch] text-[17px] leading-[1.6] text-ink-2">
-            The Android companion pairs with your desktop or a gateway you run. Read tasks and files, answer questions, and start, steer or stop work on any agent your desktop has.
+            The Android companion pairs with your desktop. Read tasks and files, answer questions, and start, steer or stop work on any agent your desktop has.
           </p>
           <p className="mt-4 max-w-[48ch] text-[15px] leading-[1.6] text-quiet">The work itself stays on your computer. The board and account settings are on the desktop.</p>
         </div>

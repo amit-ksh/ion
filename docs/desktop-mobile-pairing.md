@@ -8,8 +8,7 @@ Scan to pair**, allow camera access, scan the code, review the address and tap
 
 The code uses the versioned JSON contract already supported by the mobile
 scanner. It includes the desktop name, current listener address and existing
-full-control daemon token. It does not create a restricted gateway invite or
-grant a new token. Regenerating the token invalidates old codes.
+full-control daemon token. It does not grant a new token. Regenerating the token invalidates old codes.
 
 The QR remains hidden until requested. Hide it with the same button or Escape
 while that button is focused. Navigating to another settings page or applying

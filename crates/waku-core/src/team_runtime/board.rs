@@ -229,6 +229,11 @@ impl TeamRuntime {
                 first_message(claimed, agent, handoff.as_deref()),
             )
         };
+        // Whoever reports, answers or decides starts from what is known.
+        let prompt = match self.product_digest(task) {
+            Some(digest) => format!("{prompt}\n\n{digest}"),
+            None => prompt,
+        };
         ensure!(
             self.control.set_board_thread(claimed, thread)?,
             "This task changed before its agent started"

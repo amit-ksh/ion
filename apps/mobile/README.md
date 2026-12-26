@@ -51,7 +51,8 @@ no external QR service is used.
 The scanner accepts versioned JSON
 `{"type":"ion-pairing","version":1,"name":"Desktop","address":"ws://192.168.1.5:4096","token":"YOUR_TOKEN"}`
 or `ion://pair?address=...&token=...&name=...` with percent-encoded values.
-Public addresses require `wss://`. Pairing codes are not personal gateway invites.
+Public addresses require `wss://`. Away from home, a private network such as
+Tailscale reaches the same desktop without opening it to the internet.
 
 ### Local Android release preparation
 
@@ -68,44 +69,9 @@ desktop ASR, select the desktop daemon and install its ASR runtime/model. The
 phone asks for microphone and transfer consent when you tap the mic; Discard
 sends no audio. See the [Milestone 7 setup and review](../../docs/ai-ide-plan/14-phone-asr-cloud-execution.md).
 
-An owner-managed Linux host can run `waku-daemon` headlessly for cloud tasks
-while the desktop is off. This uses a full-control daemon token and a
-host-local Nebius key file; see the [cloud host guide](../../docs/ai-ide-plan/14-phone-asr-cloud-execution.md#personal-cloud-execution).
-
-## Personal gateway
-
-Open **Personal gateway** from the start or Daemons screen. At the gateway's
-`/owner` page, create a one-use invite with **Review approvals**, **Read tasks**,
-and **Control tasks** as needed, then pair the phone using the trusted HTTPS
-URL. Use a separate **Publish desktop state** invite for the desktop. The
-phone can inspect tasks, ordered activity, artifact metadata, diffs, and exact
-pending provider requests; answer, steer, and stop commands pass through the
-gateway's durable single-claim inbox. Stale feeds disable controls. A phone
-can review Composio actions, while the gateway owner executes an approved
-external action separately. The phone token stays in the native keychain.
-Removing the local pairing does not revoke the device: revoke it in `/owner`
-too.
-
-The existing direct daemon connection still offers its full daemon controls;
-the personal gateway path uses separate device grants. The [Milestone 5
-checklist](../../docs/ai-ide-plan/12-mobile-polish.md) records live checks.
-
-### Optional task notifications
-
-The phone asks for notification permission only after **Enable task
-notifications** is pressed. The gateway sends a generic “Task needs input”
-notice for a new provider question or permission; no task title, arguments,
-transcript, or diff is included in the push payload. Disabling notifications
-or revoking the device removes its gateway subscription.
-
-Push needs an Expo EAS project ID in `expo.extra.eas.projectId`, platform push
-credentials (FCM v1 for Android, APNs for iOS), and an installed development
-or release build. Android push is unavailable in Expo Go. Follow the official
-[Expo push setup guide](https://docs.expo.dev/push-notifications/push-notifications-setup/)
-to supply those account-owned resources. The app shows a setup error instead
-of requesting a token when the project ID is missing. The gateway checks Expo
-push tickets and later receipts; a failed or uncertain send never authorizes
-or repeats a task command.
+The phone talks only to a daemon you paired it with. There is no Ion account
+and no server in between, so it learns about new questions while it is open and
+gets no push messages.
 
 ### Installable phone builds
 
@@ -127,12 +93,6 @@ up signing credentials. Follow its build link to install on the phone. The
 for platform requirements.
 
 ion is licensed under the repository's GNU GPL v3.0-only license.
-
-## Managed Ion Cloud account
-
-The account is optional; paired computers work without it. Settings offers cloud sign-in when the operator sets EXPO_PUBLIC_ION_CLOUD_ORIGIN to the deployed HTTPS origin. Register ion://auth/callback on the Auth0 Native mobile client and build a new native app. Sign-in does not overwrite a self-hosted pairing. See the [configuration and device checklist](../../docs/ai-ide-plan/109-mobile-cloud-login.md).
-
-HTML publication and deployment controls: [implementation and deferred acceptance 111](../../docs/ai-ide-plan/111-managed-services-app-integration.md). Project source snapshots are submitted from desktop. No new APK or device acceptance is included in this increment.
 
 ## Local dictation
 

@@ -273,7 +273,6 @@ mod tests {
     #[test]
     fn team_tool_rejects_model_selected_task_or_project() {
         let context = WorkspaceContext {
-            account_scope: None,
             task_id: Uuid::new_v4(),
             project_id: Uuid::new_v4(),
             control_path: PathBuf::new(),
@@ -310,7 +309,6 @@ mod tests {
     fn sandbox_is_hidden_by_default_and_switch_is_read_live() {
         let path = std::env::temp_dir().join(format!("ion-sandbox-test-{}.json", Uuid::new_v4()));
         let context = WorkspaceContext {
-            account_scope: None,
             task_id: Uuid::new_v4(),
             project_id: Uuid::new_v4(),
             control_path: path.with_extension("db"),
@@ -376,7 +374,6 @@ mod tests {
         let task = Uuid::new_v4();
         let project = Uuid::new_v4();
         let mut context = WorkspaceContext {
-            account_scope: None,
             task_id: task,
             project_id: project,
             control_path: store.path(),

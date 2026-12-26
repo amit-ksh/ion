@@ -31,10 +31,10 @@ mod automation_ui;
 pub(super) mod board_ui;
 mod definition_ui;
 mod document_preview;
-mod hosting_ui;
 mod insights_ui;
 mod notifications;
 mod org_canvas;
+mod product_ui;
 mod remote_ui;
 mod resource_ui;
 mod roster_ui;
@@ -152,8 +152,8 @@ enum FormKind {
 }
 pub(super) struct ControlUi {
     agency: agency_ui::AgencyUi,
+    product: product_ui::ProductUi,
     artifacts: artifacts_ui::ArtifactsUi,
-    hosting: hosting_ui::HostingUi,
     remote: remote_ui::RemoteUi,
     resources: resource_ui::ResourceUi,
     preview: document_preview::DocumentPreview,
@@ -240,14 +240,13 @@ pub(super) struct ControlUi {
     filter_kind: NoticeKind,
     accepted_proposal: Option<WorkspaceAction>,
     app_configs: Vec<crate::credentials::ComposioAuthConfig>,
-    app_accounts: Vec<crate::credentials::GatewayAccount>,
+    app_accounts: Vec<crate::credentials::AppAccount>,
     pub(super) mention_apps: Rc<Vec<waku_client::composer_complete::ComposerApp>>,
     pub(super) mention_apps_busy: bool,
     pub(super) mention_apps_error: bool,
     pub(super) mention_apps_generation: u64,
     apps_busy: bool,
     apps_generation: u64,
-    apps_workspace: Option<String>,
     apps_next: Option<String>,
     apps_after: Option<String>,
     apps_previous: Vec<Option<String>>,
@@ -367,8 +366,8 @@ impl ControlUi {
     pub fn new(window: &mut Window, cx: &mut App) -> Self {
         Self {
             agency: agency_ui::AgencyUi::new(window, cx),
+            product: product_ui::ProductUi::new(window, cx),
             artifacts: artifacts_ui::ArtifactsUi::new(window, cx),
-            hosting: hosting_ui::HostingUi::new(window, cx),
             remote: remote_ui::RemoteUi::new(cx),
             resources: resource_ui::ResourceUi::new(cx),
             preview: document_preview::DocumentPreview::new(cx),
@@ -455,7 +454,6 @@ impl ControlUi {
             mention_apps_generation: 0,
             apps_busy: false,
             apps_generation: 0,
-            apps_workspace: None,
             apps_next: None,
             apps_after: None,
             apps_previous: Vec::new(),
@@ -511,7 +509,6 @@ impl Waku {
             self.control_ui.mention_apps_generation.wrapping_add(1);
         self.control_ui.mention_apps_busy = false;
         self.control_ui.mention_apps_error = false;
-        self.control_ui.apps_workspace = None;
         self.control_ui.apps_next = None;
         self.control_ui.apps_after = None;
         self.control_ui.apps_previous.clear();
@@ -534,7 +531,6 @@ impl Waku {
         self.control_ui.apps_busy = true;
         self.control_ui.apps_generation = self.control_ui.apps_generation.wrapping_add(1);
         let generation = self.control_ui.apps_generation;
-        let expected = self.cloud_ui.status.workspace_id.clone();
         let query = self
             .control_ui
             .app_search
@@ -552,7 +548,6 @@ impl Waku {
                             &query,
                             cursor.as_deref(),
                             connected,
-                            expected.as_deref(),
                         )
                     })
                     .await
@@ -565,7 +560,6 @@ impl Waku {
                 this.control_ui.apps_busy = false;
                 match result {
                     Ok(page) => {
-                        this.control_ui.apps_workspace = page.workspace_id;
                         this.control_ui.apps_next = page.next_cursor;
                         this.control_ui.app_configs = page.apps;
                         this.control_ui.app_accounts = page.accounts;
@@ -575,7 +569,6 @@ impl Waku {
                     Err(error) => {
                         this.control_ui.app_configs.clear();
                         this.control_ui.app_accounts.clear();
-                        this.control_ui.apps_workspace = None;
                         this.control_ui.apps_next = None;
                         this.control_ui.error = Some(error.to_string());
                     }
@@ -600,7 +593,6 @@ impl Waku {
         self.control_ui.apps_busy = true;
         self.control_ui.apps_generation += 1;
         let generation = self.control_ui.apps_generation;
-        let expected_workspace = self.control_ui.apps_workspace.clone();
         // Legacy personal projects retain their stable per-install identity.
         let user_id = self.state.composio_user_id();
         self.save();
@@ -609,11 +601,8 @@ impl Waku {
                 .background_executor()
                 .spawn(async move {
                     smol::unblock(move || {
-                        crate::credentials::CredentialService::global().composio_connect_for(
-                            &config_id,
-                            &user_id,
-                            expected_workspace.as_deref(),
-                        )
+                        crate::credentials::CredentialService::global()
+                            .composio_connect(&config_id, &user_id)
                     })
                     .await
                 })
@@ -643,14 +632,13 @@ impl Waku {
         self.control_ui.apps_busy = true;
         self.control_ui.apps_generation = self.control_ui.apps_generation.wrapping_add(1);
         let generation = self.control_ui.apps_generation;
-        let expected = self.control_ui.apps_workspace.clone();
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move {
                     smol::unblock(move || {
                         crate::credentials::CredentialService::global()
-                            .composio_disconnect(&account_id, expected.as_deref())
+                            .composio_disconnect(&account_id)
                     })
                     .await
                 })
@@ -1092,7 +1080,6 @@ impl Waku {
     }
     pub(super) fn open_workspace_page(&mut self, page: Page, cx: &mut Context<Self>) {
         self.control_ui.show_templates = false;
-        self.control_ui.hosting.open = false;
         self.control_ui.remote.close();
         self.control_ui.resources.close();
         self.settings_page = None;
@@ -1468,7 +1455,7 @@ impl Waku {
                     .or_else(|| {
                         (self.control_ui.execution.environment
                             == ExecutionEnvironment::NebiusSandbox)
-                            .then(|| self.cloud_ui.personal_sandbox.clone())
+                            .then(|| self.sandbox.target.clone())
                             .flatten()
                     });
                 self.control_ui.sandbox_target.update(cx, |input, cx| {
@@ -1859,14 +1846,6 @@ impl Waku {
             .justify_end()
             .max_w(gpui::relative(1.0))
             .gap(px(8.0));
-        if page == Page::Artifacts {
-            actions = actions.child(self.control_button(
-                "artifact-deployment-library",
-                "Deployments",
-                cx,
-                |this, _, cx| this.open_hosting_library(cx),
-            ));
-        }
         if page == Page::Teams {
             actions = actions.child(self.render_team_view_tabs(cx));
         }
@@ -2269,9 +2248,6 @@ impl Waku {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let theme = Theme::workspace(cx);
-        if self.control_ui.hosting.open {
-            return self.render_hosting(cx);
-        }
         if self.control_ui.preview.artifact.is_some() {
             return self.render_document_preview(cx);
         }
@@ -2367,9 +2343,6 @@ impl Waku {
         }
         for project in &self.state.projects {
             project.id.hash(&mut key);
-        }
-        for account in &self.gateway_accounts {
-            (&account.id, &account.status).hash(&mut key);
         }
         for (id, runtime) in &self.runtimes {
             id.hash(&mut key);
@@ -3633,8 +3606,7 @@ impl Waku {
                                             .trim()
                                             .is_empty()
                                     {
-                                        if let Some(target) = this.cloud_ui.personal_sandbox.clone()
-                                        {
+                                        if let Some(target) = this.sandbox.target.clone() {
                                             this.control_ui
                                                 .sandbox_target
                                                 .update(cx, |input, cx| {
@@ -3656,63 +3628,6 @@ impl Waku {
                     "control-concurrency",
                 ));
             if environment == ExecutionEnvironment::NebiusSandbox {
-                let targets: Vec<_> = self
-                    .cloud_ui
-                    .sandbox_targets
-                    .iter()
-                    .filter(|(_, _, providers)| providers.contains(&self.control_ui.provider))
-                    .map(|(id, label, _)| (id.clone(), label.clone()))
-                    .collect();
-                if !targets.is_empty() {
-                    let current = self
-                        .control_ui
-                        .sandbox_target
-                        .read(cx)
-                        .content()
-                        .trim()
-                        .to_owned();
-                    let label = targets
-                        .iter()
-                        .find(|(id, _)| id == &current)
-                        .map(|(_, label)| label.clone())
-                        .unwrap_or_else(|| "Choose sandbox".into());
-                    let menu = self.menu_handle("control-managed-sandbox-menu", cx);
-                    let weak = cx.entity().downgrade();
-                    form = form.child(dropdown_menu(
-                        form_select("control-managed-sandbox", label, &theme),
-                        "control-managed-sandbox-menu",
-                        &menu,
-                        MenuAlign::BelowLeft,
-                        move |_| {
-                            targets
-                                .iter()
-                                .map(|(id, label)| {
-                                    let id = id.clone();
-                                    let active = id == current;
-                                    let weak = weak.clone();
-                                    MenuItem::new(label.clone(), move |_, cx| {
-                                        let _ = weak.update(cx, |this, cx| {
-                                            this.control_ui
-                                                .sandbox_target
-                                                .update(cx, |input, cx| {
-                                                    input.set_content(id.clone(), cx)
-                                                });
-                                            cx.notify();
-                                        });
-                                    })
-                                    .selected(active)
-                                })
-                                .collect()
-                        },
-                    ));
-                } else if let Some(reason) = &self.cloud_ui.sandbox_reason {
-                    form = form.child(
-                        div()
-                            .text_body()
-                            .text_color(theme.text_secondary)
-                            .child(reason.clone()),
-                    );
-                }
                 form=form.child(control_field("Sandbox target",self.control_ui.sandbox_target.clone(),"control-sandbox-target"))
                     .child(div().text_body().text_color(theme.text_secondary).child(if self.control_ui.execution.local_fallback {
                         "If the sandbox cannot start, use the same harness locally when its access and requirements can be satisfied."

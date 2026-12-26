@@ -1,4 +1,3 @@
-import { cloudAccount } from "@/lib/cloud-account";
 import type { WakuClient } from "@waku/client";
 import {
   requestRecordingPermissionsAsync,
@@ -29,7 +28,6 @@ export function usePhoneDictation(
   onTranscript: (text: string) => void,
   onPreview?: (text: string | null) => void,
 ) {
-  useEffect(() => cloudAccount.onSignOut(() => discard()), []);
   const [phase, setPhase] = useState<Phase>("idle");
   const phaseRef = useRef<Phase>("idle");
   const changePhase = (next: Phase) => {

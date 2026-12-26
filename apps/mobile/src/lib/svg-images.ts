@@ -1,6 +1,6 @@
-import { workflowChunkBytes } from "@waku/client";
+import { base64Bytes } from "@waku/client";
 import { SaxesParser } from "saxes";
-import { workflowDocumentText } from "./gateway-workflow-document";
+import { decodeDocumentText } from "./document-file";
 
 export const RASTER_IMAGE =
   /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=\s]+$/i;
@@ -54,7 +54,7 @@ export function svgImageValidator(current: () => boolean) {
         raw = new Uint8Array(Math.floor(base64.length / 4) * 3);
       let size = 0;
       for (let offset = 0; offset < base64.length; offset += 8192) {
-        const bytes = workflowChunkBytes(base64.slice(offset, offset + 8192));
+        const bytes = base64Bytes(base64.slice(offset, offset + 8192));
         total += bytes.length;
         if (total > 1024 * 1024) return false;
         raw.set(bytes, size);
@@ -65,7 +65,7 @@ export function svgImageValidator(current: () => boolean) {
       for (let offset = 0; offset < size;) {
         let end = Math.min(offset + 8192, size);
         while (end < size && (raw[end]! & 0xc0) === 0x80) end--;
-        parts.push(workflowDocumentText(raw.subarray(offset, end)));
+        parts.push(decodeDocumentText(raw.subarray(offset, end)));
         offset = end;
         await pause();
       }

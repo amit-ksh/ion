@@ -23,7 +23,6 @@ let transcribeHook: (() => Promise<string>) | undefined;
 let onBuffer: (buffer: any) => void;
 const statuses = new Set<(value: any) => void>();
 const appStates = new Set<(value: string) => void>();
-const signOuts = new Set<() => void>();
 const schedule = () => {
   if (queued || disposed) return;
   queued = true;
@@ -120,16 +119,6 @@ mock.module("expo-file-system", () => ({
     delete() {}
   },
 }));
-mock.module("../../lib/cloud-account", () => ({
-  cloudAccount: {
-    onSignOut(next: () => void) {
-      signOuts.add(next);
-      return () => {
-        signOuts.delete(next);
-      };
-    },
-  },
-}));
 mock.module("../../lib/daemon-api", () => ({
   transcribePhoneWav: async () => {
     transfers++;
@@ -212,25 +201,6 @@ try {
   assert.equal(result.phase, "idle");
   assert.equal(transfers, 1);
   checks++;
-
-  let releaseStart!: () => void;
-  startHook = () =>
-    new Promise<void>((resolve) => {
-      releaseStart = resolve;
-    });
-  const starting = result.start();
-  await settle();
-  assert.equal(result.phase, "preparing");
-  signOuts.forEach((next) => next());
-  await settle();
-  releaseStart();
-  await starting;
-  await settle();
-  assert.equal(result.phase, "idle");
-  assert.equal(stream.isStreaming, false);
-  assert.equal(transfers, 1);
-  checks++;
-  startHook = undefined;
 
   startHook = async () => {
     throw new Error("Native microphone startup failed");

@@ -760,15 +760,6 @@ impl Waku {
         let mut actions = div().flex_none().flex().items_center().gap(px(2.0));
         match &card.source {
             Source::Document(artifact) => {
-                if artifact.format.eq_ignore_ascii_case("html") && artifact.evidence.is_some() {
-                    let publish = artifact.clone();
-                    actions = actions.child(
-                        action("publish", "icons/cloud-upload.svg", "Deploy")
-                            .on_activation(cx, move |this, _, cx| {
-                                this.open_artifact_hosting(publish.clone(), cx)
-                            }),
-                    );
-                }
                 let export = ControlRecord::Artifact(artifact.clone());
                 actions = actions.child(
                     action("export", "icons/download.svg", "Save copy")

@@ -1,5 +1,5 @@
 //! Skippable first-launch setup. Credential access stays on existing workers.
-use super::settings::{CredentialAction, GatewayAction};
+use super::settings::CredentialAction;
 use super::*;
 use crate::credentials::{CredentialKind as Kind, CredentialStatus};
 use waku_client::onboarding::{Progress, Step};
@@ -11,7 +11,6 @@ pub(super) struct OnboardingUi {
     indicator_focus: FocusHandle,
     scroll: ScrollHandle,
     personal_nebius: bool,
-    personal_gateway: bool,
     pub(super) saved_nebius_project: Option<crate::credentials::nebius_project::ProjectSummary>,
     pub(super) failed_tests: HashSet<Kind>,
 }
@@ -24,7 +23,6 @@ impl OnboardingUi {
             indicator_focus: cx.focus_handle(),
             scroll: ScrollHandle::new(),
             personal_nebius: false,
-            personal_gateway: false,
             saved_nebius_project: None,
             failed_tests: HashSet::new(),
         }
@@ -36,8 +34,7 @@ fn connection(step: Step) -> Option<Kind> {
         // Agents bring their own sign-in; a Nebius key is an optional extra.
         Step::Models => None,
         Step::Apps => Some(Kind::ComposioScopedProjectKey),
-        Step::Speech => None,
-        Step::Gateway => Some(Kind::GatewayPairingToken),
+        Step::Speech | Step::Phone => None,
     }
 }
 fn title(step: Step) -> &'static str {
@@ -46,7 +43,7 @@ fn title(step: Step) -> &'static str {
         Step::Models => "Coding agents",
         Step::Apps => "Connected apps",
         Step::Speech => "Speech",
-        Step::Gateway => "Remote access",
+        Step::Phone => "Your phone",
     }
 }
 fn index(step: Step) -> usize {
@@ -55,7 +52,7 @@ fn index(step: Step) -> usize {
         Step::Models => 1,
         Step::Apps => 2,
         Step::Speech => 3,
-        Step::Gateway => 4,
+        Step::Phone => 4,
     }
 }
 fn step_icon(step: Step) -> &'static str {
@@ -64,7 +61,7 @@ fn step_icon(step: Step) -> &'static str {
         Step::Models => "icons/bot.svg",
         Step::Apps => "icons/package.svg",
         Step::Speech => "icons/mic.svg",
-        Step::Gateway => "icons/server.svg",
+        Step::Phone => "icons/smartphone.svg",
     }
 }
 impl Waku {
@@ -102,15 +99,11 @@ impl Waku {
         }
         match self.credential_statuses.get(&kind) {
             None => "Checking saved details…",
-            Some(CredentialStatus::Missing) if kind == Kind::GatewayPairingToken => {
-                "No personal gateway paired"
-            }
             Some(CredentialStatus::Missing) if kind == Kind::NebiusSandboxProject => {
-                "No AI project saved for this account and key"
+                "No AI project saved for this key"
             }
             Some(CredentialStatus::Missing) => "No personal key saved",
             Some(CredentialStatus::StoredInVault) => "Saved in OS vault",
-            Some(CredentialStatus::ManagedFile) => "Configured by your service file",
             Some(CredentialStatus::MemoryOnly) => "Session only · OS vault needed for tasks",
         }
     }
@@ -132,8 +125,6 @@ impl Waku {
                 input.set_secure(*kind != Kind::NebiusSandboxProject, cx)
             });
         }
-        self.gateway_invite_input
-            .update(cx, |input, cx| input.set_secure(true, cx));
         self.onboarding_ui.step = step;
         self.onboarding_ui.scroll.set_offset(gpui::Point::default());
         self.state.set_onboarding_progress(Progress::new(step));
@@ -155,10 +146,6 @@ impl Waku {
                 input.set_secure(*kind != Kind::NebiusSandboxProject, cx);
             });
         }
-        self.gateway_invite_input.update(cx, |input, cx| {
-            input.clear(cx);
-            input.set_secure(true, cx);
-        });
         self.save();
         if self.setup_pending_count() > 0 {
             self.onboarding_ui.indicator_focus.focus(window, cx);
@@ -175,10 +162,6 @@ impl Waku {
         }
         if self.onboarding_ui.step == Step::Models {
             self.credential_inputs[&Kind::NebiusTokenFactoryApiKey]
-                .update(cx, |input, cx| input.clear(cx));
-        }
-        if self.onboarding_ui.step == Step::Gateway {
-            self.gateway_invite_input
                 .update(cx, |input, cx| input.clear(cx));
         }
         self.next_setup_step(window, cx);
@@ -257,24 +240,6 @@ impl Waku {
         })
         .into_any_element()
     }
-    pub(super) fn clear_onboarding_account_state(&mut self, cx: &mut Context<Self>) {
-        self.invalidate_personal_nebius_project();
-        // Account changes cannot leave another account's unsaved setup visible,
-        // including a key that was temporarily revealed in this window.
-        for (kind, input) in &self.credential_inputs {
-            input.update(cx, |input, cx| {
-                input.clear(cx);
-                input.set_secure(*kind != Kind::NebiusSandboxProject, cx);
-            });
-        }
-        self.gateway_invite_input.update(cx, |input, cx| {
-            input.clear(cx);
-            input.set_secure(true, cx);
-        });
-        self.onboarding_ui.personal_nebius = false;
-        self.onboarding_ui.personal_gateway = false;
-    }
-
     pub(super) fn invalidate_personal_nebius_project(&mut self) {
         let kind = Kind::NebiusSandboxProject;
         self.onboarding_ui.saved_nebius_project = None;
@@ -289,11 +254,7 @@ impl Waku {
     pub(super) fn setup_personal_project(&self, cx: &mut Context<Self>) -> Div {
         let theme = Theme::current(cx);
         let kind = Kind::NebiusSandboxProject;
-        let saved = self
-            .onboarding_ui
-            .saved_nebius_project
-            .as_ref()
-            .filter(|p| Some(&p.workspace_id) == self.cloud_ui.status.workspace_id.as_ref());
+        let saved = self.onboarding_ui.saved_nebius_project.as_ref();
         let mut form = div()
             .flex()
             .flex_col()
@@ -361,11 +322,7 @@ impl Waku {
             .child(self.credential_button(kind, CredentialAction::Set, "Save key", cx));
         if matches!(
             self.credential_statuses.get(&kind),
-            Some(
-                CredentialStatus::StoredInVault
-                    | CredentialStatus::MemoryOnly
-                    | CredentialStatus::ManagedFile
-            )
+            Some(CredentialStatus::StoredInVault | CredentialStatus::MemoryOnly)
         ) {
             actions = actions.child(self.credential_button(
                 kind,
@@ -534,10 +491,7 @@ impl Waku {
         let editing = self
             .credential_inputs
             .values()
-            .any(|input| input.read(cx).focus().is_focused(window))
-            || [&self.gateway_url_input, &self.gateway_invite_input]
-                .into_iter()
-                .any(|input| input.read(cx).focus().is_focused(window));
+            .any(|input| input.read(cx).focus().is_focused(window));
         if editing {
             return;
         }
@@ -683,7 +637,7 @@ impl Waku {
                     (Step::Models, "Use the agents installed on this computer"),
                     (Step::Apps, "Optional: connect apps your agents use"),
                     (Step::Speech, "Download local English dictation"),
-                    (Step::Gateway, "Use this computer from your phone"),
+                    (Step::Phone, "Use this computer from your phone"),
                 ] {
                     form = form.child(self.setup_choice(next, detail, cx));
                 }
@@ -775,11 +729,7 @@ impl Waku {
                     let personal = matches!(
                         self.credential_statuses
                             .get(&Kind::NebiusTokenFactoryApiKey),
-                        Some(
-                            CredentialStatus::StoredInVault
-                                | CredentialStatus::ManagedFile
-                                | CredentialStatus::MemoryOnly
-                        )
+                        Some(CredentialStatus::StoredInVault | CredentialStatus::MemoryOnly)
                     );
                     form = form
                         .child(
@@ -818,11 +768,22 @@ impl Waku {
                 }
             }
             Step::Apps => {
-                form=form.child(div().text_title().text_color(theme.text_secondary)
-                    .child(if self.cloud_ui.managed_apps { "Choose an app, then sign in to connect it." }
-                        else { "App connections are not enabled for this account yet. Skip and connect later." }))
-                    .child(self.control_button("setup-connect-apps","Connect apps",cx,|this,window,cx|this.setup_apps(window,cx)))
-                    .child(self.control_button("setup-personal-apps","Personal Composio project…",cx,|this,window,cx|this.setup_settings(SettingsPage::Providers,window,cx)));
+                form = form
+                    .child(div().text_title().text_color(theme.text_secondary).child(
+                        "Save your own Composio key, then choose an app and sign in to connect it.",
+                    ))
+                    .child(self.control_button(
+                        "setup-connect-apps",
+                        "Connect apps",
+                        cx,
+                        |this, window, cx| this.setup_apps(window, cx),
+                    ))
+                    .child(self.control_button(
+                        "setup-personal-apps",
+                        "Personal Composio project…",
+                        cx,
+                        |this, window, cx| this.setup_settings(SettingsPage::Providers, window, cx),
+                    ));
             }
             Step::Speech => {
                 form = form
@@ -872,131 +833,21 @@ impl Waku {
                     );
                 }
             }
-            Step::Gateway => {
-                let connected = self.cloud_ui.status.connected;
+            Step::Phone => {
                 form = form
                     .child(
                         div()
                             .text_title()
                             .line_height(sp(21.0))
                             .text_color(theme.text_secondary)
-                            .child("Pair a phone over your own network for free, with no account. Link to Ion only to reach this computer from elsewhere."),
+                            .child("Pair a phone over your own network. Nothing goes through a server. Away from home, a private network such as Tailscale connects the two."),
                     )
                     .child(self.control_button(
                         "setup-pair-phone",
-                        "Pair a phone on this network",
+                        "Pair a phone",
                         cx,
                         |this, window, cx| this.setup_settings(SettingsPage::Daemon, window, cx),
-                    ))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(px(10.0))
-                            .child(icon("icons/laptop.svg", 22.0, theme.text_secondary))
-                            .child(if connected {
-                                "Desktop linked to Ion"
-                            } else {
-                                "Link this desktop for phone access"
-                            }),
-                    )
-                    .child(self.control_button(
-                        "setup-cloud-connect",
-                        if connected {
-                            "Test connection"
-                        } else {
-                            "Link desktop"
-                        },
-                        cx,
-                        move |this, _, cx| {
-                            this.run_cloud_action(
-                                if connected {
-                                    super::cloud_account::CloudAction::Refresh
-                                } else {
-                                    super::cloud_account::CloudAction::Connect
-                                },
-                                cx,
-                            )
-                        },
-                    ))
-                    .child(self.control_button(
-                        "setup-personal-gateway",
-                        if self.onboarding_ui.personal_gateway {
-                            "Hide personal gateway"
-                        } else {
-                            "Use my own gateway…"
-                        },
-                        cx,
-                        |this, _, cx| {
-                            this.onboarding_ui.personal_gateway =
-                                !this.onboarding_ui.personal_gateway;
-                            cx.notify();
-                        },
                     ));
-                if let Some(feedback) = &self.cloud_ui.feedback {
-                    form = form.child(
-                        div()
-                            .text_body()
-                            .text_color(theme.text_secondary)
-                            .child(feedback.clone()),
-                    );
-                }
-                if self.onboarding_ui.personal_gateway {
-                    form = form
-                        .child(
-                            div()
-                                .text_body()
-                                .text_color(theme.text_secondary)
-                                .child("Use your gateway's HTTPS URL and one-use owner invite."),
-                        )
-                        .child(self.setup_field(
-                            "Gateway URL",
-                            "setup-gateway-url",
-                            self.gateway_url_input.clone(),
-                            "icons/server.svg",
-                            cx,
-                        ))
-                        .child(self.setup_field(
-                            "One-use pairing invite",
-                            "setup-gateway-invite",
-                            self.gateway_invite_input.clone(),
-                            "icons/lock.svg",
-                            cx,
-                        ))
-                        .child(
-                            div()
-                                .flex()
-                                .flex_wrap()
-                                .gap(px(8.0))
-                                .child(self.gateway_button(GatewayAction::Pair, "Pair gateway", cx))
-                                .child(self.credential_button(
-                                    Kind::GatewayPairingToken,
-                                    CredentialAction::Test,
-                                    "Test pairing",
-                                    cx,
-                                )),
-                        )
-                        .child(
-                            div()
-                                .text_body()
-                                .text_color(theme.text_secondary)
-                                .child(self.setup_status(Kind::GatewayPairingToken)),
-                        );
-                    if connected {
-                        form = form.child(div().text_body().text_color(theme.text_secondary)
-                            .child("Disconnect Ion Cloud in account settings before pairing another gateway."))
-                            .child(self.control_button("setup-account-settings", "Account settings", cx,
-                                |this, window, cx| this.setup_settings(SettingsPage::Providers, window, cx)));
-                    }
-                }
-                if let Some(feedback) = self.credential_feedback.get(&Kind::GatewayPairingToken) {
-                    form = form.child(
-                        div()
-                            .text_body()
-                            .text_color(theme.text_secondary)
-                            .child(feedback.clone()),
-                    );
-                }
             }
         }
         let mut actions = div()
@@ -1016,7 +867,7 @@ impl Waku {
                 move |this, window, cx| this.set_setup_step(previous, window, cx),
             ));
         }
-        if step != Step::Welcome && step != Step::Gateway {
+        if step != Step::Welcome && step != Step::Phone {
             actions = actions.child(self.control_button_tone(
                 "setup-skip-step",
                 "Skip this step",
@@ -1037,7 +888,7 @@ impl Waku {
                 "setup-next",
                 if step == Step::Welcome {
                     "Set up Ion"
-                } else if step == Step::Gateway {
+                } else if step == Step::Phone {
                     "Open Ion"
                 } else {
                     "Next"

@@ -2,8 +2,6 @@ import type { AgentProfile, ControlSnapshot, ProviderKind, Team } from '@waku/cl
 
 // Mobile controls the user's paired desktop, which runs every harness,
 // including Nebius inference and Nebius sandbox compute for team agents.
-// Shared/gateway destinations stay unavailable in this app.
-export const MOBILE_CLOUD_SERVICES = false;
 export const MOBILE_HARNESSES: ProviderKind[] = [
   'codex', 'claude', 'openCode', 'openCode2', 'amp', 'antigravity', 'cursor',
   'deepSeek', 'fx', 'grok', 'kimi', 'nebius', 'ohMyPi', 'pi',

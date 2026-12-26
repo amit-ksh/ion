@@ -1,6 +1,6 @@
 import { Inflate } from "fflate/browser";
 import { SaxesParser, type SaxesTagNS } from "saxes";
-import { workflowDocumentText } from "./gateway-workflow-document";
+import { decodeDocumentText } from "./document-file";
 
 export type OfficeTag = SaxesTagNS;
 export type OfficeScope = () => boolean;
@@ -88,7 +88,7 @@ export async function openOfficePackage(
     )
       throw new Error("Unsupported Office ZIP entry.");
     const nameBytes = bytes.subarray(p + 46, p + 46 + n),
-      name = workflowDocumentText(nameBytes);
+      name = decodeDocumentText(nameBytes);
     const parts = name.replace(/\/$/, "").split("/");
     if (
       name.startsWith("/") ||
@@ -213,7 +213,7 @@ export async function openOfficePackage(
       for (let offset = 0; offset < raw.length;) {
         let end = Math.min(offset + 8192, raw.length);
         while (end < raw.length && (raw[end]! & 0xc0) === 0x80) end--;
-        text.push(workflowDocumentText(raw.subarray(offset, end)));
+        text.push(decodeDocumentText(raw.subarray(offset, end)));
         offset = end;
         await officeYield(current);
       }

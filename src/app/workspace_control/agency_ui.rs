@@ -199,7 +199,7 @@ fn uses(agent: &AgentProfile) -> String {
 }
 
 impl Waku {
-    fn agency_on_screen(&self) -> Option<&Agency> {
+    pub(super) fn agency_on_screen(&self) -> Option<&Agency> {
         let agencies = &self.control_ui.board.snapshot().agencies;
         self.control_ui
             .agency
@@ -619,6 +619,10 @@ impl Waku {
             .child(self.render_agency_header(agency, cx))
             .child(self.render_agency_stages(agency, &theme, cx))
             .children(self.render_agency_asks(agency, &theme, cx))
+            .when(
+                agency.stage >= Stage::Launch || self.has_posts(agency.project_id),
+                |page| page.child(self.render_product(agency.project_id, &theme, cx)),
+            )
             .child(self.render_agency_crew(agency, &theme, cx))
             .child(self.render_agency_tasks(agency, &theme, cx))
             .into_any_element()
@@ -665,6 +669,7 @@ impl Waku {
                             let _ = weak.update(cx, |this, cx| {
                                 this.control_ui.agency.shown = Some(id);
                                 this.control_ui.agency.stage = None;
+                                this.refresh_product(cx);
                                 cx.notify();
                             });
                         })

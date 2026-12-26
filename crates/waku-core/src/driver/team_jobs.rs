@@ -685,7 +685,6 @@ fn bind_recovered_with(
     validate_policy(&policy)?;
     ensure!(policy.image == record.image, "Stored command image changed");
     let expected = project::body_for(coordinator, &policy, &record.request)?;
-    client.recover_operation(request, operation)?;
     let observed = client.operation_bounded(operation, record.image, 3 * 1024 * 1024)?;
     verify_original_command(&observed, &expected)?;
     coordinator.bind_recovered_job_operation(
@@ -878,7 +877,6 @@ mod tests {
             let run = store
                 .prepare(
                     PrepareRun {
-                        account_scope: None,
                         id: Uuid::new_v4(),
                         root_task_id: Uuid::new_v4(),
                         project_id: Uuid::new_v4(),

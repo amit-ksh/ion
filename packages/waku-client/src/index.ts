@@ -17,15 +17,5 @@ export * from "./transcript-presentation";
 export * from "./composer-preferences";
 export * from "./provider-probe-cache";
 
-export type * from "./gateway-automation";
-
-export * from "./gateway-portfolio";
-
-export * from "./gateway-history";
-
-export * from "./gateway-inbox";
-
-
-export * from "./gateway-notifications";
-
+export * from "./base64";
 export * from "./html-resources";

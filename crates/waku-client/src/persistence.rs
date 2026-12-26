@@ -81,8 +81,9 @@ fn default_render_math() -> bool {
     true
 }
 
+/// Nothing is sent unless a person turns it on.
 fn default_analytics_enabled() -> bool {
-    true
+    false
 }
 
 fn default_provider() -> ProviderKind {
@@ -490,7 +491,7 @@ impl PersistedState {
         Self {
             version: STATE_VERSION,
             analytics_id: Uuid::new_v4(),
-            analytics_enabled: true,
+            analytics_enabled: default_analytics_enabled(),
             projects: Vec::new(),
             sessions: Vec::new(),
             selected_project: None,
@@ -1347,7 +1348,7 @@ mod tests {
                 invalid
             );
         }
-        let resumed = Progress::new(Step::Gateway);
+        let resumed = Progress::new(Step::Phone);
         state.set_onboarding_progress(resumed);
         assert_eq!(state.onboarding_progress(), Some(resumed));
     }

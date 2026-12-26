@@ -17,10 +17,9 @@ The [ion website](https://build-with-ion.tech) provides download links when
 release artifacts are published. Older upstream download links are not ion
 releases.
 
-ion works without an account. Tasks use the agent CLIs installed and
-authenticated on your computer, and dictation runs locally. Signing in to an ion
-account is optional and only adds phone relay, shared app connections and
-publishing, which need a deployed ion gateway.
+There is no ion account and no ion server. Agents use the CLIs installed and
+signed in on your computer, and dictation runs locally. Other computers join
+over SSH, and a phone pairs over your own network.
 
 ## Supported agents
 
@@ -129,9 +128,8 @@ watcher does not need that postinstall.
 
 Computer Use requires the bundled native helper and platform permissions. Agent sessions, projects, transcripts, skills, usage,
 diffs, file editing, and the terminal run natively on Linux and Windows.
-Phone dictation can use the selected desktop daemon's local ASR, and the same
-daemon can run headlessly on an owner-managed Linux host for personal cloud
-tasks. See the [Milestone 7 setup](docs/ai-ide-plan/14-phone-asr-cloud-execution.md).
+Phone dictation is written down by the paired computer. The same daemon runs
+without a window on other computers; see [Other computers](docs/computers.md).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and checks.
 Release maintainers should also read [RELEASING.md](RELEASING.md).

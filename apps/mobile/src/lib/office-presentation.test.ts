@@ -4,10 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { strToU8, zipSync } from "fflate/browser";
 import type {
   ArtifactLibraryItem,
-  PortfolioQuery,
-  PortfolioResult,
   WakuClient,
-  WorkflowDocument,
 } from "@waku/client";
 import {
   artifactText,
@@ -15,12 +12,10 @@ import {
   validateArtifactItem,
 } from "./artifact-library";
 import {
-  readGatewayWorkflowDocument,
-  workflowDocumentMime,
-  workflowExportName,
-} from "./gateway-workflow-document";
+  documentMime,
+  documentFileName,
+} from "./document-file";
 import { prepareOfficeReading } from "./office-reading";
-import type { GatewayPairing } from "./gateway-client";
 
 const P = "http://schemas.openxmlformats.org/presentationml/2006/main";
 const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -387,10 +382,10 @@ test("direct PPTX reads verify immutable metadata/digest before reading and reta
   expect(
     visible(await prepareOfficeReading(expected.format, original, () => true)),
   ).toContain("Overview Δ 🚀");
-  expect(workflowDocumentMime("pptx")).toBe(
+  expect(documentMime("pptx")).toBe(
     "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   );
-  expect(workflowExportName(expected, "original")).toEndWith(".pptx");
+  expect(documentFileName(expected, "original")).toEndWith(".pptx");
   expect(original).toEqual(bytes);
   await expect(
     readArtifactDocument(
@@ -401,92 +396,7 @@ test("direct PPTX reads verify immutable metadata/digest before reading and reta
     ),
   ).rejects.toThrow(/metadata|digest/i);
 });
-test("gateway PPTX reads retain chunk identity, expiry/grant checks and the complete original", async () => {
-  const files = sample();
-  files["ppt/media/unread.bin"] = new Uint8Array(40000).fill(7);
-  const bytes = archive(files, true),
-    record = item(bytes),
-    run = randomUUID();
-  const document: WorkflowDocument = {
-    id: record.id,
-    name: record.name,
-    format: record.format,
-    projectId: record.projectId,
-    taskId: record.taskId,
-    bytes: record.bytes,
-    sha256: record.sha256,
-    createdAt: record.createdAt,
-    stage: 0,
-    teamRunId: randomUUID(),
-    assignmentId: randomUUID(),
-  };
-  const pairing: GatewayPairing = {
-    id: randomUUID(),
-    baseUrl: "https://gateway.example",
-    token: "fixture-only",
-    grants: ["evidenceRead"],
-    expiresAt: Date.now() + 120000,
-  };
-  const offsets: number[] = [];
-  const reader = async (query: PortfolioQuery): Promise<PortfolioResult> => {
-    if (query.kind !== "workflowDocument") throw new Error("Unexpected query");
-    offsets.push(query.query.offset);
-    const end = Math.min(query.query.offset + query.query.limit, bytes.length);
-    return {
-      kind: "workflowDocument",
-      page: {
-        runId: run,
-        document,
-        offset: query.query.offset,
-        nextOffset: end < bytes.length ? end : null,
-        data: Buffer.from(bytes.subarray(query.query.offset, end)).toString(
-          "base64",
-        ),
-      },
-      pageTruncated: false,
-      servedAt: Date.now(),
-    };
-  };
-  const original = await readGatewayWorkflowDocument(
-    pairing,
-    randomUUID(),
-    run,
-    document,
-    () => true,
-    randomUUID,
-    digest,
-    reader,
-  );
-  expect(offsets.length).toBeGreaterThan(2);
-  expect(original).toEqual(bytes);
-  expect(
-    visible(await prepareOfficeReading("pptx", original, () => true)),
-  ).toContain("Slide 1 · Hidden");
-  await expect(
-    readGatewayWorkflowDocument(
-      { ...pairing, grants: [] },
-      randomUUID(),
-      run,
-      document,
-      () => true,
-      randomUUID,
-      digest,
-      reader,
-    ),
-  ).rejects.toThrow();
-  await expect(
-    readGatewayWorkflowDocument(
-      { ...pairing, expiresAt: 1 },
-      randomUUID(),
-      run,
-      document,
-      () => true,
-      randomUUID,
-      digest,
-      reader,
-    ),
-  ).rejects.toThrow();
-});
+
 test.skipIf(!process.env.ION_PPTX_NATIVE_FIXTURE)(
   "actual native publication/export survives phone immutable verification and slide reading",
   async () => {

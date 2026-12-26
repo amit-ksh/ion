@@ -15,7 +15,9 @@ pub enum Step {
     Models,
     Apps,
     Speech,
-    Gateway,
+    /// Called `gateway` when the phone went through a server.
+    #[serde(alias = "gateway")]
+    Phone,
 }
 
 impl Step {
@@ -24,7 +26,7 @@ impl Step {
         Self::Models,
         Self::Apps,
         Self::Speech,
-        Self::Gateway,
+        Self::Phone,
     ];
 
     pub fn next(self) -> Option<Self> {
@@ -32,8 +34,8 @@ impl Step {
             Self::Welcome => Some(Self::Models),
             Self::Models => Some(Self::Apps),
             Self::Apps => Some(Self::Speech),
-            Self::Speech => Some(Self::Gateway),
-            Self::Gateway => None,
+            Self::Speech => Some(Self::Phone),
+            Self::Phone => None,
         }
     }
 
@@ -43,7 +45,7 @@ impl Step {
             Self::Models => Some(Self::Welcome),
             Self::Apps => Some(Self::Models),
             Self::Speech => Some(Self::Apps),
-            Self::Gateway => Some(Self::Speech),
+            Self::Phone => Some(Self::Speech),
         }
     }
 }

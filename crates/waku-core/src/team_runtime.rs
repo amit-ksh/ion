@@ -606,6 +606,8 @@ pub(crate) struct TeamRuntime {
     stage_jobs: Mutex<HashMap<Uuid, stages::StageJob>>,
     board_jobs: Mutex<HashMap<Uuid, board::BoardJob>>,
     control: crate::control::ControlStore,
+    /// The products' life outside their projects.
+    pub(crate) outreach: Arc<crate::outreach::Outreach>,
     harness_sessions: HarnessSessions,
     streams: Mutex<HashMap<Uuid, Stream>>,
     stopped: Mutex<HashMap<Uuid, (AssignmentLease, Option<String>)>>,
@@ -643,6 +645,7 @@ impl TeamRuntime {
     ) -> Arc<Self> {
         let (wake, wakes) = bounded(1);
         let control = coordinator.control_store();
+        let coordinator_control = coordinator.control_store();
         Arc::new(Self {
             coordinator,
             store,
@@ -653,6 +656,9 @@ impl TeamRuntime {
             jobs: Mutex::new(HashMap::new()),
             stage_jobs: Mutex::new(HashMap::new()),
             board_jobs: Mutex::new(HashMap::new()),
+            outreach: Arc::new(crate::outreach::Outreach::new(Arc::new(
+                coordinator_control,
+            ))),
             control,
             harness_sessions: HarnessSessions::default(),
             streams: Mutex::new(HashMap::new()),
@@ -672,6 +678,12 @@ impl TeamRuntime {
         self.control.release_board_claims(unix_time())?;
         self.control.release_reviews()?;
         let weak = Arc::downgrade(self);
+        let told = weak.clone();
+        self.outreach.watch(move || {
+            if let Some(runtime) = told.upgrade() {
+                runtime.tasks_changed();
+            }
+        })?;
         let wakes = self.wakes.clone();
         *scheduler = Some(
             thread::Builder::new()
@@ -858,6 +870,7 @@ impl TeamRuntime {
         }
     }
     pub(crate) fn shutdown(&self) {
+        self.outreach.stop();
         self.stopping.store(true, Ordering::Release);
         for job in self.jobs.lock().values() {
             job.cancelled.store(true, Ordering::Release);

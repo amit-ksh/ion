@@ -23,7 +23,7 @@ test("phone dictation hook handles lifecycle and native stop failure without tra
     error: child.stderr.toString(),
   }).toMatchObject({ exitCode: 0, error: "" });
   expect(JSON.parse(child.stdout.toString())).toMatchObject({
-    checks: 10,
+    checks: 9,
     transfers: 2,
     microphoneUsed: false,
   });

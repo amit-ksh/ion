@@ -76,6 +76,44 @@ users say, posts, updates and backups, a report, and what to do next.
 - Anything public, paid or hard to undo waits for your yes, whatever you chose.
 - Budgets, pauses and limits from the board apply here too.
 
+## After launch
+
+**Numbers, posts and feedback** on the Agency page shows whether the product is
+up, what it earns, what people say and which posts are ready. Under **Connect
+and follow** you decide what Ion looks at. It asks each service directly from
+your computer; keys stay in the vault of your operating system.
+
+- **Is it up.** Ion opens the address you give it every ten minutes.
+- **Posts.** The writer saves drafts in `marketing/`. Nothing goes out without
+  you: read a draft, then publish it. If the file changes after you read it, Ion
+  asks you to read it again, and nothing is posted twice.
+- **What people say.** Hacker News, Stack Overflow, App Store reviews and GitHub
+  issues need no key. Bluesky is searched once you connect it. Ion looks every
+  six hours.
+- **Revenue.** Connect Stripe with a restricted key that may only read Balance.
+  Ion refuses keys that can move money.
+
+The crew gets the same facts: whoever writes the weekly report or answers users
+starts from them.
+
+| Channel | How a post gets there |
+| --- | --- |
+| Bluesky, Mastodon, Discord, Telegram, DEV | Ion posts it when you say so, with your own key |
+| X, LinkedIn, Reddit, Hacker News, Product Hunt | Your browser opens with the text filled in |
+
+A draft is a Markdown file that starts with where it goes:
+
+```markdown
+---
+to: bluesky, linkedin
+title: Maps without a signal
+when: 2027-01-12
+image: ../pictures/map.png
+---
+
+Maps now work where the signal does not.
+```
+
 ## Make it yours
 
 Add `.ion/agency.json` to a project to bring your own crew and plan. Start from

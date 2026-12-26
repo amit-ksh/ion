@@ -326,8 +326,6 @@ export default function WorkScreen() {
         onPress={() => { setAddOpen(false); router.push('/agent-editor'); }} />
       <SheetRow label="New team" description="Pick a lead and the agents that report to it" leading={<SheetIcon name="group_add" />}
         onPress={() => { setAddOpen(false); router.push('/team-editor'); }} />
-      <SheetRow label="Apps" description="Connect the accounts your agents use" leading={<SheetIcon name="extension" />}
-        onPress={() => { setAddOpen(false); router.push('/apps'); }} />
     </Sheet>
   </>;
 

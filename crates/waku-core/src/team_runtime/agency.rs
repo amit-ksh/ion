@@ -156,6 +156,15 @@ impl TeamRuntime {
         )
     }
 
+    /// What is known about a launched product, for the tasks of its agency.
+    pub(super) fn product_digest(&self, task: &BoardTask) -> Option<String> {
+        let agency = self.control.agency_of_task(task.id).ok()??;
+        let launched = agency.task(task.id)?.stage >= waku_protocol::agency::Stage::Launch;
+        launched
+            .then(|| self.outreach.digest(agency.project_id))
+            .flatten()
+    }
+
     fn task_conversation(&self, task: &BoardTask) -> Result<Option<AgentSession>> {
         let Some(thread) = task.thread else {
             return Ok(None);

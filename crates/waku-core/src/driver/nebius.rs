@@ -45,8 +45,6 @@ enum Command {
 #[derive(Default, Serialize, Deserialize)]
 struct Journal {
     messages: Vec<Value>,
-    #[serde(default)]
-    managed_workspace: Option<String>,
     /// Written before a workspace mutation. On restart, require review rather
     /// than guessing whether the effect happened and risking a duplicate.
     pending_effect: Option<String>,
@@ -104,15 +102,6 @@ impl NebiusDriver {
         };
         let connection = crate::model_servers::connect(options.model.as_deref())?;
         let key = connection.inference;
-        let account_scope = waku_credentials::cloud::status()
-            .ok()
-            .filter(|s| s.signed_in)
-            .and_then(|s| s.workspace_id);
-        bind_journal_account(
-            &mut journal,
-            key.workspace_id().or(account_scope.as_deref()),
-            resuming,
-        )?;
         persist(&journal_path, &journal)?;
         reconcile_incomplete_calls(&cwd, &journal_path, &mut journal)?;
         let client = reqwest::blocking::Client::builder()
@@ -1167,22 +1156,6 @@ fn journal_path(id: Uuid) -> Result<PathBuf> {
     Ok(directory.join(format!("{id}.json")))
 }
 
-fn bind_journal_account(
-    journal: &mut Journal,
-    workspace: Option<&str>,
-    resuming: bool,
-) -> Result<()> {
-    if resuming && (!journal.messages.is_empty() || journal.pending_effect.is_some()) {
-        anyhow::ensure!(
-            journal.managed_workspace.as_deref() == workspace,
-            "This conversation belongs to a different inference account; sign in to its original account or start a new task"
-        );
-    } else {
-        journal.managed_workspace = workspace.map(str::to_owned);
-    }
-    Ok(())
-}
-
 fn persist(path: &Path, journal: &Journal) -> Result<()> {
     let staging = path.with_extension("json.pending");
     fs::write(&staging, serde_json::to_vec(journal)?)?;
@@ -1579,23 +1552,4 @@ mod tests {
             fs::remove_dir_all(root).unwrap();
         }
     }
-}
-#[test]
-fn resumed_conversation_cannot_switch_managed_accounts_or_credentials() {
-    let mut journal = Journal::default();
-    let owner = "a".repeat(64);
-    let other = "b".repeat(64);
-    bind_journal_account(&mut journal, Some(&owner), false).unwrap();
-    journal
-        .messages
-        .push(json!({"role":"user","content":"private conversation"}));
-    let bytes = serde_json::to_vec(&journal).unwrap();
-    let mut journal: Journal = serde_json::from_slice(&bytes).unwrap();
-    bind_journal_account(&mut journal, Some(&owner), true).unwrap();
-    assert!(bind_journal_account(&mut journal, Some(&other), true).is_err());
-    assert!(bind_journal_account(&mut journal, None, true).is_err());
-    let mut legacy = Journal::default();
-    legacy.messages = journal.messages;
-    assert!(bind_journal_account(&mut legacy, Some(&owner), true).is_err());
-    bind_journal_account(&mut legacy, None, true).unwrap();
 }

@@ -1,15 +1,11 @@
-import type { WorkflowDocument } from "@waku/client";
-import {
-  workflowExportName,
-  workflowDocumentMime,
-} from "./gateway-workflow-document";
+import { documentFileName, documentMime, type ExportedDocument } from "./document-file";
 export async function exportWorkflowDocument(
-  record: Pick<WorkflowDocument, "name" | "format" | "id">,
+  record: ExportedDocument,
   bytes: Uint8Array,
   current: () => boolean,
 ): Promise<void> {
   if (!current()) throw new Error("Document export scope changed");
-  const mime = workflowDocumentMime(record.format);
+  const mime = documentMime(record.format);
   const url = URL.createObjectURL(
     new Blob([bytes.slice().buffer], { type: mime }),
   );
@@ -17,7 +13,7 @@ export async function exportWorkflowDocument(
     if (!current()) throw new Error("Document export scope changed");
     const link = document.createElement("a");
     link.href = url;
-    link.download = workflowExportName(record, Date.now().toString());
+    link.download = documentFileName(record, Date.now().toString());
     document.body.appendChild(link);
     link.click();
     link.remove();

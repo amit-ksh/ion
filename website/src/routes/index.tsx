@@ -242,7 +242,7 @@ function Local() {
         <div className="mt-14 grid grid-cols-1 gap-x-10 gap-y-14 lg:grid-cols-12">
           <dl className="grid grid-cols-1 content-start gap-y-6 lg:col-span-7">
             {[
-              ['Account', 'None. Signing in is optional, and only adds a phone relay, shared app connections and publishing.'],
+              ['Account', 'None. There is nothing to sign in to, and no Ion server.'],
               ['Your work', 'Projects, conversations, the board and budgets are files on your computer.'],
               ['Network', 'Agents talk to their own providers, as they do in a terminal. Official builds may send anonymous usage counts, never your work, and one switch in Settings turns that off.'],
               ['Models', 'Bring a model of your own: Ion’s built-in agent works with Ollama, LM Studio and any OpenAI-compatible server, at no cost.'],
@@ -378,7 +378,7 @@ function Downloads({ publishedCount }: { publishedCount: number }) {
 
 const QUESTIONS: Array<[string, string]> = [
   ['Is Ion free?', 'Yes. Ion is open source under GPL-3.0, with no subscription and no paid tier. You keep paying for the agent plans you choose to use, exactly as you do today.'],
-  ['Do I need an account?', 'No. Ion uses the agent CLIs installed and signed in on your computer. An Ion account is optional, and only adds a phone relay, shared app connections and publishing.'],
+  ['Do I need an account?', 'No. Ion uses the agent CLIs installed and signed in on your computer. There is no Ion account and no Ion server.'],
   [
     'Which agents does Ion run?',
     'Ion finds Amp, Claude Code, Codex CLI, Cursor CLI, Fx, Grok Build, Kimi Code, OpenCode and Pi. All of them run ordinary tasks. Some cannot join a team yet; they still work on their own and in loops.',
@@ -386,7 +386,7 @@ const QUESTIONS: Array<[string, string]> = [
   ['Can I use more than one Claude or Codex plan?', 'Yes. Add each login once and choose it per task or agent. A conversation stays with the account that started it. Ion never switches accounts by itself, and each provider’s own terms still apply.'],
   ['Can an agent break my project?', 'Loops and board tasks work in their own Git worktree and leave your files alone until you merge. In a folder without Git there is no separate copy, so only one board task runs there at a time. How much an agent may do without asking is your choice.'],
   ['Where does my work go?', 'It stays on your computer. Agents send what they need to their own providers, as they do in a terminal. Desktop dictation never leaves the machine.'],
-  ['What does the Android app connect to?', 'Your own desktop, or a gateway you run. It is a companion, not a separate IDE. Phone dictation is written down by that desktop.'],
+  ['What does the Android app connect to?', 'Your own desktop, on your network or over a private network such as Tailscale. It is a companion, not a separate IDE. Phone dictation is written down by that desktop.'],
   ['How do I install Ion on Android?', 'Download the latest APK from this page, then open it in your phone’s Files app. Allow installation from that source if Android asks. Install it over your existing Ion app to keep its settings. The download is for ARM64 phones running Android 7.0 or newer.'],
   ['What happened to Nebius?', 'It is now one optional model provider among others. If you have a Token Factory key, it keeps working. Ion no longer needs it for anything, and Ion is not a Nebius product.'],
   ['Why can’t I download Ion yet?', 'The Windows and Android builds are verified locally, but no public download URL is published. The buttons switch on as soon as a verified HTTPS release URL is configured.'],

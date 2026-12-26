@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { CloudAccountSection } from '@/components/cloud-account-section';
 import { useScreenHeaderInset } from '@/components/screen-header';
 import { WorkbenchCard, WorkbenchRow } from '@/components/workbench';
 import { useTheme } from '@/hooks/use-theme';
@@ -10,12 +9,10 @@ export default function SettingsScreen() {
   const theme = useTheme();
   const header = useScreenHeaderInset();
   return <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={[styles.content, { paddingTop: header + 12 }]}>
-    <WorkbenchCard><CloudAccountSection /></WorkbenchCard>
     <View style={styles.group}>
       <Text accessibilityRole="header" style={[styles.section, { color: theme.textTertiary }]}>Workspace</Text>
       <WorkbenchCard flush>
         <WorkbenchRow label="Computers" icon={{ android: 'devices', web: 'devices' }} onPress={() => router.push('/daemons')} />
-        <WorkbenchRow label="Apps" icon={{ android: 'extension', web: 'extension' }} onPress={() => router.push('/apps')} />
         <WorkbenchRow label="Dictation" icon={{ android: 'mic', web: 'mic' }} onPress={() => router.push('/speech')} />
       </WorkbenchCard>
     </View>

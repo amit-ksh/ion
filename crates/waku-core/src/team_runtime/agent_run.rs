@@ -129,7 +129,6 @@ impl TeamRuntime {
                 provider_cursor: cursor,
             },
             driver::WorkspaceContext {
-                account_scope: None,
                 task_id: thread,
                 project_id,
                 control_path: self.control.path(),
