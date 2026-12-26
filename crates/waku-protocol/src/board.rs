@@ -162,7 +162,7 @@ impl WorkBudgetStatus {
     }
 }
 
-#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize, TS)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct Board {
     pub goals: Vec<Goal>,
@@ -170,6 +170,9 @@ pub struct Board {
     /// Agents that start nothing new until a person resumes them.
     pub paused_agents: Vec<Uuid>,
     pub budgets: Vec<WorkBudgetStatus>,
+    /// The products an agency works on, with its crew and plan.
+    #[serde(default)]
+    pub agencies: Vec<crate::agency::Agency>,
 }
 
 #[cfg(test)]

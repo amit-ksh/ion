@@ -6,13 +6,23 @@ use super::*;
 use crate::control::ClaimedTask;
 use waku_protocol::handoff::handoff_note;
 
-const MAX_BOARD_JOBS: usize = 4;
+pub(super) const MAX_BOARD_JOBS: usize = 4;
 
 pub(super) struct BoardJob {
     pub cancelled: Arc<AtomicBool>,
     /// Set when the agent edits this project's folder itself.
     direct: Option<Uuid>,
     thread: JoinHandle<()>,
+}
+impl BoardJob {
+    /// Work that changes no files of its own.
+    pub(super) fn reading(cancelled: Arc<AtomicBool>, thread: JoinHandle<()>) -> Self {
+        Self {
+            cancelled,
+            direct: None,
+            thread,
+        }
+    }
 }
 
 /// What the agent reads first. A follow-up in the same conversation needs only
@@ -237,7 +247,7 @@ impl TeamRuntime {
         )
     }
 
-    fn project_path(&self, id: Uuid) -> Result<PathBuf> {
+    pub(super) fn project_path(&self, id: Uuid) -> Result<PathBuf> {
         self.state
             .lock()
             .projects

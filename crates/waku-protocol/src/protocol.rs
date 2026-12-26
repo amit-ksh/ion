@@ -19,7 +19,7 @@ use crate::usage::PlanUsage;
 use crate::usage_history::{UsageHistory, UsageWindow};
 use crate::workspace::{WorkspaceOperation, WorkspaceResult};
 
-pub const PROTOCOL_VERSION: u32 = 57;
+pub const PROTOCOL_VERSION: u32 = 58;
 pub const MAX_WIRE_MESSAGE_BYTES: usize = 48 * 1024 * 1024;
 pub const DAEMON_TOKEN_ENV: &str = "WAKU_DAEMON_TOKEN";
 pub const DAEMON_ADDRESS_ENV: &str = "WAKU_DAEMON_ADDRESS";
@@ -445,6 +445,30 @@ pub enum Command {
     /// path there, or an `https` or `ssh` Git address.
     PrepareProject {
         source: String,
+    },
+    /// Make an empty project folder with version history.
+    CreateProject {
+        name: String,
+    },
+    /// Put a crew to work on a project; see [`crate::agency`].
+    StartAgency {
+        start: crate::agency::AgencyStart,
+    },
+    /// Go on to the next stage, after a person has seen this one.
+    OpenNextStage {
+        project_id: Uuid,
+    },
+    PauseAgency {
+        project_id: Uuid,
+        paused: bool,
+    },
+    SetAgencyAutonomy {
+        project_id: Uuid,
+        autonomy: crate::agency::Autonomy,
+    },
+    /// End the plan. Its agents, tasks and files stay.
+    EndAgency {
+        project_id: Uuid,
     },
     /// Where another computer can get a project's code.
     ReadProjectOrigin {

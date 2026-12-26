@@ -872,6 +872,36 @@ impl Backend for WakuBackend {
             Command::PrepareProject { source } => Ok(ResponsePayload::ProjectFolder {
                 path: crate::project_folder::prepare(&source)?,
             }),
+            Command::CreateProject { name } => Ok(ResponsePayload::ProjectFolder {
+                path: crate::project_folder::create(&name)?,
+            }),
+            Command::StartAgency { start } => {
+                let project = self.project_path(start.project_id)?;
+                let plan = crate::project_folder::agency_plan(&project)?;
+                crate::delivery::ensure_history(&project)?;
+                self.control
+                    .start_agency(&start, &plan, crate::model::unix_time())?;
+                self.board_changed()
+            }
+            Command::OpenNextStage { project_id } => {
+                self.control.open_next_stage(project_id)?;
+                self.board_changed()
+            }
+            Command::PauseAgency { project_id, paused } => {
+                self.control.pause_agency(project_id, paused)?;
+                self.board_changed()
+            }
+            Command::SetAgencyAutonomy {
+                project_id,
+                autonomy,
+            } => {
+                self.control.set_agency_autonomy(project_id, autonomy)?;
+                self.board_changed()
+            }
+            Command::EndAgency { project_id } => {
+                self.control.end_agency(project_id)?;
+                self.board_changed()
+            }
             Command::ReadProjectOrigin { project_id } => Ok(ResponsePayload::ProjectOrigin {
                 origin: crate::project_folder::origin(&self.project_path(project_id)?),
             }),
@@ -1059,6 +1089,18 @@ impl Backend for WakuBackend {
                 if state == waku_protocol::board::BoardState::Ready {
                     let task = self.control.board_task(id)?;
                     self.check_agent_ready(task.project_id, task.owner)?;
+                }
+                // Accepting an agency's work also brings it into the project.
+                if state == waku_protocol::board::BoardState::Done
+                    && self.control.agency_of_task(id)?.is_some()
+                {
+                    if let Some(files) = self.team_runtime.accept_agency_task(id)? {
+                        anyhow::bail!(
+                            "The project changed the same lines in {}. Send the task back and ask its agent to bring both together",
+                            files.join(", ")
+                        );
+                    }
+                    return self.board_changed();
                 }
                 self.control.move_board_task(
                     id,
@@ -3081,6 +3123,12 @@ fn handle_driver_command(
         | Command::RemoveGoal { .. }
         | Command::SaveBoardTask { .. }
         | Command::MoveBoardTask { .. }
+        | Command::CreateProject { .. }
+        | Command::StartAgency { .. }
+        | Command::OpenNextStage { .. }
+        | Command::PauseAgency { .. }
+        | Command::SetAgencyAutonomy { .. }
+        | Command::EndAgency { .. }
         | Command::StopBoardTask { .. }
         | Command::RemoveBoardTask { .. }
         | Command::PauseAgent { .. }

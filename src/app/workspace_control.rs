@@ -24,6 +24,7 @@ use waku_client::teams::{
     AgentAccess, AgentExecution, AssignmentStatus, ExecutionEnvironment, TeamRunSnapshot,
     TeamRunStatus, TeamRunSummary,
 };
+mod agency_ui;
 pub(super) mod app_icons;
 mod artifacts_ui;
 mod automation_ui;
@@ -80,6 +81,7 @@ fn account_is_active(this: &Waku, config: &str) -> bool {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub(super) enum Page {
+    Agency,
     Board,
     Decisions,
     Tasks,
@@ -94,6 +96,7 @@ pub(super) enum Page {
 impl Page {
     pub fn label(self) -> &'static str {
         match self {
+            Self::Agency => "Agency",
             Self::Board => "Board",
             Self::Decisions => "Decisions",
             Self::Tasks => "Conversations",
@@ -108,6 +111,7 @@ impl Page {
     }
     pub fn icon(self) -> &'static str {
         match self {
+            Self::Agency => "icons/users.svg",
             Self::Board => "icons/list.svg",
             Self::Decisions => "icons/check.svg",
             Self::Tasks => "icons/list.svg",
@@ -147,6 +151,7 @@ enum FormKind {
     Routine,
 }
 pub(super) struct ControlUi {
+    agency: agency_ui::AgencyUi,
     artifacts: artifacts_ui::ArtifactsUi,
     hosting: hosting_ui::HostingUi,
     remote: remote_ui::RemoteUi,
@@ -361,6 +366,7 @@ struct Notice {
 impl ControlUi {
     pub fn new(window: &mut Window, cx: &mut App) -> Self {
         Self {
+            agency: agency_ui::AgencyUi::new(window, cx),
             artifacts: artifacts_ui::ArtifactsUi::new(window, cx),
             hosting: hosting_ui::HostingUi::new(window, cx),
             remote: remote_ui::RemoteUi::new(cx),
@@ -1130,7 +1136,7 @@ impl Waku {
         self.control_ui.form = None;
         self.control_ui.error = None;
         self.control_ui.list.scroll_to_reveal_item(0);
-        if page == Page::Board {
+        if matches!(page, Page::Agency | Page::Board) {
             self.refresh_board(cx);
         }
         if page == Page::Artifacts {
@@ -1763,19 +1769,20 @@ impl Waku {
             .flex_col()
             .gap(px(1.0));
         for (index, page) in [
+            Page::Agency,
             Page::Board,
             Page::Decisions,
-            Page::Teams,
-            Page::Routines,
-            Page::Workflows,
             Page::Artifacts,
+            Page::Teams,
+            Page::Workflows,
+            Page::Routines,
             Page::Apps,
             Page::Harnesses,
         ]
         .into_iter()
         .enumerate()
         {
-            if index == 0 || page == Page::Apps {
+            if index == 0 || page == Page::Teams {
                 nav = nav.child(
                     div()
                         .mt(px(12.0))
@@ -1784,7 +1791,7 @@ impl Waku {
                         .text_meta()
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(theme.text_tertiary)
-                        .child(if index == 0 { "Work" } else { "Workspace" }),
+                        .child(if index == 0 { "Work" } else { "Set up" }),
                 );
             }
             let selected = self.control_ui.page == Some(page);
@@ -1825,8 +1832,12 @@ impl Waku {
                         )),
                 )
                 .child(div().min_w_0().truncate().child(label));
-            let waiting = self.waiting_decisions();
-            if page == Page::Decisions && waiting > 0 {
+            let waiting = match page {
+                Page::Agency => self.agency_asks(),
+                Page::Decisions => self.waiting_decisions() as usize,
+                _ => 0,
+            };
+            if waiting > 0 {
                 button = button.child(
                     div()
                         .ml_auto()
@@ -2266,6 +2277,9 @@ impl Waku {
         }
         if page == Page::Artifacts {
             return self.render_artifacts_page(window, cx);
+        }
+        if page == Page::Agency {
+            return self.render_agency_page(cx);
         }
         if page == Page::Board {
             return self.render_board_page(window, cx);

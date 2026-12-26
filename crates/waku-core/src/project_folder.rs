@@ -13,6 +13,23 @@ pub(crate) fn prepare(source: &str) -> Result<PathBuf> {
     let home = dirs::home_dir().context("This computer has no home folder")?;
     prepare_in(source, &home)
 }
+/// Makes a new project folder and returns it.
+pub(crate) fn create(name: &str) -> Result<PathBuf> {
+    let home = dirs::home_dir().context("This computer has no home folder")?;
+    let mut slug = String::new();
+    for c in name.trim().chars().flat_map(char::to_lowercase) {
+        if c.is_alphanumeric() {
+            slug.push(c);
+        } else if !slug.is_empty() && !slug.ends_with('-') {
+            slug.push('-');
+        }
+    }
+    let slug: String = slug.trim_end_matches('-').chars().take(60).collect();
+    ensure!(!slug.is_empty(), "Give the project a name");
+    let folder = home.join(FOLDER).join(slug);
+    crate::delivery::create_project(&folder, name)?;
+    Ok(folder)
+}
 fn prepare_in(source: &str, home: &Path) -> Result<PathBuf> {
     let source = source.trim();
     ensure!(!source.is_empty(), "Enter a folder or a Git address");
@@ -68,6 +85,20 @@ fn repository_name(source: &str) -> Result<Option<String>> {
         "This Git address names no repository"
     );
     Ok(Some(name.to_owned()))
+}
+/// The project's own agency, or the one that ships with Ion.
+pub(crate) fn agency_plan(project: &Path) -> Result<waku_protocol::agency::Blueprint> {
+    use waku_protocol::agency::{AGENCY_FILE, Blueprint, MAX_AGENCY_FILE};
+    let file = project.join(AGENCY_FILE);
+    let Ok(metadata) = std::fs::symlink_metadata(&file) else {
+        return Ok(Blueprint::shipped());
+    };
+    ensure!(
+        metadata.is_file() && metadata.len() <= MAX_AGENCY_FILE,
+        "{AGENCY_FILE} has to be an ordinary file of at most 256 KiB"
+    );
+    Blueprint::parse(&std::fs::read_to_string(&file)?)
+        .map_err(|error| anyhow::anyhow!("{AGENCY_FILE}: {error}"))
 }
 /// The Git address another computer can clone `project` from.
 pub(crate) fn origin(project: &Path) -> Option<ProjectOrigin> {

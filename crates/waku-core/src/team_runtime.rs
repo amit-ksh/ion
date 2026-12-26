@@ -24,6 +24,7 @@ use std::{
 };
 use uuid::Uuid;
 use waku_protocol::{control::AgentProfile, model::*, teams::*};
+mod agency;
 mod agent_run;
 mod board;
 mod projection;
@@ -669,6 +670,7 @@ impl TeamRuntime {
         ensure!(scheduler.is_none(), "Teams dispatcher already started");
         *self.publisher.lock() = Some(publisher);
         self.control.release_board_claims(unix_time())?;
+        self.control.release_reviews()?;
         let weak = Arc::downgrade(self);
         let wakes = self.wakes.clone();
         *scheduler = Some(
@@ -956,6 +958,7 @@ impl TeamRuntime {
             }
             self.poll_stages()?;
             self.poll_board()?;
+            self.poll_agencies()?;
         }
         let runs = self.coordinator.dispatch_runs(*after, 32)?;
         if runs.is_empty() {

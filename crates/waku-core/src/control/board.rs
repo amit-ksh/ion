@@ -96,7 +96,7 @@ fn task(row: &rusqlite::Row<'_>) -> rusqlite::Result<BoardTask> {
         updated_at: row.get(13)?,
     })
 }
-fn find_task(db: &Connection, id: Uuid) -> Result<Option<BoardTask>> {
+pub(super) fn find_task(db: &Connection, id: Uuid) -> Result<Option<BoardTask>> {
     Ok(db
         .query_row(
             &format!("SELECT {TASK} FROM ion_board_tasks WHERE id=?"),
@@ -155,7 +155,7 @@ fn check_parent(db: &Connection, edit: &BoardTaskEdit) -> Result<()> {
     }
     Ok(())
 }
-fn agent_exists(db: &Connection, id: Uuid) -> Result<bool> {
+pub(super) fn agent_exists(db: &Connection, id: Uuid) -> Result<bool> {
     Ok(db.query_row(
         "SELECT EXISTS(SELECT 1 FROM ion_control_records WHERE id=? AND kind='agent')",
         [id.to_string()],
@@ -273,6 +273,10 @@ impl ControlStore {
                 .query_map([], |row| id(row, 0))?
                 .collect::<rusqlite::Result<_>>()?,
             budgets: budgets(&db, now)?,
+            agencies: super::agency::load_all(&db)?
+                .into_iter()
+                .filter(|agency| project.as_ref().is_none_or(|id| agency.project_id.to_string() == *id))
+                .collect(),
         })
     }
 
@@ -731,7 +735,7 @@ impl ControlStore {
     }
 }
 
-fn set_state(db: &Connection, id: Uuid, state: BoardState, now: u64) -> Result<()> {
+pub(super) fn set_state(db: &Connection, id: Uuid, state: BoardState, now: u64) -> Result<()> {
     db.execute(
         "UPDATE ion_board_tasks SET state=?,note=CASE WHEN ?1 IN ('ready','backlog') THEN NULL ELSE note END,revision=revision+1,updated_at=? WHERE id=?",
         params![tag(state)?, now, id.to_string()],
@@ -742,7 +746,7 @@ fn set_state(db: &Connection, id: Uuid, state: BoardState, now: u64) -> Result<(
         unwake(db, id)
     }
 }
-fn block(db: &Connection, id: Uuid, note: &str, now: u64) -> Result<()> {
+pub(super) fn block(db: &Connection, id: Uuid, note: &str, now: u64) -> Result<()> {
     db.execute(
         "UPDATE ion_board_tasks SET state='blocked',note=?,revision=revision+1,updated_at=? WHERE id=?",
         params![note, now, id.to_string()],

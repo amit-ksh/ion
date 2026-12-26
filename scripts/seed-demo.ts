@@ -220,6 +220,76 @@ const board: Row[] = [
   [8, "Dark maps", "done", "Designer", polish, "", 420, "Contrast is at least 4.5 to 1 everywhere."],
 ];
 
+// ------------------------------------------------------------------ agency
+
+/** One product in the middle of being built, with the crew that ships with Ion. */
+const blueprint = JSON.parse(readFileSync(join(root, "crates/waku-protocol/src/agency/blueprint.json"), "utf8")) as {
+  roles: Array<{ role: string; name: string; reportsTo?: string; expertise: string; instructions: string; result: string; strength: string }>;
+  tasks: Array<{ key: string; stage: string; role: string; title: string; detail: string; after?: string[]; careful?: boolean; everyDays?: number }>;
+};
+const product = projects[2]!;
+const crew = blueprint.roles.map(({ role, reportsTo }) => ({
+  role,
+  agentId: id(`crew:${role}`),
+  reportsTo: reportsTo ? id(`crew:${reportsTo}`) : null,
+}));
+const crewAgents = blueprint.roles.map((role) => ({
+  kind: "agent",
+  id: id(`crew:${role.role}`),
+  name: role.name,
+  expertise: role.expertise,
+  instructions: role.instructions,
+  expectedOutput: role.result,
+  provider: ["tester", "security"].includes(role.role) ? "codex" : "claude",
+  model: ["tester", "security"].includes(role.role) ? null : { strong: "opus", balanced: "sonnet", fast: "haiku" }[role.strength],
+  maxParallelTasks: 2,
+}));
+const crewTeam = {
+  kind: "team",
+  id: id("crew"),
+  name: "Agency",
+  objective: "Take a product from an idea to launch, and look after it.",
+  members: crew.map((member) => ({ agentId: member.agentId, parentId: member.reportsTo })),
+};
+const stages = ["idea", "design", "build", "check", "launch", "grow", "care"];
+const built: typeof blueprint.tasks = [
+  { key: "notes", stage: "build", role: "engineer", title: "Keep notes without a signal", detail: "" },
+  { key: "sync", stage: "build", role: "engineer", title: "Bring notes together when back online", detail: "", after: ["notes"] },
+  { key: "signin", stage: "build", role: "engineer", title: "Let people sign in", detail: "", after: ["notes"] },
+  { key: "share", stage: "build", role: "engineer", title: "Share a notebook with a friend", detail: "", after: ["sync", "signin"] },
+];
+const plan = blueprint.tasks.flatMap((task) => (task.key === "build" ? built : [task]));
+const planned = plan.map((task, index) => ({
+  ...task,
+  number: index + 1,
+  id: id(`agency:${task.key}`),
+  state:
+    ["idea", "design"].includes(task.stage) || task.key === "notes" ? "done" : task.key === "sync" ? "working" : task.key === "signin" ? "blocked" : "backlog",
+  note: task.key === "signin" ? "Two ways would work: passkeys only, or passkeys and a link by email. Passkeys alone are simpler and safer, but some older phones cannot use them. Which do you want?" : null,
+}));
+const agency = {
+  projectId: product.id,
+  idea: "A notebook for people who work outdoors. It has to work without a signal, take photos and places along with the text, and bring everything together once there is a connection.",
+  autonomy: "everyStage",
+  stage: "build",
+  waiting: false,
+  paused: false,
+  teamId: crewTeam.id,
+  crew,
+  tasks: planned.map((task) => ({
+    taskId: task.id,
+    stage: task.stage,
+    after: (task.after ?? []).map((key) => id(`agency:${key}`)),
+    careful: task.careful ?? false,
+    plans: null,
+    everyDays: task.everyDays ?? null,
+    rounds: 0,
+    review: null,
+    doneAt: task.state === "done" ? minutes(600) : null,
+  })),
+  startedAt: minutes(5000),
+};
+
 // ----------------------------------------------------------- conversations
 
 type Activity = { kind: string; title: string; detail?: string; output?: string; args?: object };
@@ -327,8 +397,8 @@ app.close();
 const control = new Database(join(folder, "ion-control.db"));
 control.run("PRAGMA busy_timeout = 10000");
 control.transaction(() => {
-  for (const table of ["ion_control_records", "ion_board_tasks", "ion_goals"]) control.run(`DELETE FROM ${table}`);
-  for (const record of [...agents, team, ...loops]) {
+  for (const table of ["ion_control_records", "ion_board_tasks", "ion_goals", "ion_agencies"]) control.run(`DELETE FROM ${table}`);
+  for (const record of [...agents, team, ...loops, ...crewAgents, crewTeam]) {
     control.run("INSERT INTO ion_control_records(id, kind, body) VALUES (?, ?, ?)", [record.id, record.kind, JSON.stringify(record)]);
   }
   control.run("UPDATE ion_control_revision SET revision = revision + 1");
@@ -344,6 +414,16 @@ control.transaction(() => {
       [id(`task:${number}`), number, trailhead.id, goal, title, detail, state, owner ? by(owner) : null, note, minutes(age + 600), minutes(age)],
     );
   }
+  for (const stage of stages) {
+    control.run("INSERT INTO ion_goals(id, project_id, title, detail, done, created_at) VALUES (?, ?, ?, '', 0, ?)", [id(`stage:${stage}`), product.id, stage[0]!.toUpperCase() + stage.slice(1), minutes(5000)]);
+  }
+  for (const task of planned) {
+    control.run(
+      "INSERT INTO ion_board_tasks(id, number, project_id, goal_id, parent_id, title, detail, state, owner, thread, note, feedback, claim, revision, created_at, updated_at) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, NULL, ?, NULL, NULL, 1, ?, ?)",
+      [task.id, task.number, product.id, id(`stage:${task.stage}`), task.title, task.detail, task.state, id(`crew:${task.role}`), task.note, minutes(5000), minutes(task.state === "done" ? 600 : 12)],
+    );
+  }
+  control.run("INSERT INTO ion_agencies(project_id, body) VALUES (?, ?)", [product.id, JSON.stringify(agency)]);
   // Nobody starts by themselves: this copy is for looking, not for working.
   for (const { id: agentId } of agents) control.run("INSERT OR IGNORE INTO ion_paused_agents(agent_id) VALUES (?)", [agentId]);
 })();

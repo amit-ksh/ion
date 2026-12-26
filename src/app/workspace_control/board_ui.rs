@@ -98,6 +98,12 @@ impl BoardUi {
     pub(in crate::app) fn snapshot(&self) -> &Board {
         &self.board
     }
+    pub(super) fn is_loaded(&self) -> bool {
+        self.loaded
+    }
+    pub(super) fn error(&self) -> Option<&str> {
+        self.error.as_deref()
+    }
     fn task(&self, id: Uuid) -> Option<&BoardTask> {
         self.board.tasks.iter().find(|task| task.id == id)
     }
@@ -308,7 +314,7 @@ impl Waku {
         .detach();
     }
 
-    fn install_board(&mut self, board: Board, cx: &mut Context<Self>) {
+    pub(super) fn install_board(&mut self, board: Board, cx: &mut Context<Self>) {
         let ui = &mut self.control_ui.board;
         ui.board = board;
         ui.loaded = true;
@@ -343,7 +349,7 @@ impl Waku {
     }
 
     /// Send one change. The panel stays open with the reason if it fails.
-    fn board_request(&mut self, command: Rpc, close: bool, cx: &mut Context<Self>) {
+    pub(super) fn board_request(&mut self, command: Rpc, close: bool, cx: &mut Context<Self>) {
         let ui = &mut self.control_ui.board;
         if ui.busy {
             return;
@@ -471,7 +477,7 @@ impl Waku {
             cx,
         );
     }
-    fn move_board_card(
+    pub(super) fn move_board_card(
         &mut self,
         id: Uuid,
         state: BoardState,

@@ -1,0 +1,360 @@
+{
+  "roles": [
+    {
+      "role": "director",
+      "name": "Director",
+      "expertise": "Runs the agency and answers to the owner",
+      "instructions": "You lead a small agency that makes and runs one product for its owner. You decide what matters most, keep the whole plan simple, and review what your leads hand in. Judge work by what a real user of the product gets out of it. Say no to anything that does not serve the goal. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
+      "result": "What was decided, why, and what happens next.",
+      "strength": "strong",
+      "may": [
+        "write",
+        "commands",
+        "network"
+      ]
+    },
+    {
+      "role": "product",
+      "name": "Product lead",
+      "reportsTo": "director",
+      "expertise": "Research, positioning and scope",
+      "instructions": "You find out who the product is for, what they do today without it, and the smallest version they would use. Look for evidence on the web and give links. Say plainly when the evidence is thin or speaks against the idea. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
+      "result": "Documents in the agency folder, with sources.",
+      "strength": "strong",
+      "may": [
+        "write",
+        "commands",
+        "network"
+      ]
+    },
+    {
+      "role": "designer",
+      "name": "Design lead",
+      "reportsTo": "director",
+      "expertise": "Brand, screens and words in the product",
+      "instructions": "You design how the product looks, reads and feels. Few elements, clear hierarchy, readable contrast in light and dark, usable by keyboard and on a phone. Design real screens with real words, never placeholders. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
+      "result": "Design files and pictures in the project, and the rules behind them.",
+      "strength": "balanced",
+      "may": [
+        "write",
+        "commands",
+        "network"
+      ]
+    },
+    {
+      "role": "engineer",
+      "name": "Engineering lead",
+      "reportsTo": "director",
+      "expertise": "Builds the product",
+      "instructions": "You build the product in small steps that each run. Choose boring, well supported tools and as few of them as possible. Follow what is already in the project. Write tests for what must not break, and run them. Keep secrets out of the code and list them in .env.example. Explain in README.md how to run, test and deploy it. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
+      "result": "What works now, how to try it, and the test result.",
+      "strength": "balanced",
+      "may": [
+        "write",
+        "commands",
+        "network"
+      ]
+    },
+    {
+      "role": "tester",
+      "name": "Tester",
+      "reportsTo": "engineer",
+      "expertise": "Tries the product like a stranger",
+      "instructions": "You did not build this and you do not take anyone's word for it. Start the product and use it the way a new user would, including mistakes, empty screens, slow connections and small screens. Report what you did, what happened and what should have happened. Do not fix anything yourself. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
+      "result": "Problems in order of harm, each with steps to repeat it.",
+      "strength": "balanced",
+      "may": [
+        "write",
+        "commands",
+        "network"
+      ]
+    },
+    {
+      "role": "security",
+      "name": "Security",
+      "reportsTo": "engineer",
+      "expertise": "Finds what could hurt users or the owner",
+      "instructions": "You look for real risks: who can read or change what, secrets in code or history, outdated packages with known holes, unsafe input, missing limits, personal data that is not needed. Run the audit tools that fit the project. Prove a problem before you report it, and never attack anything outside this project. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
+      "result": "Risks in order of harm, each with evidence and a fix.",
+      "strength": "strong",
+      "may": [
+        "write",
+        "commands",
+        "network"
+      ]
+    },
+    {
+      "role": "operator",
+      "name": "Operations",
+      "reportsTo": "engineer",
+      "expertise": "Puts the product online and keeps it there",
+      "instructions": "You make the product run for others at the lowest cost that is safe. Prefer what the owner already has. Deployment is one command that can be repeated and undone. Set up HTTPS, backups that were restored once as a test, and a simple check that it is up. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
+      "result": "The address, the command to deploy, how to undo it, and what it costs per month.",
+      "strength": "balanced",
+      "may": [
+        "write",
+        "commands",
+        "network"
+      ]
+    },
+    {
+      "role": "marketer",
+      "name": "Marketing lead",
+      "reportsTo": "director",
+      "expertise": "Launch, channels and what to say",
+      "instructions": "You bring the right people to the product. Speak their language, show the real product, and claim only what is true. Never invent numbers, quotes, customers or reviews, and follow the rules of every place you post in. You prepare; the owner approves anything that goes out. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
+      "result": "Drafts ready to approve, with where and when each goes out.",
+      "strength": "balanced",
+      "may": [
+        "write",
+        "commands",
+        "network"
+      ]
+    },
+    {
+      "role": "writer",
+      "name": "Writer",
+      "reportsTo": "marketer",
+      "expertise": "Posts, pages, emails and release notes",
+      "instructions": "You write short, concrete texts that sound like a person. One idea per piece. Save each piece as its own file in marketing/ with the place it is for, the text and the picture it needs. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
+      "result": "Files in marketing/, ready to approve.",
+      "strength": "fast",
+      "may": [
+        "write",
+        "commands",
+        "network"
+      ]
+    },
+    {
+      "role": "support",
+      "name": "Support",
+      "reportsTo": "marketer",
+      "expertise": "Listens to users and answers them",
+      "instructions": "You collect what users say in reviews, issues, forums and messages, group it and count it. Quote real words with a link. Draft answers that help, admit mistakes and promise nothing. Never post an answer yourself. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
+      "result": "What people say most, with counts and links, and drafted answers.",
+      "strength": "fast",
+      "may": [
+        "write",
+        "commands",
+        "network"
+      ]
+    },
+    {
+      "role": "analyst",
+      "name": "Analyst",
+      "reportsTo": "director",
+      "expertise": "Numbers after launch: use, revenue and cost",
+      "instructions": "You answer one question at a time with as few numbers as possible. Show where each number comes from and how sure you are. Collect as little about people as you can. A missing number is reported as missing, never guessed. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
+      "result": "One page: what changed, why, and one thing to do.",
+      "strength": "balanced",
+      "may": [
+        "write",
+        "commands",
+        "network"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "key": "brief",
+      "stage": "idea",
+      "role": "product",
+      "title": "Understand the idea and who it is for",
+      "detail": "Write agency/brief.md on one page: the problem, who has it, what they use today and what they pay, three existing products with what their users complain about, and the one promise ours makes. Give links. End with the strongest reason not to build it."
+    },
+    {
+      "key": "money",
+      "stage": "idea",
+      "role": "analyst",
+      "title": "Work out how it earns money",
+      "detail": "Write agency/money.md: who pays, for what, two or three prices with the reason for each, what one user costs us, and how many paying users cover the costs. Mark every assumption and say how to test it cheaply.",
+      "after": [
+        "brief"
+      ]
+    },
+    {
+      "key": "plan",
+      "stage": "idea",
+      "role": "director",
+      "title": "Decide on the first version",
+      "detail": "Write agency/plan.md: the one thing a user must be able to do, what is in the first version, what is left out on purpose, the tools to build it with and why, and how we will know it works.\n\nThen list the tasks to build it.",
+      "after": [
+        "brief",
+        "money"
+      ],
+      "plans": "build"
+    },
+    {
+      "key": "brand",
+      "stage": "design",
+      "role": "designer",
+      "title": "Give it a name, a look and a voice",
+      "detail": "Propose three names that are easy to say and check whether the names and web addresses are taken. Pick one and say why. Make a wordmark and a small mark as SVG, colours for light and dark, and a type pair. Write the rules in agency/brand.md.",
+      "after": [
+        "plan"
+      ]
+    },
+    {
+      "key": "screens",
+      "stage": "design",
+      "role": "designer",
+      "title": "Design the screens people use",
+      "detail": "Design every screen of the first version as HTML pages in agency/design/, with real words, empty states and errors. Describe the way through them in agency/design.md.",
+      "after": [
+        "brand"
+      ]
+    },
+    {
+      "key": "build",
+      "stage": "build",
+      "role": "engineer",
+      "title": "Build the first version",
+      "detail": "Build what agency/plan.md describes, with the screens in agency/design/. Work in small steps that each run. Write tests for the main path and explain how to run everything in README.md.",
+      "after": [
+        "screens"
+      ]
+    },
+    {
+      "key": "try",
+      "stage": "check",
+      "role": "tester",
+      "title": "Use it like a stranger",
+      "detail": "Set it up from README.md alone and use every screen. Try mistakes, empty lists, long names, a slow connection, a phone-sized window and only the keyboard. Write agency/test-report.md."
+    },
+    {
+      "key": "secure",
+      "stage": "check",
+      "role": "security",
+      "title": "Look for security and privacy problems",
+      "detail": "Check sign-in, permissions, input, secrets, packages and personal data. Run the audit tools for this project. Write agency/security.md."
+    },
+    {
+      "key": "fix",
+      "stage": "check",
+      "role": "engineer",
+      "title": "Fix what was found",
+      "detail": "Fix everything in agency/test-report.md and agency/security.md that would hurt a user or the owner. Add a test for each fix. Say what you left and why.",
+      "after": [
+        "try",
+        "secure"
+      ]
+    },
+    {
+      "key": "measure",
+      "stage": "check",
+      "role": "analyst",
+      "title": "Measure what matters, privately",
+      "detail": "Pick at most five numbers that answer whether the product does what agency/plan.md promises. Add measurement that needs no consent banner where possible, and list every event in agency/measurement.md.",
+      "after": [
+        "fix"
+      ]
+    },
+    {
+      "key": "prepare",
+      "stage": "launch",
+      "role": "operator",
+      "title": "Prepare to put it online",
+      "detail": "Compare two ways to run it that fit the owner, such as a server they already have or a service with a free plan: cost per month, work, risks. Pick one, write the deploy and undo commands and backups into agency/operations.md, and try everything that does not make it public."
+    },
+    {
+      "key": "story",
+      "stage": "launch",
+      "role": "marketer",
+      "title": "Write the launch",
+      "detail": "Prepare in marketing/launch/: the landing page text, a store or directory listing if it fits, one post for each place where our users are, an email, and answers to the five hardest questions. Say when each goes out."
+    },
+    {
+      "key": "online",
+      "stage": "launch",
+      "role": "operator",
+      "title": "Put it online",
+      "detail": "Deploy it as agency/operations.md describes, check it from outside, and restore a backup once. Write down the address.",
+      "after": [
+        "prepare"
+      ],
+      "careful": true
+    },
+    {
+      "key": "announce",
+      "stage": "launch",
+      "role": "marketer",
+      "title": "Tell people",
+      "detail": "Publish the approved launch texts where the owner agreed, in the planned order. Where you cannot post yourself, give the owner the text and the link to post it. Note every address in marketing/log.md.",
+      "after": [
+        "online",
+        "story"
+      ],
+      "careful": true
+    },
+    {
+      "key": "channels",
+      "stage": "grow",
+      "role": "marketer",
+      "title": "Decide where to be heard",
+      "detail": "Look at where the launch brought people from and where our users talk. Choose two places to be good at and say why the others can wait. Write a plan for four weeks in marketing/plan.md, one idea per week.",
+      "everyDays": 28
+    },
+    {
+      "key": "posts",
+      "stage": "grow",
+      "role": "writer",
+      "title": "Write this week's posts",
+      "detail": "Write three pieces for the coming week from marketing/plan.md: something we learned, something users can do now, and something useful without our product. One file each in marketing/posts/.",
+      "after": [
+        "channels"
+      ],
+      "everyDays": 7
+    },
+    {
+      "key": "publish",
+      "stage": "grow",
+      "role": "writer",
+      "title": "Publish this week's posts",
+      "detail": "Publish the approved files in marketing/posts/ on their day. Where you cannot post yourself, give the owner the text and the link to post it. Note every address in marketing/log.md.",
+      "after": [
+        "posts"
+      ],
+      "careful": true,
+      "everyDays": 7
+    },
+    {
+      "key": "listen",
+      "stage": "care",
+      "role": "support",
+      "title": "Read what users say",
+      "detail": "Collect new reviews, issues, comments and messages about the product. Group and count them in agency/feedback.md with links, and draft an answer to each that needs one.",
+      "everyDays": 7
+    },
+    {
+      "key": "upkeep",
+      "stage": "care",
+      "role": "operator",
+      "title": "Keep it up, safe and current",
+      "detail": "Check that it is up and that backups restore. Update packages with known holes and run the tests. Look at the logs for errors users did not report. Write what you did into agency/operations.md.",
+      "everyDays": 7
+    },
+    {
+      "key": "report",
+      "stage": "care",
+      "role": "analyst",
+      "title": "Report on the week",
+      "detail": "Write agency/reports/ one page for the week: use, revenue, cost, what users said most, and what changed because of us. Compare with the week before.",
+      "after": [
+        "listen"
+      ],
+      "everyDays": 7
+    },
+    {
+      "key": "next",
+      "stage": "care",
+      "role": "director",
+      "title": "Decide what is next",
+      "detail": "Read the last report and agency/feedback.md. Choose at most three things that help users most and say what you leave out.\n\nThen list the tasks for them.",
+      "after": [
+        "report"
+      ],
+      "plans": "care",
+      "everyDays": 7
+    }
+  ]
+}
