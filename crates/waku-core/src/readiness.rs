@@ -105,8 +105,10 @@ fn missing(
         ));
     }
     for agent in agents {
-        // Its harness runs elsewhere.
-        if agent.execution.environment != ExecutionEnvironment::Local {
+        // Its harness runs elsewhere. Another computer checks this itself.
+        if agent.execution.environment != ExecutionEnvironment::Local
+            || agent.execution.computer.is_some()
+        {
             continue;
         }
         let provider = agent.provider;
@@ -210,6 +212,9 @@ mod tests {
         let problems = missing(&settings, &folder, &[&codex, &grok], |_| true);
         assert_eq!(problems.len(), 1);
         assert!(problems[0].contains("turned off"));
+        let mut away = grok.clone();
+        away.execution.computer = Some(Uuid::new_v4());
+        assert!(missing(&settings, &folder, &[&away], |_| false).is_empty());
         std::fs::remove_dir_all(folder).unwrap();
     }
 

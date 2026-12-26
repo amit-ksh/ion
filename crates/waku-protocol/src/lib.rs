@@ -39,6 +39,7 @@ pub mod command_resources;
 pub mod composer;
 pub mod computer_use;
 mod driver_wire;
+pub mod errand;
 pub mod git;
 pub mod handoff;
 pub mod html_resources;

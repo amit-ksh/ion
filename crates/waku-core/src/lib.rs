@@ -32,6 +32,7 @@ pub mod composer_complete;
 pub mod computer_use;
 pub mod control;
 mod delivery;
+mod errand_files;
 pub(crate) use waku_credentials as credentials;
 pub mod cursor_session;
 pub mod daemon;

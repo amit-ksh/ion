@@ -850,6 +850,7 @@ mod tests {
                                 None
                             },
                             local_fallback: true,
+                            computer: None,
                         },
                         access: access.clone(),
                         max_parallel_tasks: 1,

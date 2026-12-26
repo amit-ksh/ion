@@ -928,6 +928,7 @@ mod lifecycle_tests {
                             environment: ExecutionEnvironment::NebiusSandbox,
                             sandbox_target: Some(image.to_string()),
                             local_fallback: true,
+                            computer: None,
                         },
                         access: AgentAccess::default(),
                         max_parallel_tasks: 1,

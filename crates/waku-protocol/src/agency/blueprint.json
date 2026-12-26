@@ -254,7 +254,7 @@
       "stage": "launch",
       "role": "operator",
       "title": "Prepare to put it online",
-      "detail": "Compare two ways to run it that fit the owner, such as a server they already have or a service with a free plan: cost per month, work, risks. Pick one, write the deploy and undo commands and backups into agency/operations.md, and try everything that does not make it public."
+      "detail": "Choose where it runs, in this order: what the owner already has, a free static host when it has no server part, otherwise one small server with Docker Compose and a proxy that handles HTTPS by itself, such as Caddy. Do not add a service the product can do without.\n\nPut the setup into the project: one command to deploy, one to go back, limits for memory and requests, health check, logs without personal data, and daily backups. Try it on this computer first.\n\nWrite agency/operations.md: where it runs, the commands, what it costs a month and at what number of users that changes, and what to do when it is down. If an account, a domain or money is needed, ask for exactly that; never sign up or pay yourself."
     },
     {
       "key": "story",
@@ -306,8 +306,24 @@
       "stage": "care",
       "role": "operator",
       "title": "Keep it up, safe and current",
-      "detail": "Check that it is up and that backups restore. Update packages with known holes and run the tests. Look at the logs for errors users did not report. Write what you did into agency/operations.md.",
+      "detail": "Check that it is up and that backups restore. Update packages with known holes and run the tests. Look at the logs for errors users did not report, and turn each into a fix or a note. Write what you did into agency/operations.md.",
       "everyDays": 7
+    },
+    {
+      "key": "tune",
+      "stage": "care",
+      "role": "operator",
+      "title": "Make it faster and cheaper",
+      "detail": "Measure first: the slowest pages, requests and database queries, memory, download size, and each line of the bill. Change the one or two things that help most, and compare before and after with the same measurement. Leave out anything that saves less than it costs to look after. Write the numbers into agency/operations.md.",
+      "everyDays": 28
+    },
+    {
+      "key": "guard",
+      "stage": "care",
+      "role": "security",
+      "title": "Look for new security problems",
+      "detail": "Read what changed since agency/security.md was last updated, and look there first. Run the audit tools again, check who has access and which keys are old, and read the logs for signs of misuse. Prove what you find on a copy, never on the live product. Update agency/security.md with what is fixed, what is open and how bad it is.",
+      "everyDays": 28
     },
     {
       "key": "report",

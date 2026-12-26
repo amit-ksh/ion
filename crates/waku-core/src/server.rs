@@ -488,7 +488,7 @@ impl Hub {
         if matches!(
             &outcome,
             ResponseOutcome::Ok {
-                payload: ResponsePayload::BlobData { .. }
+                payload: ResponsePayload::BlobData { .. } | ResponsePayload::Errand { .. }
             }
         ) {
             return;

@@ -12,6 +12,8 @@ pub(super) struct WorkFolder {
 pub(super) struct AgentRun<'a> {
     /// The conversation, new or already saved.
     pub thread: Uuid,
+    /// Names this run's stream of events.
+    pub runtime_id: Uuid,
     pub project_id: Uuid,
     pub title: String,
     pub agent: &'a AgentProfile,
@@ -19,6 +21,8 @@ pub(super) struct AgentRun<'a> {
     pub folder: &'a WorkFolder,
     /// Carry the saved conversation on instead of replacing it.
     pub resume: bool,
+    /// It only looks; whatever it changes elsewhere is not brought back.
+    pub reading: bool,
 }
 
 /// The access a saved agent has, as the closest mode its own harness offers.
@@ -40,16 +44,19 @@ impl TeamRuntime {
     ) -> Result<String> {
         let AgentRun {
             thread,
+            runtime_id,
             project_id,
             title,
             agent,
             prompt,
             folder,
             resume,
+            reading,
         } = run;
+        let computer = agent.execution.computer;
         let settings = self.settings.get();
         ensure!(
-            !settings.disabled_providers.contains(&agent.provider),
+            computer.is_some() || !settings.disabled_providers.contains(&agent.provider),
             "{} is turned off in Settings",
             agent.provider.display_name()
         );
@@ -69,8 +76,11 @@ impl TeamRuntime {
                 }
             );
         }
-        let account_home = crate::accounts::home(&settings, agent.provider, agent.account_id)?;
-        let runtime_id = Uuid::new_v4();
+        // Another computer uses its own sign-in.
+        let account_home = match computer {
+            Some(_) => None,
+            None => crate::accounts::home(&settings, agent.provider, agent.account_id)?,
+        };
         let mode = runtime_mode(&agent.access);
         let (mut projection, cursor) = {
             let mut state = self.state.lock();
@@ -113,31 +123,53 @@ impl TeamRuntime {
         let sink = self.publisher().begin(thread, runtime_id);
         let (wake, _wakes) = smol::channel::bounded(1);
         let (events, receiver) = driver::event_channel(wake);
-        let started = self.executor.start_harness(
-            agent.provider,
-            driver::DriverStartOptions {
-                binary: PathBuf::new(),
-                account_home,
-                cwd: folder.path.clone(),
-                mode,
-                model: agent.model.clone(),
-                reasoning_effort: None,
-                service_tier: None,
-                context_window: None,
-                agent_preset: None,
-                computer_use_enabled: false,
-                provider_cursor: cursor,
-            },
-            driver::WorkspaceContext {
-                task_id: thread,
-                project_id,
-                control_path: self.control.path(),
-                settings_path: self.settings.path(),
-                mode,
-                usage_only: true,
-            },
-            events,
-        );
+        let started = match computer {
+            Some(computer) => self.start_elsewhere(
+                elsewhere::Leaving {
+                    computer,
+                    errand: waku_protocol::errand::Errand {
+                        id: thread,
+                        runtime_id,
+                        project_id,
+                        project_name: self.project_name(project_id),
+                        commit: String::new(),
+                        folder: String::new(),
+                        agent: agent.clone(),
+                        title,
+                        prompt: prompt.clone(),
+                    },
+                    folder: &folder.path,
+                    reading,
+                },
+                cancelled,
+                events,
+            ),
+            None => self.executor.start_harness(
+                agent.provider,
+                driver::DriverStartOptions {
+                    binary: PathBuf::new(),
+                    account_home,
+                    cwd: folder.path.clone(),
+                    mode,
+                    model: agent.model.clone(),
+                    reasoning_effort: None,
+                    service_tier: None,
+                    context_window: None,
+                    agent_preset: None,
+                    computer_use_enabled: false,
+                    provider_cursor: cursor,
+                },
+                driver::WorkspaceContext {
+                    task_id: thread,
+                    project_id,
+                    control_path: self.control.path(),
+                    settings_path: self.settings.path(),
+                    mode,
+                    usage_only: true,
+                },
+                events,
+            ),
+        };
         let handle = match started {
             Ok(handle) => handle,
             Err(error) => {
@@ -206,6 +238,10 @@ impl TeamRuntime {
             .lock()
             .retain(|task, (runtime, _)| *task != thread || *runtime != runtime_id);
         drop(handle);
+        // While this computer stops, the way to collect the work is kept.
+        if computer.is_some() && !self.stopping.load(Ordering::Acquire) {
+            self.control.forget_errand(thread);
+        }
         self.count_run_end(counted);
         let failure = match finished {
             Ok(Some(true)) => None,
@@ -219,6 +255,26 @@ impl TeamRuntime {
         };
         let answer = self.end_agent(thread, runtime_id, &sink, &mut projection, failure.as_ref());
         failure.map_or(Ok(answer), Err)
+    }
+
+    fn start_elsewhere(
+        &self,
+        leaving: elsewhere::Leaving<'_>,
+        cancelled: &AtomicBool,
+        events: DriverEventSender,
+    ) -> Result<driver::DriverHandle> {
+        let thread = leaving.errand.id;
+        let (handle, away) = self.elsewhere.start(leaving, cancelled, events)?;
+        self.control.keep_errand(thread, &away)?;
+        Ok(handle)
+    }
+    fn project_name(&self, id: Uuid) -> String {
+        self.state
+            .lock()
+            .projects
+            .iter()
+            .find(|project| project.id == id)
+            .map_or_else(|| "Project".into(), |project| project.name.clone())
     }
 
     fn count_run_end(&self, run: Uuid) {

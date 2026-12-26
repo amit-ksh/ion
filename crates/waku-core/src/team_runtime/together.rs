@@ -164,6 +164,7 @@ impl TeamRuntime {
                         self.run_agent_in_thread(
                             AgentRun {
                                 thread: branch_task(stage.task, index),
+                                runtime_id: Uuid::new_v4(),
                                 project_id: stage.project_id,
                                 title: format!(
                                     "{} · {} · {}",
@@ -173,6 +174,7 @@ impl TeamRuntime {
                                 prompt: branch.prompt.clone(),
                                 folder,
                                 resume: false,
+                                reading: false,
                             },
                             cancelled,
                         )

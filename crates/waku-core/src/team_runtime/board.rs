@@ -15,6 +15,10 @@ pub(super) struct BoardJob {
     thread: JoinHandle<()>,
 }
 impl BoardJob {
+    #[cfg(test)]
+    pub(super) fn join(self) {
+        let _ = self.thread.join();
+    }
     /// Work that changes no files of its own.
     pub(super) fn reading(cancelled: Arc<AtomicBool>, thread: JoinHandle<()>) -> Self {
         Self {
@@ -169,6 +173,10 @@ impl TeamRuntime {
     ) {
         self.publisher().tasks_changed();
         let result = self.work_on_board_task(claimed, agent, cancelled);
+        self.settle_board_task(claimed.task.id, claimed.claim, result);
+    }
+
+    pub(super) fn settle_board_task(&self, task: Uuid, claim: Uuid, result: Result<String>) {
         // During shutdown the claim stays; the next launch hands it to a person.
         if !self.stopping.load(Ordering::Acquire) {
             let reason;
@@ -179,9 +187,9 @@ impl TeamRuntime {
                     Err(reason.as_str())
                 }
             };
-            if let Err(error) =
-                self.control
-                    .finish_board_task(claimed.task.id, claimed.claim, outcome, unix_time())
+            if let Err(error) = self
+                .control
+                .finish_board_task(task, claim, outcome, unix_time())
             {
                 eprintln!("Board task result: {error:#}");
             }
@@ -213,7 +221,8 @@ impl TeamRuntime {
         // A conversation belongs to one harness and account. Another owner gets
         // a note about it instead.
         let resume = previous.as_ref().is_some_and(|session| {
-            session.provider == agent.provider
+            agent.execution.computer.is_none()
+                && session.provider == agent.provider
                 && session.account_id == agent.account_id
                 && session.provider_cursor.is_some()
         });
@@ -241,12 +250,14 @@ impl TeamRuntime {
         self.run_agent_in_thread(
             AgentRun {
                 thread,
+                runtime_id: Uuid::new_v4(),
                 project_id: task.project_id,
                 title: format!("#{} {}", task.number, task.title),
                 agent,
                 prompt,
                 folder: &folder,
                 resume,
+                reading: false,
             },
             cancelled,
         )

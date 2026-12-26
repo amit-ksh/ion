@@ -145,12 +145,14 @@ impl TeamRuntime {
         self.run_agent_in_thread(
             AgentRun {
                 thread: job.thread,
+                runtime_id: Uuid::new_v4(),
                 project_id: job.task.project_id,
                 title: format!("Review #{} {}", job.task.number, job.task.title),
                 prompt: review_message(&job.task, &lead, &answer, &changes),
                 agent: &lead,
                 folder: &folder,
                 resume: false,
+                reading: true,
             },
             cancelled,
         )

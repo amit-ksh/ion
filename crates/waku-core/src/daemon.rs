@@ -865,6 +865,12 @@ impl Backend for WakuBackend {
                 self.control.end_agency(project_id)?;
                 self.board_changed()
             }
+            Command::Errand { request } => {
+                ensure_shell_environment();
+                Ok(ResponsePayload::Errand {
+                    reply: self.team_runtime.errand(request)?,
+                })
+            }
             Command::Outreach {
                 project_id,
                 request,
@@ -3090,6 +3096,7 @@ fn handle_driver_command(
         | Command::MoveBoardTask { .. }
         | Command::CreateProject { .. }
         | Command::StartAgency { .. }
+        | Command::Errand { .. }
         | Command::Outreach { .. }
         | Command::OpenNextStage { .. }
         | Command::PauseAgency { .. }

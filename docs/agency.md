@@ -40,6 +40,10 @@ Everyone hands their work to the one they report to. A lead looks at the files,
 not only at the report, and accepts the work or sends it back with what to
 change. After two rounds you decide.
 
+Give the work to another PC or a server under **Works on**, for everyone at once or
+in one person's form. It goes on there while this computer sleeps. See
+[other computers](computers.md#let-agents-work-there).
+
 Click someone who is working to watch or talk to them. Click someone who is free
 to change their instructions, agent, model or access. The crew works for all
 your products.
@@ -67,6 +71,8 @@ These are Claude's model families; other agents start with their own default.
 At the end of Idea the Director writes the plan, and its tasks fill the Build
 stage. Once the product is live, weekly work repeats by itself: reading what
 users say, posts, updates and backups, a report, and what to do next.
+Every four weeks someone makes it faster and cheaper, and someone looks for new
+security problems.
 
 - Each task runs in its own copy of the project. Accepted work arrives as one
   merge on the branch you have open. If both changed the same lines, the agent

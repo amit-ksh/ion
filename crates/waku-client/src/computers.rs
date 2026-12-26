@@ -33,6 +33,10 @@ pub struct Computer {
     pub address: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub port: Option<u16>,
+    /// The build that was opened there last. Work can be sent there without a
+    /// window only once a person has set that computer up.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ready: Option<String>,
 }
 impl Computer {
     pub fn new(name: &str, address: &str, port: Option<u16>) -> anyhow::Result<Self> {
@@ -57,6 +61,7 @@ impl Computer {
             name: name.to_owned(),
             address: address.to_owned(),
             port,
+            ready: None,
         })
     }
 }
@@ -104,6 +109,15 @@ pub fn add(computer: Computer) -> anyhow::Result<Vec<Computer>> {
 pub fn remove(id: Uuid) -> anyhow::Result<Vec<Computer>> {
     change(&folder().join("computers.json"), |computers| {
         computers.retain(|computer| computer.id != id);
+        Ok(())
+    })
+}
+/// A person opened this computer with `build`, so agents may work there too.
+pub fn mark_ready(id: Uuid, build: &str) -> anyhow::Result<Vec<Computer>> {
+    change(&folder().join("computers.json"), |computers| {
+        if let Some(computer) = computers.iter_mut().find(|computer| computer.id == id) {
+            computer.ready = Some(build.to_owned());
+        }
         Ok(())
     })
 }

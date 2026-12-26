@@ -1148,6 +1148,25 @@ impl Waku {
         self.refresh_team_activity(true, cx);
         self.start_team_activity_poll(cx);
     }
+    fn choose_workplace(
+        &mut self,
+        environment: ExecutionEnvironment,
+        computer: Option<Uuid>,
+        cx: &mut Context<Self>,
+    ) {
+        self.control_ui.execution.environment = environment;
+        self.control_ui.execution.computer = computer;
+        // Default to the image Ion built in the user's project.
+        let target = &self.control_ui.sandbox_target;
+        if environment == ExecutionEnvironment::NebiusSandbox
+            && target.read(cx).content().trim().is_empty()
+            && let Some(image) = self.sandbox.target.clone()
+        {
+            target.update(cx, |input, cx| input.set_content(image, cx));
+        }
+        self.check_workplace(computer);
+        cx.notify();
+    }
     fn control_request(&mut self, command: Rpc, cx: &mut Context<Self>) {
         if self.control_ui.busy {
             return;
@@ -3145,7 +3164,10 @@ impl Waku {
                             "{} · {} · {}",
                             agent.expertise,
                             agent.provider.display_name(),
-                            agent.execution.environment.label()
+                            match agent.execution.computer {
+                                Some(_) => self.workplace(agent.execution.computer),
+                                None => agent.execution.environment.label().to_owned(),
+                            }
                         ),
                         "icons/bot.svg",
                     ),
@@ -3537,6 +3559,12 @@ impl Waku {
             let weak_models = cx.entity().downgrade();
             let model_menu = self.menu_handle("control-model-menu", cx);
             let environment = self.control_ui.execution.environment;
+            let chosen_computer = self.control_ui.execution.computer;
+            let helpers = self.helping_computers();
+            let workplace = match environment {
+                ExecutionEnvironment::Local => self.workplace(chosen_computer),
+                ExecutionEnvironment::NebiusSandbox => environment.label().to_owned(),
+            };
             let weak = cx.entity().downgrade();
             let menu = self.menu_handle("control-environment-menu", cx);
             form = form
@@ -3579,47 +3607,37 @@ impl Waku {
                     self.control_ui.expected_output.clone(),
                     "control-output",
                 ))
-                .child(div().text_body().child("Execution environment"))
+                .child(div().text_body().child("Works on"))
                 .child(dropdown_menu(
-                    form_select("control-environment", environment.label(), &theme),
+                    form_select("control-environment", workplace, &theme),
                     "control-environment-menu",
                     &menu,
                     MenuAlign::BelowLeft,
                     move |_| {
-                        [
+                        let places = std::iter::once((
+                            "This computer".to_owned(),
                             ExecutionEnvironment::Local,
+                            None,
+                        ))
+                        .chain(helpers.iter().map(|(id, name, _)| {
+                            (name.clone(), ExecutionEnvironment::Local, Some(*id))
+                        }))
+                        .chain(std::iter::once((
+                            ExecutionEnvironment::NebiusSandbox.label().to_owned(),
                             ExecutionEnvironment::NebiusSandbox,
-                        ]
-                        .into_iter()
-                        .map(|value| {
-                            let weak = weak.clone();
-                            MenuItem::new(value.label(), move |_, cx| {
-                                let _ = weak.update(cx, |this, cx| {
-                                    this.control_ui.execution.environment = value;
-                                    // Default to the image Ion built in the user's project.
-                                    if value == ExecutionEnvironment::NebiusSandbox
-                                        && this
-                                            .control_ui
-                                            .sandbox_target
-                                            .read(cx)
-                                            .content()
-                                            .trim()
-                                            .is_empty()
-                                    {
-                                        if let Some(target) = this.sandbox.target.clone() {
-                                            this.control_ui
-                                                .sandbox_target
-                                                .update(cx, |input, cx| {
-                                                    input.set_content(target, cx)
-                                                });
-                                        }
-                                    }
-                                    cx.notify();
-                                });
+                            None,
+                        )));
+                        places
+                            .map(|(label, value, computer)| {
+                                let weak = weak.clone();
+                                MenuItem::new(label, move |_, cx| {
+                                    let _ = weak.update(cx, |this, cx| {
+                                        this.choose_workplace(value, computer, cx)
+                                    });
+                                })
+                                .selected(value == environment && computer == chosen_computer)
                             })
-                            .selected(value == environment)
-                        })
-                        .collect()
+                            .collect()
                     },
                 ))
                 .child(control_field(
@@ -3632,6 +3650,15 @@ impl Waku {
                     .child(div().text_body().text_color(theme.text_secondary).child(if self.control_ui.execution.local_fallback {
                         "If the sandbox cannot start, use the same harness locally when its access and requirements can be satisfied."
                     } else {"Local fallback is disabled for this saved profile."}));
+            }
+            if chosen_computer.is_some() {
+                form = form.child(
+                    div()
+                        .text_body()
+                        .line_height(sp(18.0))
+                        .text_color(theme.text_secondary)
+                        .child("It uses the agents and sign-ins of that computer. Ion sends the project's files, without ignored ones such as .env, and brings the changes back for you to review. Work goes on there while this computer sleeps."),
+                );
             }
             let access = self.control_ui.access.clone();
             form = form.child(div().text_body().child("Team task access"));

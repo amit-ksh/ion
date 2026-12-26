@@ -26,6 +26,7 @@ pub(crate) fn schema(db: &Connection) -> Result<()> {
         CREATE TABLE IF NOT EXISTS ion_agent_wakes (
             task_id TEXT PRIMARY KEY,created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS ion_paused_agents (agent_id TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS ion_errands (thread TEXT PRIMARY KEY,body TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS ion_agent_runs (
             id TEXT PRIMARY KEY,agent_id TEXT NOT NULL,project_id TEXT NOT NULL,thread TEXT NOT NULL,
             started_at INTEGER NOT NULL,ended_at INTEGER);
@@ -720,8 +721,51 @@ impl ControlStore {
         Ok(settled)
     }
 
+    /// Remember how to collect work another computer does.
+    pub(crate) fn keep_errand(&self, thread: Uuid, away: &impl serde::Serialize) -> Result<()> {
+        self.connect()?.execute(
+            "INSERT OR REPLACE INTO ion_errands VALUES(?,?)",
+            params![thread.to_string(), serde_json::to_string(away)?],
+        )?;
+        Ok(())
+    }
+    pub(crate) fn forget_errand(&self, thread: Uuid) {
+        let removed = self.connect().and_then(|db| {
+            Ok(db.execute(
+                "DELETE FROM ion_errands WHERE thread=?",
+                [thread.to_string()],
+            )?)
+        });
+        if let Err(error) = removed {
+            eprintln!("Errand record: {error:#}");
+        }
+    }
+    /// Board tasks another computer went on with while this one was away.
+    /// Reviews and workflow steps start again by themselves.
+    pub(crate) fn errands_to_pick_up<T: serde::de::DeserializeOwned>(
+        &self,
+    ) -> Result<Vec<(BoardTask, Uuid, T)>> {
+        let db = self.connect()?;
+        db.execute(
+            "DELETE FROM ion_errands WHERE thread NOT IN (SELECT thread FROM ion_board_tasks WHERE claim IS NOT NULL AND thread IS NOT NULL)",
+            [],
+        )?;
+        let found: Vec<(Uuid, Uuid, String)> = db
+            .prepare("SELECT t.id,t.claim,e.body FROM ion_errands e JOIN ion_board_tasks t ON t.thread=e.thread WHERE t.claim IS NOT NULL")?
+            .query_map([], |row| Ok((id(row, 0)?, id(row, 1)?, row.get(2)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        found
+            .into_iter()
+            .map(|(task, claim, body)| {
+                let task = find_task(&db, task)?.context("This task was removed")?;
+                Ok((task, claim, serde_json::from_str(&body)?))
+            })
+            .collect()
+    }
+
     /// Claims left by a daemon that stopped. Their agents may have changed
-    /// files, so a person decides what happens next.
+    /// files, so a person decides what happens next. Work on another computer
+    /// went on and keeps its claim.
     pub(crate) fn release_board_claims(&self, now: u64) -> Result<usize> {
         let db = self.connect()?;
         db.execute(
@@ -729,7 +773,8 @@ impl ControlStore {
             [now],
         )?;
         Ok(db.execute(
-            "UPDATE ion_board_tasks SET state='blocked',claim=NULL,note='Ion restarted while the agent was working. Check its changes, then start it again',revision=revision+1,updated_at=? WHERE claim IS NOT NULL",
+            "UPDATE ion_board_tasks SET state='blocked',claim=NULL,note='Ion restarted while the agent was working. Check its changes, then start it again',revision=revision+1,updated_at=?
+             WHERE claim IS NOT NULL AND (thread IS NULL OR thread NOT IN (SELECT thread FROM ion_errands))",
             [now],
         )?)
     }

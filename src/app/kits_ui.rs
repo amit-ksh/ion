@@ -151,6 +151,17 @@ impl Waku {
                 .flex_wrap()
                 .justify_center()
                 .gap(px(5.0))
+                .child(
+                    self.kit_chip(
+                        "whole-product",
+                        "icons/users.svg",
+                        tr!("kits.product"),
+                        &theme,
+                    )
+                    .border_color(theme.accent.opacity(0.5))
+                    .tooltip(Tooltip::text(tr!("kits.product_hint")))
+                    .on_activation(cx, |this, _, cx| this.start_product(cx)),
+                )
                 .children(chips)
                 .child(
                     self.kit_chip("new-kit", "icons/plus.svg", tr!("kits.new"), &theme)
@@ -167,6 +178,13 @@ impl Waku {
                 )
                 .into_any_element(),
         )
+    }
+
+    /// Hand a whole product to the agency. What is written here already becomes
+    /// the idea.
+    fn start_product(&mut self, cx: &mut Context<Self>) {
+        let idea = self.composer.read(cx).content(cx).to_owned();
+        self.propose_product(idea, cx);
     }
 
     fn kit_chip(

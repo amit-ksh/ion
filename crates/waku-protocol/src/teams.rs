@@ -28,6 +28,10 @@ pub struct AgentExecution {
     pub environment: ExecutionEnvironment,
     pub sandbox_target: Option<String>,
     pub local_fallback: bool,
+    /// One of the user's other computers does the work; `None` is this one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub computer: Option<Uuid>,
 }
 impl Default for AgentExecution {
     fn default() -> Self {
@@ -35,6 +39,7 @@ impl Default for AgentExecution {
             environment: ExecutionEnvironment::Local,
             sandbox_target: None,
             local_fallback: true,
+            computer: None,
         }
     }
 }

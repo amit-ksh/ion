@@ -467,6 +467,10 @@ pub enum Command {
     EndAgency {
         project_id: Uuid,
     },
+    /// Work for another computer; see [`crate::errand`].
+    Errand {
+        request: crate::errand::ErrandRequest,
+    },
     /// A product's channels, drafts, feedback and numbers; see [`crate::outreach`].
     Outreach {
         project_id: Uuid,
@@ -890,6 +894,9 @@ pub enum ResponsePayload {
         assets: Vec<crate::assets::ProjectAsset>,
         /// Older files were left out.
         more: bool,
+    },
+    Errand {
+        reply: crate::errand::ErrandReply,
     },
     Outreach {
         reply: crate::outreach::OutreachReply,

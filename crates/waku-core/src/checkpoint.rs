@@ -157,6 +157,12 @@ pub fn capture_worktree_commit(cwd: &Path) -> anyhow::Result<String> {
     capture_worktree_commit_from(cwd, head.as_deref(), "ion worktree snapshot", &[])
 }
 
+/// The same snapshot on top of `parents` instead of the project's history.
+pub(crate) fn capture_files(cwd: &Path, parents: &[String]) -> anyhow::Result<String> {
+    let head = resolve_ref(cwd, "HEAD");
+    capture_worktree_commit_from(cwd, head.as_deref(), "ion files", parents)
+}
+
 fn capture_worktree_commit_from(
     cwd: &Path,
     head: Option<&str>,

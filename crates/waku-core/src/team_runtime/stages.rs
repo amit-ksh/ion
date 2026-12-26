@@ -167,6 +167,7 @@ impl TeamRuntime {
         let answer = self.run_agent_in_thread(
             AgentRun {
                 thread: stage.task,
+                runtime_id: Uuid::new_v4(),
                 project_id: stage.project_id,
                 title: format!("{} · {}", stage.name, stage.title),
                 agent,
@@ -176,6 +177,7 @@ impl TeamRuntime {
                     branch: Some(worktree.branch.clone()),
                 },
                 resume: false,
+                reading: false,
             },
             cancelled,
         )?;

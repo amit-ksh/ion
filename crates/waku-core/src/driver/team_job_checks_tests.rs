@@ -90,6 +90,7 @@ impl Fixture {
                             },
                             sandbox_target: (i == 1).then(|| target.to_string()),
                             local_fallback: true,
+                            computer: None,
                         },
                         access: access.clone(),
                         max_parallel_tasks: 1,

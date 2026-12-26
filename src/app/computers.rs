@@ -289,6 +289,8 @@ fn reach(computer: &Computer, allowed: Allowed) -> anyhow::Result<Reached> {
     };
     match computers::connect(computer, &machine, &build) {
         Ok((daemon, link)) => {
+            // From now on agents may be sent there without a window.
+            computers::mark_ready(computer.id, &build)?;
             let remote = RemoteComputer {
                 computer: computer.clone(),
                 link,
@@ -393,6 +395,8 @@ impl Waku {
                 let (step, machine) = match result {
                     Ok(Reached::Ask(step, machine)) => (Some(step), machine),
                     Ok(Reached::Open(opening, machine)) => {
+                        // It is ready to work without a window from now on.
+                        this.change_computers(computers::load, cx);
                         let handover = this.waiting_handover(id, cx);
                         cx.defer(move |cx| {
                             if let Err(error) = crate::open_window(cx, *opening) {
@@ -439,6 +443,51 @@ impl Waku {
             .filter(|computer| Some(computer.id) != here)
             .map(|computer| (Some(computer.clone()), computer.name.clone()));
         this.into_iter().chain(others).collect()
+    }
+    /// Computers this one can give an agent's work to, and whether a person
+    /// has set them up for this version.
+    pub(super) fn helping_computers(&self) -> Vec<(Uuid, String, bool)> {
+        if self.remote.is_some() || self.daemon.is_remote() {
+            return Vec::new();
+        }
+        let build = build();
+        self.computers
+            .list
+            .iter()
+            .map(|computer| {
+                let ready = computer.ready.as_ref() == Some(&build);
+                (computer.id, computer.name.clone(), ready)
+            })
+            .collect()
+    }
+    /// Where an agent works, for its card and its form.
+    pub(super) fn workplace(&self, computer: Option<Uuid>) -> String {
+        match computer {
+            None => "This computer".into(),
+            Some(id) => self
+                .computers
+                .list
+                .iter()
+                .find(|computer| computer.id == id)
+                .map_or_else(
+                    || "A removed computer".into(),
+                    |computer| computer.name.clone(),
+                ),
+        }
+    }
+    /// Say so at once when a chosen computer still needs its first visit.
+    pub(super) fn check_workplace(&mut self, computer: Option<Uuid>) {
+        let waiting = computer.and_then(|id| {
+            self.helping_computers()
+                .into_iter()
+                .find(|(other, _, ready)| *other == id && !ready)
+        });
+        if let Some((_, name, _)) = waiting {
+            self.show_toast(format!(
+                "Open {name} once under Settings, {}. Then agents can work there",
+                tr!("settings.daemon")
+            ));
+        }
     }
     /// Start the task being written on another computer instead. Its words go
     /// there, and the code comes from the project's shared Git address.

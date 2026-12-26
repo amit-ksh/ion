@@ -27,6 +27,8 @@ use waku_protocol::{control::AgentProfile, model::*, teams::*};
 mod agency;
 mod agent_run;
 mod board;
+mod elsewhere;
+mod errands;
 mod projection;
 mod stages;
 #[cfg(test)]
@@ -47,6 +49,10 @@ trait Executor: Send + Sync {
         events: &DriverEventSender,
         cancelled: &AtomicBool,
     ) -> Result<NativeTeamExit>;
+    /// What this computer lacks to run an agent for another one.
+    fn prepared(&self, _folder: &Path, _agent: &AgentProfile) -> Result<()> {
+        Ok(())
+    }
     /// Start a harness with its own tools for one workflow stage.
     fn start_harness(
         &self,
@@ -94,6 +100,9 @@ impl NativeExecutor {
     }
 }
 impl Executor for NativeExecutor {
+    fn prepared(&self, folder: &Path, agent: &AgentProfile) -> Result<()> {
+        crate::readiness::check(&self.settings.get(), folder, &[agent])
+    }
     fn start_harness(
         &self,
         provider: ProviderKind,
@@ -108,6 +117,11 @@ impl Executor for NativeExecutor {
         driver::start_local_with_workspace(provider, options, events, Some(workspace))
     }
     fn ready(&self, profile: &AgentProfile) -> Result<DispatchHost> {
+        ensure!(
+            profile.execution.computer.is_none(),
+            "{} works on another computer, which team runs cannot use. Give it a task on the board, or let it work on this computer",
+            profile.name
+        );
         if profile.execution.environment == ExecutionEnvironment::NebiusSandbox {
             let settings = self.settings.get();
             let key = format!(
@@ -605,6 +619,9 @@ pub(crate) struct TeamRuntime {
     jobs: Mutex<HashMap<Uuid, Job>>,
     stage_jobs: Mutex<HashMap<Uuid, stages::StageJob>>,
     board_jobs: Mutex<HashMap<Uuid, board::BoardJob>>,
+    /// Work done here for the user's other computers.
+    errand_jobs: Mutex<HashMap<Uuid, errands::ErrandJob>>,
+    elsewhere: Arc<elsewhere::Elsewhere>,
     control: crate::control::ControlStore,
     /// The products' life outside their projects.
     pub(crate) outreach: Arc<crate::outreach::Outreach>,
@@ -656,6 +673,8 @@ impl TeamRuntime {
             jobs: Mutex::new(HashMap::new()),
             stage_jobs: Mutex::new(HashMap::new()),
             board_jobs: Mutex::new(HashMap::new()),
+            errand_jobs: Mutex::new(HashMap::new()),
+            elsewhere: Arc::new(elsewhere::Elsewhere::new()),
             outreach: Arc::new(crate::outreach::Outreach::new(Arc::new(
                 coordinator_control,
             ))),
@@ -677,6 +696,8 @@ impl TeamRuntime {
         *self.publisher.lock() = Some(publisher);
         self.control.release_board_claims(unix_time())?;
         self.control.release_reviews()?;
+        self.pick_up_errands()?;
+        self.sweep_errands();
         let weak = Arc::downgrade(self);
         let told = weak.clone();
         self.outreach.watch(move || {
@@ -871,7 +892,9 @@ impl TeamRuntime {
     }
     pub(crate) fn shutdown(&self) {
         self.outreach.stop();
+        self.elsewhere.leave();
         self.stopping.store(true, Ordering::Release);
+        self.stop_errands();
         for job in self.jobs.lock().values() {
             job.cancelled.store(true, Ordering::Release);
         }

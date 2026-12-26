@@ -52,13 +52,37 @@ Good to know:
 
 | | |
 | --- | --- |
-| A task, loop or team | Runs on one computer from start to end |
-| Code | Moves between computers through Git, never by itself |
+| A task, loop or team in a window | Runs on that window's computer from start to end |
+| Code | Moves through Git, or with the work you give to an agent there |
 | Sign-ins and keys | Stay on their computer. Ion never copies them |
 | The connection | An SSH tunnel to a daemon that listens on `127.0.0.1` only |
 
-A project belongs to the computer whose window you add it in. Everyone in a team
-or loop works on the same computer.
+A project belongs to the computer whose window you add it in.
+
+## Let agents work there
+
+Without opening a window, an agent on this computer's board, in a workflow or in
+the [agency](agency.md) can do its work on another computer. Choose it under
+**Works on** in the agent's form, or for a whole crew at **Who is on it** on the
+Agency page. Open the computer once from **Settings → Daemon** first, so that
+Ion is there.
+
+1. Ion sends the project's files as they are now, without history. Later it sends
+   only what changed. Files Git ignores, such as `.env`, stay here.
+2. The agent runs there with that computer's own sign-in. You see its words as
+   they come, and can answer or stop it as always.
+3. When it is done, its changes are in the task's own copy here, ready for you or
+   its lead to review. Its copy over there is removed.
+
+Close Ion or let this computer sleep: the work goes on. When Ion is back, it
+collects the result. If that computer restarts in the middle, the task waits for
+you.
+
+- The project needs version history. Ion adds it when an agency starts.
+- A project may be up to 1 GB, without ignored files.
+- Dependencies such as `node_modules` are not sent. The agent installs them.
+- Teams that work in one run together need one computer. Give them board tasks
+  instead.
 
 ## Choose where a new task runs
 

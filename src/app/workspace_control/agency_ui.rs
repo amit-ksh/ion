@@ -207,6 +207,18 @@ impl Waku {
             .and_then(|id| agencies.iter().find(|agency| agency.project_id == id))
             .or_else(|| agencies.last())
     }
+    /// Open the start form, with an idea when there is one.
+    pub(in crate::app) fn propose_product(&mut self, idea: String, cx: &mut Context<Self>) {
+        self.open_workspace_page(Page::Agency, cx);
+        let ui = &mut self.control_ui.agency;
+        ui.adding = true;
+        if !idea.trim().is_empty() {
+            ui.idea.update(cx, |input, cx| {
+                input.set_content(idea.trim().to_owned(), cx)
+            });
+        }
+        cx.notify();
+    }
     /// How many decisions wait in all products, for the sidebar.
     pub(in crate::app) fn agency_asks(&self) -> usize {
         let board = self.control_ui.board.snapshot();
@@ -1181,7 +1193,13 @@ impl Waku {
             .flex()
             .flex_col()
             .gap(px(8.0))
-            .child(agency_heading("Who is on it", theme))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .child(agency_heading("Who is on it", theme).flex_1())
+                    .children(self.render_crew_workplace(agency, theme, cx)),
+            )
             .child(
                 card(theme)
                     .p(px(12.0))
@@ -1203,6 +1221,119 @@ impl Waku {
                     ),
             )
             .into_any_element()
+    }
+
+    /// One choice for everyone; each person's own form can differ from it.
+    fn render_crew_workplace(
+        &self,
+        agency: &Agency,
+        theme: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Option<AnyElement> {
+        let helpers = self.helping_computers();
+        if helpers.is_empty() {
+            return None;
+        }
+        let places: HashSet<Option<Uuid>> = self
+            .crew_agents(agency)
+            .map(|agent| agent.execution.computer)
+            .collect();
+        let label = match places.iter().next() {
+            Some(place) if places.len() == 1 => format!("Works on: {}", self.workplace(*place)),
+            _ => "Works on several computers".into(),
+        };
+        let menu = self.menu_handle("crew-workplace-menu", cx);
+        let weak = cx.entity().downgrade();
+        let project = agency.project_id;
+        Some(
+            dropdown_menu(
+                button("crew-workplace", label, Tone::Ghost, theme).tooltip(Tooltip::text(
+                    "Where the crew's agents run, for all your products",
+                )),
+                "crew-workplace-menu",
+                &menu,
+                MenuAlign::BelowRight,
+                move |_| {
+                    std::iter::once((None, "This computer".to_owned()))
+                        .chain(
+                            helpers
+                                .iter()
+                                .map(|(id, name, _)| (Some(*id), name.clone())),
+                        )
+                        .map(|(computer, name)| {
+                            let weak = weak.clone();
+                            MenuItem::new(name, move |_, cx| {
+                                let _ = weak
+                                    .update(cx, |this, cx| this.move_crew(project, computer, cx));
+                            })
+                            .selected(places.len() == 1 && places.contains(&computer))
+                        })
+                        .collect()
+                },
+            )
+            .into_any_element(),
+        )
+    }
+    fn crew_agents<'a>(&'a self, agency: &'a Agency) -> impl Iterator<Item = &'a AgentProfile> {
+        self.control_ui
+            .snapshot
+            .records
+            .iter()
+            .filter_map(|record| match record {
+                ControlRecord::Agent(agent)
+                    if agency.crew.iter().any(|member| member.agent_id == agent.id) =>
+                {
+                    Some(agent)
+                }
+                _ => None,
+            })
+    }
+    /// Whoever is working finishes where they are; the next task starts there.
+    fn move_crew(&mut self, project: Uuid, computer: Option<Uuid>, cx: &mut Context<Self>) {
+        let Some(agency) = self
+            .agency_on_screen()
+            .filter(|agency| agency.project_id == project)
+        else {
+            return;
+        };
+        let agents: Vec<_> = self
+            .crew_agents(agency)
+            .filter(|agent| agent.execution.computer != computer)
+            .cloned()
+            .collect();
+        let mut revision = self.control_ui.snapshot.revision;
+        let client = self.daemon.client();
+        self.check_workplace(computer);
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_executor()
+                .spawn(smol::unblock(move || -> anyhow::Result<()> {
+                    for mut agent in agents {
+                        agent.execution.computer = computer;
+                        let saved = client.request(
+                            Uuid::nil(),
+                            Uuid::nil(),
+                            Rpc::SaveWorkspaceRecord {
+                                expected_revision: revision,
+                                record: ControlRecord::Agent(agent),
+                            },
+                        )?;
+                        if let ResponsePayload::WorkspaceControl { snapshot } = saved {
+                            revision = snapshot.revision;
+                        }
+                    }
+                    Ok(())
+                }))
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                if let Err(error) = result {
+                    this.control_ui.agency.error = Some(format!("{error:#}"));
+                }
+                this.control_request(Rpc::LoadWorkspaceControl, cx);
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn render_crew_member(
@@ -1254,7 +1385,11 @@ impl Waku {
             .tooltip(Tooltip::text(match (busy, agent) {
                 (true, _) => "Watch or talk to them".to_owned(),
                 (false, Some(agent)) => {
-                    format!("{}. Change their instructions or model", uses(agent))
+                    let place = match agent.execution.computer {
+                        Some(_) => format!(" on {}", self.workplace(agent.execution.computer)),
+                        None => String::new(),
+                    };
+                    format!("{}{place}. Change their instructions or model", uses(agent))
                 }
                 (false, None) => "This agent was removed".into(),
             }))

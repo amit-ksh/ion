@@ -400,6 +400,7 @@ fn expired_remote_work_is_uncertain_and_cannot_fallback_or_release_capacity() {
         environment: ExecutionEnvironment::NebiusSandbox,
         sandbox_target: Some("gpu-target".into()),
         local_fallback: true,
+        computer: None,
     };
     f.definitions
         .save(
@@ -496,6 +497,7 @@ fn sandbox_start_failure_uses_local_without_substituting_harness_or_model() {
         environment: ExecutionEnvironment::NebiusSandbox,
         sandbox_target: Some("target".into()),
         local_fallback: true,
+        computer: None,
     };
     f.definitions
         .save(
@@ -790,6 +792,7 @@ fn confirmed_remote_failure_can_retry_locally_and_cannot_bounce_back() {
         environment: ExecutionEnvironment::NebiusSandbox,
         sandbox_target: Some("target".into()),
         local_fallback: true,
+        computer: None,
     };
     f.definitions
         .save(
@@ -897,6 +900,7 @@ fn result_payloads_remain_bounded_and_disabled_fallback_is_respected() {
         environment: ExecutionEnvironment::NebiusSandbox,
         sandbox_target: None,
         local_fallback: false,
+        computer: None,
     };
     f.definitions
         .save(
@@ -4314,6 +4318,7 @@ fn team_remote_submission_ledger_is_fenced_pinned_and_survives_lost_acknowledgem
         environment: ExecutionEnvironment::NebiusSandbox,
         sandbox_target: Some(format!("worker@{image}")),
         local_fallback: true,
+        computer: None,
     };
     f.definitions
         .save(
