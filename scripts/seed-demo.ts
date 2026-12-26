@@ -222,7 +222,7 @@ const board: Row[] = [
 
 // ------------------------------------------------------------------ agency
 
-/** One product in the middle of being built, with the crew that ships with Ion. */
+/** One product that people use already, with the crew that ships with Ion. */
 const blueprint = JSON.parse(readFileSync(join(root, "crates/waku-protocol/src/agency/blueprint.json"), "utf8")) as {
   roles: Array<{ role: string; name: string; reportsTo?: string; expertise: string; instructions: string; result: string; strength: string }>;
   tasks: Array<{ key: string; stage: string; role: string; title: string; detail: string; after?: string[]; careful?: boolean; everyDays?: number }>;
@@ -263,15 +263,17 @@ const planned = plan.map((task, index) => ({
   ...task,
   number: index + 1,
   id: id(`agency:${task.key}`),
-  state:
-    ["idea", "design"].includes(task.stage) || task.key === "notes" ? "done" : task.key === "sync" ? "working" : task.key === "signin" ? "blocked" : "backlog",
-  note: task.key === "signin" ? "Two ways would work: passkeys only, or passkeys and a link by email. Passkeys alone are simpler and safer, but some older phones cannot use them. Which do you want?" : null,
+  state: { upkeep: "working", listen: "working", posts: "working", next: "blocked" }[task.key] ?? (task.key === "report" ? "backlog" : "done"),
+  note:
+    task.key === "next"
+      ? "People ask for two things most: exporting a notebook as a PDF, and sharing one with a friend. PDF takes about a day, sharing about a week. Which comes first?"
+      : null,
 }));
 const agency = {
   projectId: product.id,
   idea: "A notebook for people who work outdoors. It has to work without a signal, take photos and places along with the text, and bring everything together once there is a connection.",
   autonomy: "everyStage",
-  stage: "build",
+  stage: "care",
   waiting: false,
   paused: false,
   teamId: crewTeam.id,
@@ -431,7 +433,7 @@ control.transaction(() => {
   control.run("INSERT INTO ion_products(project_id, body) VALUES (?, ?)", [
     product.id,
     JSON.stringify({
-      settings: { site: null, words: [], appStore: null, github: null },
+      settings: { site: "https://example.com", words: [], appStore: null, github: null },
       revenue: { currency: "eur", last: 124000, before: 98000, payments: 62, asOf: minutes(20) },
       revenueConnected: false,
       problems: [],
@@ -456,14 +458,14 @@ control.transaction(() => {
   writeFileSync(join(drafts, "offline.md"), "---\nto: bluesky, linkedin, hacker news\ntitle: Notes that work where the signal does not\nwhen: 2027-01-12\n---\n\nWe spent a week in a valley without a signal and wrote down everything that broke. Field Notes now keeps text, photos and places together, and brings them home when you are back online.\n");
   writeFileSync(join(drafts, "photos.md"), "---\nto: mastodon, x\nwhen: 2027-01-14\n---\n\nOne thing we learned: nobody wants to choose a folder with cold fingers.\n");
   // Nobody starts by themselves: this copy is for looking, not for working.
-  for (const { id: agentId } of agents) control.run("INSERT OR IGNORE INTO ion_paused_agents(agent_id) VALUES (?)", [agentId]);
+  for (const { id: agentId } of [...agents, ...crewAgents]) control.run("INSERT OR IGNORE INTO ion_paused_agents(agent_id) VALUES (?)", [agentId]);
 })();
 control.close();
 
 rmSync(join(folder, "composer-drafts.json"), { force: true });
 const statePath = join(folder, "state.json");
 const state = JSON.parse(readFileSync(statePath, "utf8"));
-writeFileSync(statePath, JSON.stringify({ ...state, selected_project: trailhead.id, selected_session: null, right_panel_visible: false }, null, 2));
+writeFileSync(statePath, JSON.stringify({ ...state, selected_project: trailhead.id, selected_session: null, open_tabs: undefined, right_panel_visible: false }, null, 2));
 const settingsPath = join(folder, "daemon-settings.json");
 const settings = existsSync(settingsPath) ? JSON.parse(readFileSync(settingsPath, "utf8")) : {};
 writeFileSync(settingsPath, JSON.stringify({ ...settings, ion_onboarding: { version: 1, step: "gateway", dismissed: true } }, null, 2));

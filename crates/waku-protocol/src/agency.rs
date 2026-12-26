@@ -275,6 +275,11 @@ pub struct AgencyStart {
 pub struct AgencyHarness {
     pub provider: crate::model::ProviderKind,
     pub account_id: Option<Uuid>,
+    /// What this sign-in can use. A harness's own default may name a model the
+    /// account has no access to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub model: Option<String>,
 }
 
 /// One thing the engine does next.

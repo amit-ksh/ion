@@ -1,8 +1,9 @@
 # ion
 
-ion runs the coding agents you already have as one team, on your own computer.
-Plan work on a board, let agents build and test it in loops, and decide what
-passes. It is free and open source, and needs no account. The desktop is built
+ion is an agency of agents on your own computer. Tell it an idea: a crew
+researches it, designs, builds, tests and launches it, then looks after it. Or
+give single tasks to the coding agents you already have. You decide what passes.
+It is free and open source, and needs no account. The desktop is built
 in Rust with
 [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui).
 
@@ -46,6 +47,8 @@ tasks at no cost. Any OpenAI-compatible service works too, with your own key. Se
 
 ## Highlights
 
+- Hand over a whole product to [the agency](docs/agency.md), and follow it after
+  launch: is it up, what does it earn, what do people say.
 - Plan goals, tasks and subtasks on a board, and give them to agents.
 - Run loops that build, check and review until your own tests pass. See
   [workflows](docs/workflows.md).

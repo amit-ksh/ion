@@ -55,17 +55,19 @@ fn tasks_of(db: &Connection, agency: &Agency) -> Result<Vec<BoardTask>> {
         .collect())
 }
 
-/// The model a new agent starts with. Only harnesses whose model names stay
-/// the same between releases get one; the others use their own default.
+/// The model a new agent starts with. Claude's names stay the same between
+/// releases, so its agents differ by role. Others get the one that was found
+/// for this account.
 fn model(harness: &AgencyHarness, strength: Strength) -> Option<String> {
-    (harness.provider == waku_protocol::model::ProviderKind::Claude).then(|| {
-        match strength {
-            Strength::Strong => "opus",
-            Strength::Balanced => "sonnet",
-            Strength::Fast => "haiku",
-        }
-        .to_owned()
-    })
+    if harness.provider != waku_protocol::model::ProviderKind::Claude {
+        return harness.model.clone();
+    }
+    let name = match strength {
+        Strength::Strong => "opus",
+        Strength::Balanced => "sonnet",
+        Strength::Fast => "haiku",
+    };
+    Some(name.to_owned())
 }
 /// Roles that look for mistakes get the second harness when there is one:
 /// a model misses its own mistakes more often than another's.

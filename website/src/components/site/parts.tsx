@@ -5,6 +5,7 @@ export const container = 'mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10'
 
 const NAV = [
   ['How it works', '/#how'],
+  ['After launch', '/#launch'],
   ['Loops', '/#loops'],
   ['Accounts', '/#accounts'],
   ['Free and local', '/#local'],
@@ -58,12 +59,13 @@ export function Points({ items }: { items: Array<[string, string]> }) {
 /** Every picture in `public/app` has this size. `left` and `top` are where its phone close-up starts. */
 const SHOT = { width: 1822, height: 1093 }
 const SHOTS = {
-  home: { left: 435, top: 446 },
-  board: { left: 955, top: 60 },
-  teams: { left: 880, top: 160 },
+  home: { left: 605, top: 235 },
+  agency: { left: 385, top: 60 },
+  crew: { left: 945, top: 395 },
+  board: { left: 965, top: 120 },
   loops: { left: 345, top: 60 },
   assets: { left: 345, top: 215 },
-  chat: { left: 605, top: 290 },
+  chat: { left: 610, top: 290 },
 }
 
 /**

@@ -26,6 +26,7 @@ function Home() {
       <Hero />
       <Agents />
       <HowItWorks />
+      <Launch />
       <Loops />
       <Accounts />
       <Local />
@@ -41,11 +42,11 @@ function Hero() {
       <div className={container}>
         <div className="grid grid-cols-1 gap-x-10 gap-y-10 lg:grid-cols-12 lg:items-end">
           <h1 id="hero-title" className="display display-xl lg:col-span-8">
-            Give agents a goal. Get back <B>checked</B> work
+            Tell it the idea. Launch a <B>real</B> product
           </h1>
           <div className="lg:col-span-4 lg:pb-2">
             <p className="max-w-[40ch] text-[18px] leading-[1.55] text-ink-2">
-              Ion runs the coding agents you already have as one team, on your own computer. Write down the work, let agents build and test it in loops, and decide what passes. Free, open source, no account.
+              Ion is an agency of agents on your own computer. They research, design, build, test and launch, then find users and look after it, with the AI plans you already pay for. You decide what matters. Free, open source, no account.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <BlockLink href="#downloads">Get Ion for Windows</BlockLink>
@@ -59,7 +60,7 @@ function Hero() {
       </div>
       <figure className="glow-field mt-14 border-y border-rule px-4 py-8 sm:mt-20 sm:px-6 sm:py-14">
         <div className="mx-auto max-w-[1280px]">
-          <Shot first name="home" alt="Ion's home page: one box to ask for anything, three results waiting for review, and cards for recent work in three projects." />
+          <Shot first name="agency" alt="A product in Ion's agency: seven stages from Idea to Care, a question for the owner, the site is up, revenue of the last 30 days, two new comments and two posts ready to publish." />
         </div>
       </figure>
     </section>
@@ -89,16 +90,22 @@ function Agents() {
 
 const VIEWS = [
   {
-    id: 'board',
-    title: 'Write it down',
-    text: 'Ask in a sentence, or plan goals and tasks on the board. Give a task to an agent and it starts by itself. Keep one, and nothing happens until you move it.',
-    alt: 'The board, with tasks in Backlog, Ready, Working, Needs you and Review. A designer agent asks which export format should come first.',
+    id: 'home',
+    title: 'Say what you want',
+    text: 'Write an idea and hand over the whole product. Or ask for one thing: a feature, a design, a video, a launch, or a routine that repeats.',
+    alt: "Ion's home page: one box to ask for anything, starting points such as Product, Build, Design, Video and Marketing, and the work that waits for you.",
   },
   {
-    id: 'teams',
-    title: 'Agents work',
-    text: 'Each agent runs in its own CLI, with its own tools and account. Board tasks and loops get their own Git worktree, so nobody edits your files underneath you.',
-    alt: 'A team chart: a planner on Codex leads a builder and a designer on Claude Code, a tester on Codex and a researcher on OpenCode.',
+    id: 'crew',
+    title: 'A crew takes it on',
+    text: 'A director, five leads and their people. Everyone hands their work to the one they report to, who looks at the files and sends it back or passes it. You always see who does what.',
+    alt: 'The crew: a director above product, design, engineering, marketing and an analyst. The writer, support and operations are working on a task each.',
+  },
+  {
+    id: 'board',
+    title: 'Nothing gets lost',
+    text: 'Every task is on the board, with who has it and what it waits for. Each one is done in its own copy of the project, so nobody edits your files underneath you.',
+    alt: 'The board, with tasks in Backlog, Ready, Working, Needs you and Review. The director asks which of two wishes comes first.',
   },
   {
     id: 'assets',
@@ -108,8 +115,8 @@ const VIEWS = [
   },
   {
     id: 'chat',
-    title: 'You accept',
-    text: 'Finished work comes back with what changed and how it was checked. Accept it, or send it back with what to change. The whole conversation stays open to you.',
+    title: 'You have the last word',
+    text: 'Anything public, paid or hard to undo waits for your yes. Accept a result, or say what to change. The whole conversation stays open to you.',
     alt: 'A finished task: search now answers in 40 ms instead of 610 ms, a table of the numbers, and the three files that changed.',
   },
 ] as const
@@ -128,8 +135,8 @@ function HowItWorks() {
   return (
     <section id="how" aria-labelledby="how-title" className="border-b border-rule bg-canvas py-20 sm:py-28">
       <div className={container}>
-        <SectionHead id="how-title" title={<>From a sentence to <B>done</B></>}>
-          One project and one agent are enough to start. Add goals, a team and more computers when the work needs them.
+        <SectionHead id="how-title" title={<>From idea to <B>upkeep</B></>}>
+          One idea is enough to start. The agents, their tasks and their order are set up for you, and every one of them can be changed.
         </SectionHead>
         <div className="mt-14 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
           <div role="tablist" aria-labelledby="how-title" aria-orientation="vertical" className="lg:col-span-4" onKeyDown={move}>
@@ -160,6 +167,49 @@ function HowItWorks() {
             <Shot key={VIEWS[active]!.id} name={VIEWS[active]!.id} alt={VIEWS[active]!.alt} />
           </div>
         </div>
+      </div>
+    </section>
+  )
+}
+
+/** The stages of `crates/waku-protocol/src/agency/blueprint.json`. */
+const STAGES: Array<[string, string]> = [
+  ['Idea', 'Who needs it, how it earns money, and what the first version has to do.'],
+  ['Design', 'A name, a look, a voice and screens to build from.'],
+  ['Build', 'The first version, made in tasks that build on each other.'],
+  ['Check', 'Someone uses it like a stranger. Someone else looks for security holes.'],
+  ['Launch', 'Where it runs, one command to deploy and one to go back, and the words for it.'],
+  ['Grow', 'Two places to be heard, and posts for every week.'],
+  ['Care', 'Updates, backups, answers, a weekly report. Every month faster, cheaper and safer.'],
+]
+
+function Launch() {
+  return (
+    <section id="launch" aria-labelledby="launch-title" className="border-b border-rule py-20 sm:py-28">
+      <div className={container}>
+        <SectionHead id="launch-title" title={<>It does not stop at <B>launch</B></>}>
+          Seven stages, each with its own people. You open the next one, or let Ion go on by itself until something needs you.
+        </SectionHead>
+        <ol className="mt-14 grid grid-cols-1 border-t border-l border-rule sm:grid-cols-2 lg:grid-cols-4">
+          {STAGES.map(([name, about], index) => (
+            <li key={name} className="border-r border-b border-rule p-5">
+              <p className="mono text-[13px] text-quiet">0{index + 1}</p>
+              <p className="mt-2 text-[17px] font-semibold text-ink">{name}</p>
+              <p className="mt-1.5 text-[14px] leading-[1.55] text-ink-2">{about}</p>
+            </li>
+          ))}
+          <li className="border-r border-b border-rule bg-lime p-5 text-lime-ink">
+            <p className="text-[17px] font-semibold">Bring your own plan</p>
+            <p className="mt-1.5 text-[14px] leading-[1.55]">The crew and its tasks are one file. Copy it into a project and change who is there and what they do.</p>
+          </li>
+        </ol>
+        <Points
+          items={[
+            ['Posts wait for you', 'Ion posts to Bluesky, Mastodon, Discord, Telegram and DEV with your own keys, once you say so. X, LinkedIn, Reddit, Hacker News and Product Hunt open with the text filled in.'],
+            ['Hear what people say', 'Hacker News, Stack Overflow, App Store reviews, GitHub issues and Bluesky, in one list. Your crew reads it too, and proposes what to do about it.'],
+            ['Is it up, does it earn', 'Ion checks your site every ten minutes. Connect Stripe with a key that can only read, and see the last 30 days against the 30 before.'],
+          ]}
+        />
       </div>
     </section>
   )
@@ -244,7 +294,7 @@ function Local() {
             {[
               ['Account', 'None. There is nothing to sign in to, and no Ion server.'],
               ['Your work', 'Projects, conversations, the board and budgets are files on your computer.'],
-              ['Network', 'Agents talk to their own providers, as they do in a terminal. Official builds may send anonymous usage counts, never your work, and one switch in Settings turns that off.'],
+              ['Network', 'Agents talk to their own providers, as they do in a terminal. Anonymous usage counts are off unless you turn them on.'],
               ['Models', 'Bring a model of your own: Ion’s built-in agent works with Ollama, LM Studio and any OpenAI-compatible server, at no cost.'],
               ['Extras', 'Hosted models such as Nebius Token Factory work with your own key. Nothing needs them.'],
             ].map(([term, text]) => (
@@ -383,8 +433,9 @@ const QUESTIONS: Array<[string, string]> = [
     'Which agents does Ion run?',
     'Ion finds Amp, Claude Code, Codex CLI, Cursor CLI, Fx, Grok Build, Kimi Code, OpenCode and Pi. All of them run ordinary tasks. Some cannot join a team yet; they still work on their own and in loops.',
   ],
+  ['Can it really launch a product by itself?', 'It does the work, you give the permission. The crew plans, builds, tests, writes and prepares the launch. It never signs up for a service, pays or publishes by itself: it asks you for exactly that. How good the product gets still depends on the models you use and the answers you give.'],
   ['Can I use more than one Claude or Codex plan?', 'Yes. Add each login once and choose it per task or agent. A conversation stays with the account that started it. Ion never switches accounts by itself, and each provider’s own terms still apply.'],
-  ['Can an agent break my project?', 'Loops and board tasks work in their own Git worktree and leave your files alone until you merge. In a folder without Git there is no separate copy, so only one board task runs there at a time. How much an agent may do without asking is your choice.'],
+  ['Can an agent break my project?', 'Loops and board tasks work in their own Git worktree and leave your files alone until the result is accepted. In a folder without Git there is no separate copy, so only one board task runs there at a time. How much an agent may do without asking is your choice.'],
   ['Where does my work go?', 'It stays on your computer. Agents send what they need to their own providers, as they do in a terminal. Desktop dictation never leaves the machine.'],
   ['What does the Android app connect to?', 'Your own desktop, on your network or over a private network such as Tailscale. It is a companion, not a separate IDE. Phone dictation is written down by that desktop.'],
   ['How do I install Ion on Android?', 'Download the latest APK from this page, then open it in your phone’s Files app. Allow installation from that source if Android asks. Install it over your existing Ion app to keep its settings. The download is for ARM64 phones running Android 7.0 or newer.'],

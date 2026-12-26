@@ -26,7 +26,11 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 const LONG_REQUEST_TIMEOUT: Duration = Duration::from_secs(900);
 fn patience(command: &Command) -> Duration {
     match command {
-        Command::GenerateWorkflow { .. } | Command::PrepareProject { .. } => LONG_REQUEST_TIMEOUT,
+        Command::GenerateWorkflow { .. }
+        | Command::PrepareProject { .. }
+        // Unpacking a project's files, or asking several services in a row.
+        | Command::Errand { .. }
+        | Command::Outreach { .. } => LONG_REQUEST_TIMEOUT,
         _ => REQUEST_TIMEOUT,
     }
 }

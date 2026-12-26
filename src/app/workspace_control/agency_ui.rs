@@ -251,6 +251,10 @@ impl Waku {
             .map(|provider| AgencyHarness {
                 provider,
                 account_id: self.recent_account(provider),
+                model: self
+                    .provider_probe(provider)
+                    .and_then(|probe| probe.preferred_model())
+                    .map(|model| model.id.clone()),
             })
             .collect()
     }

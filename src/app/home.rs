@@ -115,6 +115,8 @@ impl Waku {
                             .max_w(px(CONTENT_MAX_WIDTH + 40.0))
                             .px(px(20.0))
                             .pt(px(14.0))
+                            // A second row must push the list down, not cover it.
+                            .flex_none()
                             .children(kits),
                     )
                     .child(div().h(px(34.0)).flex_none())

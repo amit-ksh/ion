@@ -22,8 +22,9 @@ use crate::errand_files as files;
 
 /// How long the other computer may be silent before Ion asks how it is going.
 const SILENCE: Duration = Duration::from_secs(5);
-/// How long to wait for a computer that dropped out while files travel.
-const PATIENCE: Duration = Duration::from_secs(10 * 60);
+/// How often to try a computer that dropped out while files travel, once a
+/// second. Counted, because a clock also runs while this computer sleeps.
+const TRIES: usize = 600;
 
 /// An open way to another computer. Dropping it closes the way, not the work.
 pub(crate) struct Reached {
@@ -107,12 +108,13 @@ impl Reached {
     }
     /// The same, through a connection that comes and goes. A refusal is final.
     fn insist(&self, request: ErrandRequest, given_up: &dyn Fn() -> bool) -> Result<ErrandReply> {
-        let started = Instant::now();
+        let mut tries = 0;
         loop {
             match self.ask(request.clone()) {
                 Err(error) if !error.is::<DaemonRejection>() => {
+                    tries += 1;
                     ensure!(
-                        !given_up() && started.elapsed() < PATIENCE,
+                        !given_up() && tries < TRIES,
                         "{} cannot be reached",
                         self.name
                     );

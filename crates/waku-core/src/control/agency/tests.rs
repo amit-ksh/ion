@@ -26,6 +26,7 @@ impl Fixture {
                 .map(|provider| AgencyHarness {
                     provider,
                     account_id: None,
+                    model: Some("works-here".into()),
                 })
                 .to_vec(),
         }
@@ -84,7 +85,7 @@ fn starting_sets_up_the_crew_the_plan_and_nothing_twice() {
     assert_eq!(agent("director").model.as_deref(), Some("opus"));
     assert_eq!(agent("writer").model.as_deref(), Some("haiku"));
     assert_eq!(agent("tester").provider, ProviderKind::Codex);
-    assert_eq!(agent("tester").model, None);
+    assert_eq!(agent("tester").model.as_deref(), Some("works-here"));
     let team = records
         .iter()
         .find_map(|record| match record {

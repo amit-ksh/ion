@@ -550,6 +550,7 @@ fn a_real_crew_delivers_from_another_computer() {
                 harnesses: vec![AgencyHarness {
                     provider: ProviderKind::Claude,
                     account_id: None,
+                    model: None,
                 }],
             },
             &plan,

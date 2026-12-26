@@ -824,7 +824,7 @@ attention.stopped_early:
 attention.changed_files:
   en: "%{count} files +%{added} −%{removed}"
 kits.product:
-  en: Whole product
+  en: Product
 kits.product_hint:
   en: From idea to launch and upkeep, by a crew of agents
 kits.new:

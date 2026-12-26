@@ -54,7 +54,8 @@ your products.
 | Leads, Tester, Operations, Analyst | A balanced model |
 | Writer, Support | A fast model |
 
-These are Claude's model families; other agents start with their own default.
+These are Claude's model families. Other agents start with the model Ion would
+choose for a new chat with your account.
 
 ## How work moves
 

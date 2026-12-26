@@ -155,7 +155,7 @@ impl Waku {
                     self.kit_chip(
                         "whole-product",
                         "icons/users.svg",
-                        tr!("kits.product"),
+                        Some(tr!("kits.product").into()),
                         &theme,
                     )
                     .border_color(theme.accent.opacity(0.5))
@@ -164,8 +164,12 @@ impl Waku {
                 )
                 .children(chips)
                 .child(
-                    self.kit_chip("new-kit", "icons/plus.svg", tr!("kits.new"), &theme)
-                        .tooltip(Tooltip::text(tr!("kits.new_hint")))
+                    self.kit_chip("new-kit", "icons/plus.svg", None, &theme)
+                        .tooltip(Tooltip::text(format!(
+                            "{}: {}",
+                            tr!("kits.new"),
+                            tr!("kits.new_hint")
+                        )))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.fill_request(tr!("kits.new_request"), window, cx)
                         }))
@@ -191,7 +195,7 @@ impl Waku {
         &self,
         id: impl Into<gpui::ElementId>,
         path: &'static str,
-        label: impl Into<SharedString>,
+        label: Option<SharedString>,
         theme: &Theme,
     ) -> Stateful<Div> {
         let (hover, accent) = (theme.overlay, theme.accent);
@@ -213,7 +217,7 @@ impl Waku {
             .hover(move |style| style.bg(hover))
             .focus_visible(move |style| style.border_color(accent))
             .child(icon(path, 12.0, theme.text_tertiary))
-            .child(label.into())
+            .children(label)
     }
 
     fn render_kit(
@@ -231,7 +235,7 @@ impl Waku {
             } else {
                 kit_icon(&entry.kit.name)
             },
-            name,
+            Some(name),
             theme,
         );
         if let Some(error) = &entry.error {

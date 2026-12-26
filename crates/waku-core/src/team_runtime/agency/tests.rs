@@ -143,6 +143,7 @@ fn a_product_goes_from_task_to_review_into_the_project_and_waits_at_the_stage() 
                 harnesses: vec![AgencyHarness {
                     provider: ProviderKind::Claude,
                     account_id: None,
+                    model: None,
                 }],
             },
             &plan,

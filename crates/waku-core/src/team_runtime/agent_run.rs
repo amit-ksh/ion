@@ -193,7 +193,9 @@ impl TeamRuntime {
                     handle.cancel();
                     Instant::now()
                 });
-                if since.elapsed() >= Duration::from_secs(10) {
+                // What it did elsewhere so far still has to travel here.
+                let patience = if computer.is_some() { 45 } else { 10 };
+                if since.elapsed() >= Duration::from_secs(patience) {
                     break Ok(None);
                 }
             }
