@@ -19,7 +19,7 @@ use crate::usage::PlanUsage;
 use crate::usage_history::{UsageHistory, UsageWindow};
 use crate::workspace::{WorkspaceOperation, WorkspaceResult};
 
-pub const PROTOCOL_VERSION: u32 = 56;
+pub const PROTOCOL_VERSION: u32 = 57;
 pub const MAX_WIRE_MESSAGE_BYTES: usize = 48 * 1024 * 1024;
 pub const DAEMON_TOKEN_ENV: &str = "WAKU_DAEMON_TOKEN";
 pub const DAEMON_ADDRESS_ENV: &str = "WAKU_DAEMON_ADDRESS";
@@ -411,6 +411,10 @@ pub enum Command {
     GetAutomationRun {
         id: Uuid,
     },
+    /// How a workflow's recent runs went, and one change worth trying.
+    GetWorkflowInsights {
+        id: Uuid,
+    },
     ResolveAutomationGate {
         id: Uuid,
         expected_revision: u64,
@@ -456,6 +460,10 @@ pub enum Command {
         path: String,
     },
     /// Workflow files in the project's `.ion/workflows` folder.
+    /// The kinds of work that can be started here; see [`crate::kits`].
+    ListKits {
+        project_id: Option<Uuid>,
+    },
     ListWorkflowFiles {
         project_id: Uuid,
     },
@@ -532,6 +540,10 @@ pub enum Command {
     SearchSessionMessages {
         query: String,
         limit: usize,
+    },
+    /// Where a few tasks stand, without loading their conversations.
+    LoadTaskSummaries {
+        ids: Vec<Uuid>,
     },
     /// List one provider's resumable CLI conversations on the daemon host.
     ListProviderSessions {
@@ -819,6 +831,9 @@ pub enum ResponsePayload {
     AutomationRuns {
         page: crate::control::AutomationPage,
     },
+    WorkflowInsights {
+        insights: crate::workflow_insights::WorkflowInsights,
+    },
     RoutineSchedulePreview {
         preview: crate::control::RoutineSchedulePreview,
     },
@@ -867,6 +882,9 @@ pub enum ResponsePayload {
         /// Older files were left out.
         more: bool,
     },
+    Kits {
+        kits: Vec<crate::kits::KitEntry>,
+    },
     WorkflowFiles {
         files: Vec<crate::workflow_files::WorkflowFileEntry>,
     },
@@ -906,6 +924,9 @@ pub enum ResponsePayload {
     },
     SessionMessageMatches {
         matches: Vec<SessionMessageMatch>,
+    },
+    TaskSummaries {
+        summaries: Vec<crate::persistence::TaskSummary>,
     },
     ProviderSessions {
         sessions: Vec<ProviderSessionSummary>,

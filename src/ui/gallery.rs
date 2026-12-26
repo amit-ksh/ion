@@ -5,6 +5,7 @@ use gpui::{
     StatefulInteractiveElement, TitlebarOptions, Window, WindowOptions, div, prelude::*, px, size,
 };
 
+use super::mascot::{Mascot, Mood, Shape};
 use super::parts::{
     Tone, button, card, dialog, empty_state, icon_label_button, loading_bar, shortcut_pill,
 };
@@ -242,6 +243,18 @@ fn column(name: &'static str, theme: Theme) -> AnyElement {
                             .child(button(id("commit"), "Commit", Tone::Primary, &theme)),
                     ),
             ),
+        )
+        .child(
+            section("Characters", &theme).children(Shape::ALL.map(|shape| {
+                row().children(Mood::ALL.map(|mood| {
+                    Mascot::new(
+                        gpui::SharedString::from(format!("{name}-{shape:?}-{mood:?}")),
+                        shape,
+                        mood,
+                        48.0,
+                    )
+                }))
+            })),
         )
         .child(
             section("Loading", &theme).child(

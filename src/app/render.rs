@@ -30,7 +30,9 @@ impl Waku {
         // conventional straddle.
         let (strip_left, strip_width) = match target {
             PanelResizeTarget::RightPanel => (-7.0, 8.0),
-            PanelResizeTarget::Sidebar | PanelResizeTarget::FileTree => (-5.0, 10.0),
+            PanelResizeTarget::Sidebar | PanelResizeTarget::FileTree | PanelResizeTarget::Split => {
+                (-5.0, 10.0)
+            }
         };
         div()
             .id(id)
@@ -162,6 +164,11 @@ impl Waku {
     /// widths they are painted at this frame, so a transcript measured
     /// mid-slide matches the column it is laid out in.
     fn chat_viewport_width(&self, window: &Window) -> f32 {
+        self.side_width(self.chat_area_width(window))
+    }
+
+    /// The width between the panels, for one chat or two.
+    pub(super) fn chat_area_width(&self, window: &Window) -> f32 {
         f32::from(window.viewport_size().width)
             - self.sidebar_rendered_width
             - self.right_panel_rendered_width
@@ -179,7 +186,22 @@ impl Waku {
     }
 
     /// [`WakuPane`] delegate for the transcript island.
-    pub(super) fn transcript_pane_content(
+    pub(super) fn left_transcript_pane_content(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.on_side(0, |this| this.transcript_pane_content(window, cx))
+    }
+    pub(super) fn right_transcript_pane_content(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        self.on_side(1, |this| this.transcript_pane_content(window, cx))
+    }
+
+    fn transcript_pane_content(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -223,6 +245,101 @@ impl Waku {
     }
 }
 
+impl Waku {
+    /// The chat in use, or two beside each other.
+    fn render_chats(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let area = self.chat_area_width(window);
+        if !self.split_fits(area) {
+            return self.render_chat(self.active_side(), window, cx);
+        }
+        let left = self.left_side_width(area);
+        div()
+            .flex_1()
+            .min_h_0()
+            .w_full()
+            .flex()
+            .child(
+                div()
+                    .w(px(left))
+                    .h_full()
+                    .flex_none()
+                    .flex()
+                    .child(self.render_chat(0, window, cx)),
+            )
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .flex()
+                    .border_l_1()
+                    .border_color(Theme::current(cx).border)
+                    .child(self.render_chat(1, window, cx))
+                    .child(self.render_panel_resize_handle(
+                        "split-resize-handle",
+                        PanelResizeTarget::Split,
+                        cx,
+                    )),
+            )
+            .into_any_element()
+    }
+
+    /// One side: its tabs when there are two, the chat and its message box.
+    fn render_chat(
+        &mut self,
+        side: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let pane = self.transcript_panes[side].clone();
+        self.on_side(side, |this| {
+            let split = this.sides.is_split();
+            let empty = should_render_empty_state(this.selected_session());
+            let ready = this.selected_project().is_some();
+            // Home hosts the composer under its question instead of docking
+            // it at the window's bottom edge. Beside another chat there is no
+            // room for that.
+            let home = empty && ready && !split;
+            let body = if home {
+                this.render_home(window, cx)
+            } else if empty {
+                this.render_empty_state(cx).into_any_element()
+            } else {
+                pane.cached(StyleRefinement::default().flex_1().min_h(px(0.0)).w_full())
+                    .into_any_element()
+            };
+            div()
+                .id(("chat-side", side))
+                .flex_1()
+                .min_h_0()
+                .min_w_0()
+                .w_full()
+                .flex()
+                .flex_col()
+                .when(split, |column| {
+                    column
+                        // Before the click itself is handled, so what it does
+                        // is done to this chat.
+                        .capture_any_mouse_down(
+                            cx.listener(move |this, _, _, cx| this.activate_side(side, cx)),
+                        )
+                        .child(this.render_side_header(cx))
+                })
+                .child(body)
+                .children(this.render_team_task_status(cx))
+                .children(this.render_permission(cx))
+                .when(ready && !home, |column| {
+                    column
+                        .children(this.render_queued_messages(cx))
+                        .child(this.render_composer(window, cx))
+                        .child(this.render_workspace_footer(cx))
+                })
+                .into_any_element()
+        })
+    }
+}
+
 impl Render for Waku {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Panel geometry first: the browser sync right below reads whether a
@@ -263,6 +380,8 @@ impl Render for Waku {
                 .on_action(cx.listener(Self::select_last_task_action))
                 .on_action(cx.listener(Self::confirm_task_switch_action))
                 .on_action(cx.listener(Self::cancel_task_switch_action))
+                .on_action(cx.listener(Self::toggle_focus_action))
+                .on_action(cx.listener(Self::next_task_action))
                 .on_modifiers_changed(cx.listener(Self::task_switcher_modifiers_changed))
                 .child(self.render_settings(window, cx))
                 .children(toast)
@@ -279,11 +398,6 @@ impl Render for Waku {
         self.schedule_time_label_wake(cx);
 
         let theme = Theme::current(cx);
-        let empty = should_render_empty_state(self.selected_session());
-        // Home hosts the composer under its question instead of docking it
-        // at the window's bottom edge.
-        let home = self.control_ui.page.is_none() && empty && self.selected_project().is_some();
-        let permission = self.render_permission(cx);
         let computer_use = self.render_computer_use_overlay(window, cx);
         let command_palette = self.render_command_palette(window, cx);
         let commit_dialog = self.render_commit_dialog(cx);
@@ -311,6 +425,14 @@ impl Render for Waku {
             .on_action(cx.listener(Self::focus_composer_action))
             .on_action(cx.listener(Self::toggle_model_picker_action))
             .on_action(cx.listener(Self::toggle_usage_panel_action))
+            .on_action(cx.listener(Self::toggle_focus_action))
+            .on_action(cx.listener(Self::next_task_action))
+            .on_action(cx.listener(Self::new_tab_action))
+            .on_action(cx.listener(Self::next_tab_action))
+            .on_action(cx.listener(Self::previous_tab_action))
+            .on_action(cx.listener(Self::reopen_tab_action))
+            .on_action(cx.listener(Self::toggle_split_action))
+            .on_action(cx.listener(Self::switch_side_action))
             .on_action(cx.listener(Self::save_right_panel_file_action))
             .on_action(cx.listener(Self::cancel_turn_action))
             .on_action(cx.listener(Self::copy_selection_action))
@@ -376,33 +498,10 @@ impl Render for Waku {
                         element.border_l_1().border_color(theme.sidebar_border)
                     })
                     .child(self.render_header(window, cx))
-                    .child(if let Some(page) = self.control_ui.page {
-                        self.render_workspace_page(page, window, cx)
-                    } else if home {
-                        self.render_home(window, cx)
-                    } else if empty {
-                        self.render_empty_state(cx).into_any_element()
-                    } else {
-                        self.transcript_pane
-                            .clone()
-                            .cached(StyleRefinement::default().flex_1().min_h(px(0.0)).w_full())
-                            .into_any_element()
+                    .child(match self.control_ui.page {
+                        Some(page) => self.render_workspace_page(page, window, cx),
+                        None => self.render_chats(window, cx),
                     })
-                    .when(self.control_ui.page.is_none(), |element| {
-                        element.children(self.render_team_task_status(cx))
-                    })
-                    .children(permission)
-                    .when(
-                        self.control_ui.page.is_none()
-                            && self.selected_project().is_some()
-                            && !home,
-                        |element| {
-                            element
-                                .children(self.render_queued_messages(cx))
-                                .child(self.render_composer(window, cx))
-                                .child(self.render_workspace_footer(cx))
-                        },
-                    )
                     .relative()
                     .children(toast)
                     .when(self.sidebar_visible, |element| {

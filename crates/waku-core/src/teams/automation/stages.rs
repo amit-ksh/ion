@@ -106,6 +106,19 @@ pub(super) fn approve(
     now: u64,
 ) -> Result<()> {
     let project = run.project_id.to_string();
+    // Trying again must not erase that it failed.
+    if run.stages[index].gate == Some(StageGate::RunAgain)
+        && run.stages[index].outcome.is_some()
+        && run.rounds.len() < MAX_HISTORY
+    {
+        let mut attempt = run.stages[index].clone();
+        attempt.instructions.clear();
+        attempt.gate = None;
+        run.rounds.push(AutomationRound {
+            first_stage: index as u16,
+            stages: vec![attempt],
+        });
+    }
     let stage = &mut run.stages[index];
     match stage.gate.take() {
         Some(StageGate::AnotherRound) => {
@@ -116,6 +129,8 @@ pub(super) fn approve(
             stage.team_run_id = Uuid::new_v4();
             stage.started = false;
             stage.launched = false;
+            stage.started_at = None;
+            stage.finished_at = None;
             stage.outcome = None;
             stage.approved = true;
         }
@@ -137,8 +152,12 @@ pub(super) fn approve(
 }
 /// Move the run along a chosen route. Returns true when a next stage can be
 /// dispatched, false when the run finished or now waits for the user.
-pub(super) fn follow(run: &mut AutomationRun, route: AutomationRoute) -> Result<bool> {
+pub(super) fn follow(run: &mut AutomationRun, route: AutomationRoute, now: u64) -> Result<bool> {
     let current = usize::from(run.current_stage);
+    let ended = run.stages[current]
+        .outcome
+        .as_ref()
+        .map_or(now, |outcome| outcome.finished_at);
     let next = match route.target {
         WorkflowTarget::Stage { index } => usize::from(index),
         WorkflowTarget::Finish => run.stages.len(),
@@ -147,6 +166,7 @@ pub(super) fn follow(run: &mut AutomationRun, route: AutomationRoute) -> Result<
     if next > current {
         run.stages[current].route = Some(route);
         run.stages[current].completed = true;
+        run.stages[current].finished_at = Some(ended);
         run.stages[current].gate = None;
         for skipped in &mut run.stages[current + 1..next] {
             skipped.skipped = true;
@@ -178,6 +198,7 @@ pub(super) fn follow(run: &mut AutomationRun, route: AutomationRoute) -> Result<
     );
     run.stages[current].route = Some(route);
     run.stages[current].completed = true;
+    run.stages[current].finished_at = Some(ended);
     let mut finished = run.stages[next..=current].to_vec();
     for stage in &mut finished {
         // Instructions are pinned with the run; history keeps the evidence.
@@ -198,6 +219,8 @@ pub(super) fn follow(run: &mut AutomationRun, route: AutomationRoute) -> Result<
         stage.approved = false;
         stage.started = false;
         stage.launched = false;
+        stage.started_at = None;
+        stage.finished_at = None;
         stage.completed = false;
         stage.skipped = false;
         // An inner loop gets its full allowance on every outer round.
@@ -246,6 +269,7 @@ pub(super) fn settle(run: &mut AutomationRun, now: u64) -> Result<bool> {
             sha256: None,
             matched,
         },
+        now,
     )
 }
 /// The stage whose result the current one builds on: the last one of the round
@@ -497,5 +521,5 @@ impl TeamCoordinator {
 }
 #[cfg(test)]
 pub(crate) fn follow_for_test(run: &mut AutomationRun, route: AutomationRoute) -> bool {
-    follow(run, route).unwrap()
+    follow(run, route, 0).unwrap()
 }

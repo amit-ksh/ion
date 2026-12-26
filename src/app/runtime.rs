@@ -1116,6 +1116,9 @@ impl Waku {
             self.task_switcher.remove(*session_id);
         }
         self.state.projects = snapshot.projects;
+        if !removed.is_empty() {
+            self.prune_tabs(cx);
+        }
 
         let attach = self
             .state
@@ -1123,7 +1126,7 @@ impl Waku {
             .iter()
             .filter(|session| {
                 session.status.is_busy()
-                    || (self.state.selected_session == Some(session.id)
+                    || (self.task_is_open(session.id)
                         && (session.has_started() || session.team_assignment.is_some()))
             })
             .map(|session| session.id)
@@ -1219,10 +1222,7 @@ impl Waku {
                 if !self.runtimes.contains_key(&session_id) {
                     self.state.sessions[index] = session;
                     self.install_prepared_driver(session_id, prepared);
-                    if self.state.selected_session == Some(session_id) {
-                        self.reset_visible_state();
-                        self.reset_transcript_rows(self.transcript_row_count());
-                    }
+                    self.show_from_the_top(session_id);
                     cx.notify();
                 }
             }
@@ -1234,10 +1234,7 @@ impl Waku {
                     } else {
                         return;
                     }
-                    if self.state.selected_session == Some(session_id) {
-                        self.reset_visible_state();
-                        self.reset_transcript_rows(self.transcript_row_count());
-                    }
+                    self.show_from_the_top(session_id);
                     cx.notify();
                 }
             }
@@ -1331,12 +1328,19 @@ impl Waku {
             self.pending_checkpoint_captures.push(checkpoint);
             self.start_pending_checkpoint_captures(cx);
         }
-        if self.state.selected_session == Some(session_id) {
-            self.reset_visible_state();
-            self.reset_transcript_rows(self.transcript_row_count());
-        }
+        self.show_from_the_top(session_id);
         self.save();
         cx.notify();
+    }
+
+    /// A task on screen was replaced as a whole, so its view starts over.
+    fn show_from_the_top(&mut self, session_id: Uuid) {
+        if self.task_is_open(session_id) {
+            self.on_side_of(session_id, |this| {
+                this.reset_visible_state();
+                this.reset_transcript_rows(this.transcript_row_count());
+            });
+        }
     }
 
     pub fn composer_focus(&self, cx: &App) -> FocusHandle {
@@ -1769,6 +1773,7 @@ impl Waku {
 
     pub(super) fn save(&mut self) {
         self.last_stream_save = Instant::now();
+        self.state.open_tabs = self.saved_tabs();
         let daemon_error = self
             .daemon
             .update_settings(self.state.daemon_settings())
@@ -1899,66 +1904,71 @@ impl Waku {
                 waku.update(cx, |waku, cx| {
                     waku.checkpoint_captures_in_flight
                         .remove(&(session_id, turn_count));
-                    let selected = waku.state.selected_session == Some(session_id);
-                    if selected {
-                        waku.sync_transcript_rows();
-                    }
-                    let previous_kinds = if selected {
-                        waku.transcript_row_kinds.borrow().clone()
-                    } else {
-                        Vec::new()
-                    };
-                    let checkpoint = match captured {
-                        Ok(checkpoint) => checkpoint,
-                        Err(error) => {
-                            waku.show_toast(tr!("errors.capture_turn_checkpoint", error = error));
-                            Checkpoint {
-                                turn_count,
-                                git_ref: checkpoint::checkpoint_ref(session_id, turn_count),
-                                status: CheckpointStatus::Error,
-                                files: Vec::new(),
-                                additions: 0,
-                                deletions: 0,
-                                created_at: unix_time(),
-                            }
+                    waku.on_side_of(session_id, |waku| {
+                        let selected = waku.state.selected_session == Some(session_id);
+                        if selected {
+                            waku.sync_transcript_rows();
                         }
-                    };
-                    waku.invalidate_checkpoint_refs();
-                    let mut attached_turn_id = None;
-                    if let Some(session) = waku.state.session_mut(session_id)
-                        && let Some(turn) = session
-                            .turns
-                            .iter_mut()
-                            .find(|turn| turn.turn_count == turn_count)
-                    {
-                        turn.checkpoint = Some(checkpoint);
-                        attached_turn_id = Some(turn.id);
-                    }
-                    if let Some(turn_id) = attached_turn_id
-                        && selected
-                    {
-                        // Reconcile a standalone card by row identity, then
-                        // remeasure the terminal response when the card is
-                        // hosted inline before its footer.
-                        waku.splice_transcript_rows_after_visibility_change(&previous_kinds);
-                        waku.remeasure_changed_files(turn_id);
-                    }
-                    let resume_queue = waku.pending_queue_drains.contains(&session_id);
-                    if resume_queue {
-                        waku.pending_queue_drains.retain(|id| *id != session_id);
-                        waku.drain_queued_message(session_id, cx);
-                    }
-                    cx.notify();
-                    if attached_turn_id.is_some() {
-                        // Let the new transcript row paint before SQLite work.
-                        // Without this save, a checkpoint that lands after the
-                        // turn's final stream save can disappear on relaunch.
-                        cx.spawn(async move |waku, cx| {
-                            cx.background_executor().timer(STREAM_FRAME_INTERVAL).await;
-                            let _ = waku.update(cx, |waku, _| waku.save());
-                        })
-                        .detach();
-                    }
+                        let previous_kinds = if selected {
+                            waku.transcript_row_kinds.borrow().clone()
+                        } else {
+                            Vec::new()
+                        };
+                        let checkpoint = match captured {
+                            Ok(checkpoint) => checkpoint,
+                            Err(error) => {
+                                waku.show_toast(tr!(
+                                    "errors.capture_turn_checkpoint",
+                                    error = error
+                                ));
+                                Checkpoint {
+                                    turn_count,
+                                    git_ref: checkpoint::checkpoint_ref(session_id, turn_count),
+                                    status: CheckpointStatus::Error,
+                                    files: Vec::new(),
+                                    additions: 0,
+                                    deletions: 0,
+                                    created_at: unix_time(),
+                                }
+                            }
+                        };
+                        waku.invalidate_checkpoint_refs();
+                        let mut attached_turn_id = None;
+                        if let Some(session) = waku.state.session_mut(session_id)
+                            && let Some(turn) = session
+                                .turns
+                                .iter_mut()
+                                .find(|turn| turn.turn_count == turn_count)
+                        {
+                            turn.checkpoint = Some(checkpoint);
+                            attached_turn_id = Some(turn.id);
+                        }
+                        if let Some(turn_id) = attached_turn_id
+                            && selected
+                        {
+                            // Reconcile a standalone card by row identity, then
+                            // remeasure the terminal response when the card is
+                            // hosted inline before its footer.
+                            waku.splice_transcript_rows_after_visibility_change(&previous_kinds);
+                            waku.remeasure_changed_files(turn_id);
+                        }
+                        let resume_queue = waku.pending_queue_drains.contains(&session_id);
+                        if resume_queue {
+                            waku.pending_queue_drains.retain(|id| *id != session_id);
+                            waku.drain_queued_message(session_id, cx);
+                        }
+                        cx.notify();
+                        if attached_turn_id.is_some() {
+                            // Let the new transcript row paint before SQLite work.
+                            // Without this save, a checkpoint that lands after the
+                            // turn's final stream save can disappear on relaunch.
+                            cx.spawn(async move |waku, cx| {
+                                cx.background_executor().timer(STREAM_FRAME_INTERVAL).await;
+                                let _ = waku.update(cx, |waku, _| waku.save());
+                            })
+                            .detach();
+                        }
+                    });
                 })
                 .ok();
             })
@@ -2095,6 +2105,9 @@ impl Waku {
                 .spawn(async move { perform_response_fork(request) })
                 .await;
             let _ = waku.update(cx, move |waku, cx| {
+                if waku.task_beside() == Some(session_id) {
+                    waku.activate_side(1 - waku.active_side(), cx);
+                }
                 waku.finish_response_fork(session_id, turn_count, provider, result, cx);
             });
         })
@@ -2525,15 +2538,17 @@ impl Waku {
                 .spawn(async move { perform_message_rewind(request) })
                 .await;
             let _ = waku.update(cx, move |waku, cx| {
-                waku.finish_message_rewind(
-                    edit,
-                    submission,
-                    edited_message_id,
-                    original_message,
-                    previous_status,
-                    result,
-                    cx,
-                );
+                waku.on_side_of(edit.session_id, |waku| {
+                    waku.finish_message_rewind(
+                        edit,
+                        submission,
+                        edited_message_id,
+                        original_message,
+                        previous_status,
+                        result,
+                        cx,
+                    )
+                });
             });
         })
         .detach();
@@ -2998,7 +3013,9 @@ impl Waku {
                 })
                 .await;
             let _ = waku.update(cx, move |waku, cx| {
-                waku.finish_goal_runtime_start(session_id, prepared, cx);
+                waku.on_side_of(session_id, |waku| {
+                    waku.finish_goal_runtime_start(session_id, prepared, cx)
+                });
             });
         })
         .detach();
@@ -3334,14 +3351,16 @@ impl Waku {
         else {
             return;
         };
-        self.submit_submission_for_session(
-            session_id,
-            ComposerSubmission::from_queued_message(message),
-            cx,
-        );
+        self.on_side_of(session_id, |this| {
+            this.submit_submission_for_session(
+                session_id,
+                ComposerSubmission::from_queued_message(message),
+                cx,
+            )
+        });
     }
 
-    fn submit_submission_for_session(
+    pub(super) fn submit_submission_for_session(
         &mut self,
         session_id: Uuid,
         submission: ComposerSubmission,
@@ -3509,7 +3528,9 @@ impl Waku {
                 })
                 .await;
             let _ = waku.update(cx, move |waku, cx| {
-                waku.finish_submission_preparation(session_id, submission, prepared, cx);
+                waku.on_side_of(session_id, |waku| {
+                    waku.finish_submission_preparation(session_id, submission, prepared, cx)
+                });
             });
         })
         .detach();
@@ -3709,6 +3730,7 @@ impl Waku {
             | self.drain_computer_permission_events()
             | self.drain_plan_usage_events()
             | self.drain_task_state_sync_events(cx)
+            | self.track_attention()
         {
             cx.notify();
         }
@@ -3778,76 +3800,85 @@ impl Waku {
             let Some(mut runtime) = self.runtimes.remove(&session_id) else {
                 continue;
             };
-            let follow_up_remeasure = std::mem::take(&mut runtime.stream_remeasure_pending);
-            Self::collect_runtime_events(&mut runtime);
-            let mut runtime_changed = false;
-            let mut background_changed = false;
-            let mut markdown_changed = false;
-            let mut keep_runtime = true;
-            while let Some(event) = runtime.pending_events.front() {
-                let kind = stream_delta_kind(event);
-                let event = if let Some(kind) = kind {
-                    pop_stream_batch(&mut runtime.pending_events, kind)
-                } else {
-                    runtime.pending_events.pop_front()
-                };
-                let Some(event) = event else {
-                    break;
-                };
-                let background_event = matches!(event, DriverEvent::BackgroundWork(_));
-                let background_output_delta = matches!(
-                    event,
-                    DriverEvent::BackgroundWork(BackgroundWorkEvent::OutputDelta { .. })
-                );
-                force_save |= matches!(
-                    event,
-                    DriverEvent::Connected { .. }
-                        | DriverEvent::AgentPresetSelected(_)
-                        | DriverEvent::AutoTitleUpdated(_)
-                        | DriverEvent::Permission { .. }
-                        | DriverEvent::PromptSubmitted { .. }
-                        | DriverEvent::TeamFollowUpQueued { .. }
-                        | DriverEvent::SteerAccepted { .. }
-                        | DriverEvent::SteerRejected { .. }
-                        | DriverEvent::TurnFinished { .. }
-                        | DriverEvent::Error(_)
-                        | DriverEvent::ProcessExited
-                );
-                // Reasoning is markdown too (the live peek renders it), and
-                // this flag is also what routes the pump onto the coalesced
-                // `StreamFrame` cadence: without it a reasoning-only drain
-                // reported Idle, so every fast thinking chunk woke the pump
-                // for an immediate drain-and-notify — 40+ full re-renders a
-                // second, sailing straight past the 120 ms commit floor.
-                markdown_changed |= matches!(
-                    event,
-                    DriverEvent::TextDelta(_) | DriverEvent::ReasoningDelta(_)
-                );
-                if background_output_delta {
-                    // The registry batches log text into SharedString at 10Hz;
-                    // repainting and saving for every provider chunk would
-                    // turn a noisy command into UI-thread work.
-                } else if background_event {
-                    background_changed = true;
-                } else {
-                    runtime_changed = true;
+            // A chat on the other side is brought up to date on that side.
+            let beside = self.task_beside() == Some(session_id);
+            self.on_side_of(session_id, |this| {
+                let follow_up_remeasure = std::mem::take(&mut runtime.stream_remeasure_pending);
+                Self::collect_runtime_events(&mut runtime);
+                let mut runtime_changed = false;
+                let mut background_changed = false;
+                let mut markdown_changed = false;
+                let mut keep_runtime = true;
+                while let Some(event) = runtime.pending_events.front() {
+                    let kind = stream_delta_kind(event);
+                    let event = if let Some(kind) = kind {
+                        pop_stream_batch(&mut runtime.pending_events, kind)
+                    } else {
+                        runtime.pending_events.pop_front()
+                    };
+                    let Some(event) = event else {
+                        break;
+                    };
+                    let background_event = matches!(event, DriverEvent::BackgroundWork(_));
+                    let background_output_delta = matches!(
+                        event,
+                        DriverEvent::BackgroundWork(BackgroundWorkEvent::OutputDelta { .. })
+                    );
+                    force_save |= matches!(
+                        event,
+                        DriverEvent::Connected { .. }
+                            | DriverEvent::AgentPresetSelected(_)
+                            | DriverEvent::AutoTitleUpdated(_)
+                            | DriverEvent::Permission { .. }
+                            | DriverEvent::PromptSubmitted { .. }
+                            | DriverEvent::TeamFollowUpQueued { .. }
+                            | DriverEvent::SteerAccepted { .. }
+                            | DriverEvent::SteerRejected { .. }
+                            | DriverEvent::TurnFinished { .. }
+                            | DriverEvent::Error(_)
+                            | DriverEvent::ProcessExited
+                    );
+                    // Reasoning is markdown too (the live peek renders it), and
+                    // this flag is also what routes the pump onto the coalesced
+                    // `StreamFrame` cadence: without it a reasoning-only drain
+                    // reported Idle, so every fast thinking chunk woke the pump
+                    // for an immediate drain-and-notify — 40+ full re-renders a
+                    // second, sailing straight past the 120 ms commit floor.
+                    markdown_changed |= matches!(
+                        event,
+                        DriverEvent::TextDelta(_) | DriverEvent::ReasoningDelta(_)
+                    );
+                    if background_output_delta {
+                        // The registry batches log text into SharedString at 10Hz;
+                        // repainting and saving for every provider chunk would
+                        // turn a noisy command into UI-thread work.
+                    } else if background_event {
+                        background_changed = true;
+                    } else {
+                        runtime_changed = true;
+                    }
+                    keep_runtime &=
+                        this.handle_driver_event(session_id, &mut runtime, event, true, cx);
+                    if !keep_runtime {
+                        break;
+                    }
                 }
-                keep_runtime &= self.handle_driver_event(session_id, &mut runtime, event, true, cx);
-                if !keep_runtime {
-                    break;
+                runtime.stream_remeasure_pending = markdown_changed;
+                if keep_runtime {
+                    this.runtimes.insert(session_id, runtime);
                 }
-            }
-            runtime.stream_remeasure_pending = markdown_changed;
-            if keep_runtime {
-                self.runtimes.insert(session_id, runtime);
-            }
-            changed |= runtime_changed || background_changed;
-            persisted_state_changed |= runtime_changed;
-            if self.state.selected_session == Some(session_id)
-                && (runtime_changed || follow_up_remeasure)
-            {
-                selected_changed = true;
-            }
+                changed |= runtime_changed || background_changed;
+                persisted_state_changed |= runtime_changed;
+                if this.state.selected_session == Some(session_id)
+                    && (runtime_changed || follow_up_remeasure)
+                {
+                    if beside {
+                        this.remeasure_transcript_tail();
+                    } else {
+                        selected_changed = true;
+                    }
+                }
+            });
         }
 
         if !self.pending_queue_drains.is_empty() {

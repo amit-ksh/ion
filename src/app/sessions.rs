@@ -36,6 +36,11 @@ impl Waku {
         {
             return;
         }
+        let transition = if self.use_side_with_tab(session_id, cx) {
+            SessionActivationTransition::Visit
+        } else {
+            transition
+        };
         self.reveal_sidebar_session(session_id);
         let needs_hydration = self
             .state
@@ -131,6 +136,9 @@ impl Waku {
                         } else {
                             false
                         };
+                        if waku.pending_beside(session_id) {
+                            waku.activate_side(1 - waku.active_side(), cx);
+                        }
                         let pending = waku
                             .pending_session_activation
                             .filter(|pending| pending.session_id == session_id);
@@ -139,10 +147,12 @@ impl Waku {
                         }
                         if replaced && let Some(pending) = pending {
                             waku.finish_session_activation(session_id, pending.transition, cx);
-                        } else if waku.state.selected_session == Some(session_id) {
-                            waku.reset_visible_state();
-                            waku.reset_transcript_rows(waku.transcript_row_count());
-                            waku.refresh_composer_sources(cx);
+                        } else if waku.task_is_open(session_id) {
+                            waku.on_side_of(session_id, |waku| {
+                                waku.reset_visible_state();
+                                waku.reset_transcript_rows(waku.transcript_row_count());
+                                waku.refresh_composer_sources(cx);
+                            });
                         }
                     }
                     Err(error) => {
@@ -167,7 +177,8 @@ impl Waku {
             self.capture_and_save_current_composer_draft(cx);
             self.store_selected_right_panel_state();
         }
-        self.state.selected_session = Some(session_id);
+        let previous = self.state.selected_session.replace(session_id);
+        self.show_tab(previous, session_id);
         self.task_switcher.record_access(session_id);
         // Access is not copied: viewing a task, possibly started on another
         // device, must not change this client's default for new tasks.
@@ -184,12 +195,22 @@ impl Waku {
             })
         {
             self.state.selected_project = Some(project_id);
-            self.state.last_provider = provider;
-            self.state.last_model = model;
-            self.state.last_reasoning_effort = reasoning_effort;
-            self.state.last_service_tier = service_tier;
-            self.state.last_context_window = context_window;
+            let started = self
+                .selected_session()
+                .is_some_and(AgentSession::has_started);
+            if started && !self.state.profiles.is_empty() {
+                // Looking at a task must not change what a profile remembers.
+                self.state.use_project_profile(project_id);
+            } else {
+                self.state.last_provider = provider;
+                self.state.last_model = model;
+                self.state.last_reasoning_effort = reasoning_effort;
+                self.state.last_service_tier = service_tier;
+                self.state.last_context_window = context_window;
+            }
         }
+        self.track_attention();
+        self.refresh_kits(cx);
         if self
             .selected_session()
             .is_some_and(|session| !session.has_started())
@@ -246,6 +267,13 @@ impl Waku {
         provider: ProviderKind,
         cx: &mut Context<Self>,
     ) {
+        // A project is worked on with its own profile, so the harness asked for
+        // may be another profile's.
+        let provider = if self.state.use_project_profile(project_id) {
+            self.default_harness()
+        } else {
+            provider
+        };
         if let Some(draft_id) = self
             .state
             .sessions
@@ -253,6 +281,9 @@ impl Waku {
             .find(|session| session.project_id == project_id && !session.has_started())
             .map(|session| session.id)
         {
+            if !self.state.profiles.is_empty() {
+                self.start_draft_afresh(draft_id, cx);
+            }
             self.select_session(draft_id, cx);
             return;
         }
@@ -372,14 +403,18 @@ impl Waku {
         self.invalidate_checkpoint_refs();
 
         if was_selected {
+            let next_tab = self.tab_after(session_id);
             self.state.selected_session = None;
-            let next_session = self
-                .state
-                .sessions
-                .iter()
-                .filter(|session| session.project_id == project_id)
-                .max_by_key(|session| session.updated_at)
-                .map(|session| session.id);
+            let next_session = next_tab.or_else(|| {
+                self.state
+                    .sessions
+                    .iter()
+                    .filter(|session| {
+                        session.project_id == project_id && self.task_beside() != Some(session.id)
+                    })
+                    .max_by_key(|session| session.updated_at)
+                    .map(|session| session.id)
+            });
             if let Some(session_id) = next_session {
                 self.select_session(session_id, cx);
             } else if projectless {
@@ -392,6 +427,7 @@ impl Waku {
             cx.notify();
         }
 
+        self.prune_tabs(cx);
         // Only now is the row gone, so the sweep can see which blobs are
         // genuinely unreferenced. It reads the database and walks the blob
         // directory, so it stays off the UI thread.
@@ -564,6 +600,9 @@ impl Waku {
                     .session_navigation
                     .remembered_new_task(&self.state.sessions, project_id)
                 {
+                    if !self.state.profiles.is_empty() {
+                        self.start_draft_afresh(session_id, cx);
+                    }
                     self.select_session(session_id, cx);
                 } else {
                     self.create_session_for(project_id, self.state.last_provider, cx);
@@ -637,6 +676,10 @@ impl Waku {
     pub(super) fn set_sidebar_visible(&mut self, visible: bool, cx: &mut Context<Self>) {
         if self.sidebar_visible == visible {
             return;
+        }
+        // Bringing a panel back is how focus ends without its button.
+        if visible {
+            self.state.focus_mode = false;
         }
         self.sidebar_visible = visible;
         self.sidebar_slide = self.begin_panel_slide(self.sidebar_rendered_width, cx);
@@ -744,6 +787,7 @@ impl Waku {
                 self.right_panel_width = right_panel_width;
                 right_panel_width
             }
+            PanelResizeTarget::Split => self.left_side_width(self.chat_area_width(window)),
             PanelResizeTarget::FileTree => {
                 let width =
                     fitted_file_tree_width(right_panel_width, self.right_panel_file_tree_width);
@@ -793,6 +837,14 @@ impl Waku {
                     return;
                 }
                 self.right_panel_width = width;
+            }
+            PanelResizeTarget::Split => {
+                let area = self.chat_area_width(window);
+                let share = ((drag.start_width + delta) / area.max(1.0)).clamp(0.2, 0.8);
+                if ((self.sides.share - share) * area).abs() < 0.5 {
+                    return;
+                }
+                self.sides.share = share;
             }
             PanelResizeTarget::FileTree => {
                 let maximum = FILE_TREE_MAX_WIDTH

@@ -50,6 +50,9 @@ impl Waku {
         if page == SettingsPage::Usage {
             self.open_usage_settings(cx);
         }
+        if page == SettingsPage::Profiles {
+            self.profiles_opened(cx);
+        }
         if page == SettingsPage::Skills {
             self.ensure_skills_catalog(false, cx);
         }

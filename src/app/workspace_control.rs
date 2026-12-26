@@ -31,6 +31,7 @@ pub(super) mod board_ui;
 mod definition_ui;
 mod document_preview;
 mod hosting_ui;
+mod insights_ui;
 mod notifications;
 mod org_canvas;
 mod remote_ui;
@@ -216,6 +217,7 @@ pub(super) struct ControlUi {
     automation_selected: Option<Uuid>,
     automation_definition: Option<Uuid>,
     automation_history: bool,
+    insights: insights_ui::InsightsUi,
     /// Show the starter templates even when the page already has records.
     show_templates: bool,
     automation_after: Option<Uuid>,
@@ -423,6 +425,7 @@ impl ControlUi {
             automation_selected: None,
             automation_definition: None,
             automation_history: false,
+            insights: Default::default(),
             show_templates: false,
             automation_after: None,
             automation_cursor: None,
@@ -1095,6 +1098,7 @@ impl Waku {
             self.control_ui.automation_selected = None;
             self.control_ui.automation_detail = None;
             self.control_ui.automation_history = false;
+            self.control_ui.insights.open = false;
             self.control_ui.automation_definition = None;
             self.control_ui.automation_after = None;
             self.control_ui.automation_previous.clear();
@@ -1205,6 +1209,7 @@ impl Waku {
                         this.install_control_snapshot(snapshot);
                         if saving && this.control_ui.editor_generation==editor_generation {this.control_ui.form = None;}
                         if saving {this.attach_pending_report(cx);}
+                        if saving && this.control_ui.insights.open {this.refresh_insights(cx);}
                         if saving && let Some(proposal) = this.control_ui.accepted_proposal.take() {
                             if this.control_ui.snapshot.records.iter().any(|r| matches!(r, ControlRecord::Action(a) if a.id==proposal.id && a.status==WorkspaceActionStatus::Accepted)) {
                                 this.prepare_control_task(proposal.project_id, this.default_harness(), format!("{}\n\n{}", proposal.title, proposal.detail), cx);
@@ -1218,6 +1223,7 @@ impl Waku {
                         this.control_ui.automation_selected=Some(run.id);
                         this.control_ui.automation_detail=Some(Rc::new(run));
                         this.control_ui.automation_history=true;
+                        this.control_ui.insights.open=false;
                         this.control_ui.activity_revision+=1;
                         this.refresh_team_activity(true,cx);
                     }
@@ -1855,21 +1861,29 @@ impl Waku {
         }
         if matches!(page, Page::Workflows | Page::Routines) {
             let history = self.control_ui.automation_history;
+            let insights = self.control_ui.insights.open;
             actions = actions.child(
                 segmented_track(&theme)
                     .child(
-                        segment("automation-definitions", "Definitions", !history, &theme)
-                            .on_activation(cx, |this, _, cx| {
-                                this.control_ui.automation_history = false;
-                                this.control_ui.automation_selected = None;
-                                this.control_ui.activity_revision += 1;
-                                cx.notify();
-                            }),
+                        segment(
+                            "automation-definitions",
+                            "Definitions",
+                            !history && !insights,
+                            &theme,
+                        )
+                        .on_activation(cx, |this, _, cx| {
+                            this.close_insights();
+                            this.control_ui.automation_history = false;
+                            this.control_ui.automation_selected = None;
+                            this.control_ui.activity_revision += 1;
+                            cx.notify();
+                        }),
                     )
                     .child(
                         segment("automation-runs", "Runs", history, &theme).on_activation(
                             cx,
                             |this, _, cx| {
+                                this.close_insights();
                                 this.control_ui.automation_history = true;
                                 this.control_ui.automation_selected = None;
                                 this.control_ui.automation_definition = None;
@@ -1879,7 +1893,13 @@ impl Waku {
                                 cx.notify();
                             },
                         ),
-                    ),
+                    )
+                    .when(page == Page::Workflows, |track| {
+                        track.child(
+                            segment("workflow-insights-tab", "Insights", insights, &theme)
+                                .on_activation(cx, |this, _, cx| this.open_insights(None, cx)),
+                        )
+                    }),
             );
         }
         let busy =
@@ -1892,6 +1912,9 @@ impl Waku {
                 }
                 if this.control_ui.page == Some(Page::Board) {
                     this.refresh_board(cx);
+                }
+                if this.control_ui.insights.open {
+                    this.refresh_insights(cx);
                 }
                 if this.control_ui.page == Some(Page::Artifacts) {
                     this.refresh_assets(cx);
@@ -1914,7 +1937,9 @@ impl Waku {
         let has_records = !matches!(self.control_ui.rows.first(), None | Some(Row::Empty(_)));
         let templates_page = match page {
             Page::Teams => !self.control_ui.runs_tab,
-            Page::Workflows | Page::Routines => !self.control_ui.automation_history,
+            Page::Workflows | Page::Routines => {
+                !self.control_ui.automation_history && !self.control_ui.insights.open
+            }
             _ => false,
         };
         if templates_page && has_records {
@@ -2549,7 +2574,9 @@ impl Waku {
             _ => false,
         };
         let empty = rows.len() == 1 && matches!(rows[0], Row::Empty(_));
-        let collection = if templates_available && self.control_ui.show_templates {
+        let collection = if self.control_ui.insights.open && page == Page::Workflows {
+            self.render_insights(cx)
+        } else if templates_available && self.control_ui.show_templates {
             self.render_control_starters(page, window, cx)
         } else if page == Page::Teams
             && !self.control_ui.runs_tab

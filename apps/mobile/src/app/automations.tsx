@@ -168,10 +168,11 @@ export default function AutomationsScreen() {
               <AppSymbol name={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' }} size={24} tintColor={theme.accent} />
             </Pressable>
             <OverflowMenu label={`More actions for ${item.name}`} disabled={disabled}
-              actions={[{ id: 'edit', title: 'Edit', image: 'pencil' }, { id: 'instructions', title: open ? 'Hide details' : 'Show details', image: 'doc.text' },
+              actions={[...(routine ? [] : [{ id: 'insights', title: 'Insights', image: 'chart.bar' as const }]), { id: 'edit', title: 'Edit', image: 'pencil' }, { id: 'instructions', title: open ? 'Hide details' : 'Show details', image: 'doc.text' },
                 ...(routine ? [{ id: 'toggle', title: routine.paused ? 'Turn on schedule' : 'Pause schedule' }] : [])]}
               onAction={(id) => {
-                if (id === 'edit') router.push({ pathname: '/automation-editor', params: { id: item.id, kind: item.kind } });
+                if (id === 'insights') router.push({ pathname: '/workflow-insights/[id]', params: { id: item.id } });
+                else if (id === 'edit') router.push({ pathname: '/automation-editor', params: { id: item.id, kind: item.kind } });
                 else if (id === 'instructions') setExpanded(open ? null : item.id);
                 else if (id === 'toggle' && routine) pause(routine);
               }} />
@@ -196,6 +197,7 @@ export default function AutomationsScreen() {
                 </View>;
               })}
             </View>}
+            {!routine && open && last && <WorkbenchButton label="Insights" icon={{ android: 'bar_chart', web: 'bar_chart' }} onPress={() => router.push({ pathname: '/workflow-insights/[id]', params: { id: item.id } })} />}
             {routine && open && <View style={styles.toggle}>
               <Text style={[styles.body, styles.grow, { color: theme.text }]}>Run on schedule</Text>
               <Switch accessibilityLabel={routine.paused ? `Turn on ${routine.name}` : `Pause ${routine.name}`} value={!routine.paused} disabled={disabled}

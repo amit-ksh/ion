@@ -37,7 +37,7 @@ pub(super) enum GatewayAction {
 
 /// The sidebar's rows in display order, each with the keyword haystack the
 /// search field filters against.
-const SETTINGS_PAGES: [(SettingsPage, &str, &str, &str); 7] = [
+const SETTINGS_PAGES: [(SettingsPage, &str, &str, &str); 8] = [
     (
         SettingsPage::General,
         "settings.general",
@@ -49,6 +49,12 @@ const SETTINGS_PAGES: [(SettingsPage, &str, &str, &str); 7] = [
         "settings.appearance",
         "icons/appearance.svg",
         "settings.appearance_keywords",
+    ),
+    (
+        SettingsPage::Profiles,
+        "settings.profiles",
+        "icons/users.svg",
+        "settings.profiles_keywords",
     ),
     (
         SettingsPage::Providers,
@@ -1680,6 +1686,7 @@ impl Waku {
                     .text_color(theme.text)
                     .child(match page {
                         SettingsPage::General => tr!("settings.general"),
+                        SettingsPage::Profiles => tr!("settings.profiles"),
                         SettingsPage::Providers => tr!("settings.providers"),
                         SettingsPage::Skills => tr!("settings.skills"),
                         SettingsPage::Usage => tr!("settings.usage"),
@@ -1690,6 +1697,7 @@ impl Waku {
             )
             .child(match page {
                 SettingsPage::General => self.render_general_settings(cx),
+                SettingsPage::Profiles => self.render_profiles_settings(cx),
                 SettingsPage::Providers => div()
                     .flex()
                     .flex_col()
@@ -1779,6 +1787,19 @@ impl Waku {
             cx,
             move |this, _, cx| this.set_analytics_enabled(!analytics_enabled, cx),
         );
+        let characters = self.state.characters;
+        let characters_toggle = toggle_switch(
+            "characters-toggle",
+            characters,
+            false,
+            theme,
+            cx,
+            move |this, _, cx| {
+                this.state.characters = !characters;
+                this.save();
+                cx.notify();
+            },
+        );
         let render_math = self.state.render_math;
         let math_toggle = toggle_switch(
             "render-math-toggle",
@@ -1842,6 +1863,15 @@ impl Waku {
                             tr!("settings.render_math_description"),
                         )
                         .child(math_toggle),
+                    )
+                    .child(
+                        settings_row(
+                            &theme,
+                            false,
+                            tr!("settings.characters"),
+                            tr!("settings.characters_description"),
+                        )
+                        .child(characters_toggle),
                     )
                     .when(updater_available, |group| {
                         let enabled = self.automatic_updates_enabled;

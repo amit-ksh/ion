@@ -57,6 +57,21 @@ Use this when the parts touch different files, such as an API and its page.
 - The stage has no pass or fail route. Follow it with a check or a review.
 - Joining needs Git 2.38 or newer.
 
+## Insights: how a loop is doing
+
+Every workflow has **Insights**, on the desktop and the phone. After a few runs
+you see how many finished, how long a typical run takes and how much of that was
+waiting for you, the tokens used, and for each step how often it failed.
+
+After three finished runs Ion also gives one suggestion, about the step that
+costs the most. *Review the change* opens the editor with the change already
+made; nothing is saved until you save it. From then on the numbers are about the
+runs since your change, and Ion shows whether it helped: how many runs went
+through without a failed step, before and after.
+
+The numbers come from the last 50 runs on this computer. Agents that do not
+report tokens are shown as not reported.
+
 ## On the phone
 
 Work → Workflows & routines lists your workflows, routines and their runs. Press

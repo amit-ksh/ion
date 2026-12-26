@@ -744,6 +744,18 @@ pub struct StageOutcome {
     pub summary: String,
     pub finished_at: u64,
 }
+/// The conversation of one agent in a step shared by several. It follows from
+/// the attempt, so the work and its tokens can be found again.
+pub fn branch_task(stage_task: Uuid, branch: usize) -> Uuid {
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    hash.update(b"ion-branch-task-v1");
+    hash.update(stage_task.as_bytes());
+    hash.update((branch as u64).to_le_bytes());
+    let mut bytes = [0; 16];
+    bytes.copy_from_slice(&hash.finalize()[..16]);
+    uuid::Builder::from_random_bytes(bytes).into_uuid()
+}
 /// A finished pass through a loop, kept when its stages start again.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -763,6 +775,13 @@ pub struct AutomationStage {
     /// The runtime started this attempt, so a restart must not assume otherwise.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub launched: bool,
+    /// When this attempt began and ended. Runs from before Ion kept them have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub started_at: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub finished_at: Option<u64>,
     /// Rounds this stage has already sent back.
     #[serde(default)]
     pub rounds: u8,

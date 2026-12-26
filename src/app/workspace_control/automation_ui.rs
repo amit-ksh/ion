@@ -311,6 +311,7 @@ impl Waku {
             self.open_workspace_page(page, cx);
         }
         self.control_ui.automation_history = true;
+        self.control_ui.insights.open = false;
         self.control_ui.automation_selected = Some(run.id);
         self.control_ui.automation_detail = Some(run);
         self.control_ui.activity_revision += 1;

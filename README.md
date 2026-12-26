@@ -60,6 +60,8 @@ tasks at no cost. Any OpenAI-compatible service works too, with your own key. Se
 - Queue or steer follow-up messages while an agent is working.
 - Rewind Git-backed tasks with conversation-aware checkpoints.
 - Keep projects and transcripts locally, with no account required.
+- Open chats in [tabs or side by side](docs/working-in-ion.md), and see what needs you next.
+- Start video, marketing or launch work from [kits](docs/kits.md), and add your own as files.
 
 ## Architecture
 

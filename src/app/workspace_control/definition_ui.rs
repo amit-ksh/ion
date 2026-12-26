@@ -45,6 +45,16 @@ impl Waku {
         )
     }
 
+    fn definition_insights_button(&self, id: Uuid, cx: &mut Context<Self>) -> Stateful<Div> {
+        self.control_button_tone(
+            format!("workflow-insights-{id}"),
+            "Insights",
+            Tone::Ghost,
+            cx,
+            move |this, _, cx| this.open_insights(Some(id), cx),
+        )
+    }
+
     fn definition_edit_button(
         &self,
         record: ControlRecord,
@@ -148,6 +158,7 @@ impl Waku {
                     .gap(px(6.0))
                     .child(self.run_definition_button(id, cx))
                     .child(self.definition_history_button(id, cx))
+                    .child(self.definition_insights_button(id, cx))
                     .child(
                         self.definition_edit_button(ControlRecord::Workflow(workflow.clone()), cx),
                     ),

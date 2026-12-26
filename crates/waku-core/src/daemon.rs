@@ -803,6 +803,9 @@ impl Backend for WakuBackend {
                     limit,
                 )?,
             }),
+            Command::GetWorkflowInsights { id } => Ok(ResponsePayload::WorkflowInsights {
+                insights: self.teams.workflow_insights(id)?,
+            }),
             Command::ResolveAutomationGate {
                 id,
                 expected_revision,
@@ -879,6 +882,15 @@ impl Backend for WakuBackend {
             Command::ReadProjectAsset { project_id, path } => Ok(ResponsePayload::BlobData {
                 bytes: crate::assets::read(&self.project_path(project_id)?, &path)?,
             }),
+            Command::ListKits { project_id } => {
+                ensure_shell_environment();
+                let project = project_id.map(|id| self.project_path(id)).transpose()?;
+                Ok(ResponsePayload::Kits {
+                    kits: crate::kits::kits(project.as_deref(), |command| {
+                        crate::command_env::find_executable(command).is_some()
+                    }),
+                })
+            }
             Command::ListWorkflowFiles { project_id } => Ok(ResponsePayload::WorkflowFiles {
                 files: crate::workflow_library::files(&self.project_path(project_id)?)?,
             }),
@@ -1488,6 +1500,9 @@ impl Backend for WakuBackend {
                 let matches = self.task_store.session_message_search(query, limit)()?;
                 Ok(ResponsePayload::SessionMessageMatches { matches })
             }
+            Command::LoadTaskSummaries { ids } => Ok(ResponsePayload::TaskSummaries {
+                summaries: self.task_store.task_summaries(ids)()?,
+            }),
             Command::ListProviderSessions { provider, limit } => {
                 const MAX_PROVIDER_SESSIONS: usize = 500;
                 let limit = limit.min(MAX_PROVIDER_SESSIONS);
@@ -3115,6 +3130,7 @@ fn handle_driver_command(
         | Command::StartAutomation { .. }
         | Command::GetAutomationRun { .. }
         | Command::ListAutomationRuns { .. }
+        | Command::GetWorkflowInsights { .. }
         | Command::ResolveAutomationGate { .. }
         | Command::StopAutomation { .. }
         | Command::SetRoutinePaused { .. }
@@ -3124,6 +3140,7 @@ fn handle_driver_command(
         | Command::ReadProjectOrigin { .. }
         | Command::ListProjectAssets { .. }
         | Command::ReadProjectAsset { .. }
+        | Command::ListKits { .. }
         | Command::ListWorkflowFiles { .. }
         | Command::OpenWorkflow { .. }
         | Command::ExportWorkflow { .. }
@@ -3143,6 +3160,7 @@ fn handle_driver_command(
         | Command::RemoveProject { .. }
         | Command::HydrateSession { .. }
         | Command::SearchSessionMessages { .. }
+        | Command::LoadTaskSummaries { .. }
         | Command::ListProviderSessions { .. }
         | Command::LoadProviderSession { .. }
         | Command::LoadComposerDrafts

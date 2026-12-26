@@ -155,6 +155,23 @@ impl ComposerDrafts {
     }
 }
 
+/// Where a task stands, in the words already in it: enough to pick it up again
+/// without opening it.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskSummary {
+    pub session_id: Uuid,
+    /// The start of the user's last message.
+    pub asked: String,
+    /// The start of the agent's last reply.
+    pub said: String,
+    /// Files its last turn changed.
+    pub files: u32,
+    pub additions: u64,
+    pub deletions: u64,
+    pub context: Option<crate::model::ContextUsage>,
+}
+
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, TS)]
 pub struct SessionMessageMatch {
     pub session_id: Uuid,

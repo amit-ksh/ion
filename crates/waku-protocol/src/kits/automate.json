@@ -1,0 +1,29 @@
+{
+  "name": "Automate",
+  "about": "Work that should run by itself",
+  "guide": [
+    "First do it once by hand with me and show the result",
+    "Say what it may change, what it costs per run and how it can be stopped",
+    "When something looks wrong it stops and tells me; it never guesses",
+    "Use a routine in Ion for the schedule, so it is visible and can be paused"
+  ],
+  "tools": [],
+  "jobs": [
+    {
+      "title": "Replace a task I repeat",
+      "ask": "I do this every [day or week]: [what you do, step by step]. Work out which parts can run by themselves, build it and run it once with me."
+    },
+    {
+      "title": "Sort what comes in",
+      "ask": "Sort new [issues, mails, messages] from [where]: what needs an answer today, what can wait, what is noise. Draft the answers, never send them."
+    },
+    {
+      "title": "Connect two services",
+      "ask": "When [something happens] in [service], do [what] in [other service]. Handle the same event arriving twice."
+    },
+    {
+      "title": "Keep it healthy",
+      "ask": "Every week check this project for outdated packages, known security problems and broken links. Report what matters and prepare the fixes."
+    }
+  ]
+}

@@ -13,6 +13,7 @@ pub mod driver;
 pub mod onboarding;
 pub mod persistence;
 mod process;
+pub mod profiles;
 mod workspace_client;
 
 pub use client::{DaemonClient, DaemonRejection};

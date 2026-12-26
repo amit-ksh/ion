@@ -7,6 +7,7 @@ use gpui::{
 
 #[cfg(debug_assertions)]
 pub mod gallery;
+pub mod mascot;
 pub mod menu;
 pub mod motion;
 pub mod parts;

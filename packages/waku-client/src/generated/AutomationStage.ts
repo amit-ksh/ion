@@ -12,6 +12,10 @@ export type AutomationStage = { action?: StageAction, maxRounds?: number,
  */
 launched?: boolean,
 /**
+ * When this attempt began and ended. Runs from before Ion kept them have none.
+ */
+startedAt?: number, finishedAt?: number,
+/**
  * Rounds this stage has already sent back.
  */
 rounds: number, gate?: StageGate, outcome?: StageOutcome, inheritWorkspace?: boolean,

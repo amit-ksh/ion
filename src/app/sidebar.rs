@@ -1049,7 +1049,9 @@ impl Waku {
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text)
                             .child("ion"),
-                    ),
+                    )
+                    .child(div().flex_1())
+                    .children(self.render_profile_switcher("sidebar-profile", cx)),
             )
             .child(
                 div()
@@ -1958,8 +1960,16 @@ impl Waku {
                             cx.stop_propagation();
                         }
                     }))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.select_session(session_id, cx);
+                    .on_mouse_down(
+                        MouseButton::Middle,
+                        cx.listener(move |this, _, _, cx| this.open_in_new_tab(session_id, cx)),
+                    )
+                    .on_click(cx.listener(move |this, event: &gpui::ClickEvent, _, cx| {
+                        if event.modifiers().secondary() {
+                            this.open_in_new_tab(session_id, cx);
+                        } else {
+                            this.select_session(session_id, cx);
+                        }
                     }))
             });
         let row = if renaming {
@@ -1980,7 +1990,18 @@ impl Waku {
                 move |_| {
                     let rename_waku = waku.clone();
                     let remove_waku = waku.clone();
+                    let tab_waku = waku.clone();
+                    let beside_waku = waku.clone();
                     vec![
+                        MenuItem::new(tr!("tabs.open"), move |_, cx| {
+                            let _ = tab_waku
+                                .update(cx, |waku, cx| waku.open_in_new_tab(session_id, cx));
+                        }),
+                        MenuItem::new(tr!("tabs.open_beside"), move |_, cx| {
+                            let _ = beside_waku
+                                .update(cx, |waku, cx| waku.open_beside(Some(session_id), cx));
+                        }),
+                        MenuItem::Separator,
                         MenuItem::new(tr!("common.rename"), move |window, cx| {
                             let _ = rename_waku.update(cx, |waku, cx| {
                                 waku.begin_session_rename(session_id, window, cx);
@@ -2013,12 +2034,13 @@ impl Waku {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let theme = Theme::current(cx);
-        let session = self
-            .selected_session()
-            .filter(|_| self.control_ui.page.is_none());
+        // Two chats carry their own tabs, so the title stays empty there too.
+        let untitled = self.control_ui.page.is_some() || self.sides.is_split();
+        let tabs = self.tabs_in_header().then(|| self.render_tabs(cx));
+        let session = self.selected_session().filter(|_| !untitled);
         // Workspace pages own their content heading. Keep the native titlebar
         // for window controls and setup without repeating that heading.
-        let title = if self.control_ui.page.is_some() {
+        let title = if untitled || tabs.is_some() {
             String::new()
         } else {
             session
@@ -2028,9 +2050,10 @@ impl Waku {
         let agent_preset_label = session
             .filter(|session| session.provider == ProviderKind::DeepSeek && session.has_started())
             .and_then(|session| self.agent_preset_label_for_session(session));
-        let continued_from = (self.control_ui.page.is_none())
+        let continued_from = (!untitled && tabs.is_none())
             .then(|| self.render_continued_from(cx))
             .flatten();
+        let focused = self.state.focus_mode;
         let left_window_controls = (!self.sidebar_visible)
             .then(|| {
                 self.render_client_window_controls(
@@ -2086,6 +2109,11 @@ impl Waku {
                             .items_center()
                             .gap(px(6.0))
                             .child(self.render_sidebar_toggle(cx))
+                            .children(
+                                focused
+                                    .then(|| self.render_profile_switcher("header-profile", cx))
+                                    .flatten(),
+                            )
                             .child(
                                 div()
                                     .flex()
@@ -2148,43 +2176,56 @@ impl Waku {
                     cx,
                 ),
             )
+            .children(tabs)
             .child(
                 self.window_drag_region(
                     div().id("header-center-drag-region").h_full().flex_1(),
                     cx,
                 ),
             )
-            .when(!self.connected_mobile_devices.is_empty(), |header| {
-                let label = if self.connected_mobile_devices.len() == 1 {
-                    format!("{} connected", self.connected_mobile_devices[0])
-                } else {
-                    format!(
-                        "{} mobile devices connected",
-                        self.connected_mobile_devices.len()
+            .children(self.render_next_up(cx))
+            .when(
+                !self.connected_mobile_devices.is_empty() && !focused,
+                |header| {
+                    let label = if self.connected_mobile_devices.len() == 1 {
+                        format!("{} connected", self.connected_mobile_devices[0])
+                    } else {
+                        format!(
+                            "{} mobile devices connected",
+                            self.connected_mobile_devices.len()
+                        )
+                    };
+                    header.child(
+                        div()
+                            .id("connected-mobile-devices")
+                            .max_w(px(180.0))
+                            .min_w_0()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.0))
+                            .px(px(8.0))
+                            .text_body()
+                            .text_color(theme.text_secondary)
+                            .tooltip(Tooltip::text(label.clone()))
+                            .child(icon("icons/smartphone.svg", 14.0, theme.success))
+                            .child(div().min_w_0().truncate().child(label)),
                     )
-                };
-                header.child(
-                    div()
-                        .id("connected-mobile-devices")
-                        .max_w(px(180.0))
-                        .min_w_0()
-                        .flex()
-                        .items_center()
-                        .gap(px(6.0))
-                        .px(px(8.0))
-                        .text_body()
-                        .text_color(theme.text_secondary)
-                        .tooltip(Tooltip::text(label.clone()))
-                        .child(icon("icons/smartphone.svg", 14.0, theme.success))
-                        .child(div().min_w_0().truncate().child(label)),
-                )
+                },
+            )
+            .when(!focused, |header| {
+                header
+                    .child(self.render_header_theme_switch(cx))
+                    .children(self.render_setup_indicator(cx))
             })
-            .child(self.render_header_theme_switch(cx))
-            .children(self.render_setup_indicator(cx))
             .when(self.control_ui.page.is_none(), |element| {
                 element.child(self.render_background_work_summary(cx))
             })
-            .when(!self.right_panel_visible, |element| {
+            .when(self.control_ui.page.is_none(), |element| {
+                element
+                    .child(self.render_split_toggle(cx))
+                    .child(self.render_focus_toggle(cx))
+            })
+            .when(!self.right_panel_visible && !focused, |element| {
                 element
                     .when(self.fps_counter_visible, |element| {
                         element.child(self.render_fps_counter(cx))
@@ -2471,7 +2512,25 @@ impl Waku {
             .items_center()
             .justify_center()
             .px_8()
+            .gap(px(16.0))
+            .children(self.render_chosen_character(cx))
             .child(self.render_home_headline(cx))
+            .children(self.render_kits(cx))
+    }
+
+    /// The character of the agent a new task would go to.
+    pub(super) fn render_chosen_character(&self, _: &mut Context<Self>) -> Option<AnyElement> {
+        use crate::ui::mascot::{Mascot, Mood, Shape};
+        let session = self.selected_session().filter(|_| self.state.characters)?;
+        Some(
+            Mascot::new(
+                "chosen-mascot",
+                Shape::of(session.provider),
+                Mood::Resting,
+                60.0,
+            )
+            .into_any_element(),
+        )
     }
 
     /// The home question, with the selected project as an inline picker. Set
@@ -2576,7 +2635,7 @@ impl Waku {
     }
 }
 
-fn localized_session_title(session: &AgentSession) -> String {
+pub(super) fn localized_session_title(session: &AgentSession) -> String {
     let title = session.display_title();
     if title == AgentSession::DEFAULT_TITLE {
         tr!("session.new_task")

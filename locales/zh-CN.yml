@@ -215,8 +215,6 @@ providers.binary_path: 可执行文件路径
 providers.binary_path_description: ion 用于启动 %{provider} 的可执行文件。按 Return 应用；留空则从 PATH 自动检测
 handoff.continue_with: 使用其他代理继续…
 handoff.continued_from: 从 %{provider} 继续
-handoff.limit_reached: "%{provider} 套餐额度已用完"
-handoff.limit_reached_account: "%{account} 的 %{provider} 套餐额度已用完"
 computers.title: "电脑"
 computers.description: "在另一台电脑或租用的服务器上运行智能体。Ion 使用您自己的 SSH 设置连接，关闭本应用后那里的工作仍会继续。"
 computers.this_computer: "这台电脑"
@@ -1121,8 +1119,6 @@ daemon.pairing_qr_failed: 无法创建配对码。您仍可手动复制地址和
 settings.connection_setup: 连接设置
 settings.connection_setup_description: 在一份引导清单中设置编码代理、语音输入和可选连接
 settings.on_this_computer: 此电脑
-home.rail_title: 进行中的工作
-home.rail_title_recent: 最近的工作
 home.decision_waiting: 有 1 项决定等待你处理
 home.decisions_waiting: 有 %{count} 项决定等待你处理
 home.start_title: 开始方式
@@ -1138,15 +1134,72 @@ notifications.all: 所有完成的工作
 notifications.issues: 仅在需要处理时
 notifications.off: 关闭
 notifications.failed: 通知设置未保存，请重试
-home.returned_title: 代理交回的工作
 home.returned_blocked: 需要你处理
 home.returned_review: 待审核
 home.returned_more: 看板上还有 %{count} 项
 home.usage_title: 用量
 home.budget_used: 已用每月预算的 %{percent}%
 home.all_tasks: 所有对话
-home.ticket_needs_you: 需要您处理
-home.ticket_working: 正在工作
-home.ticket_background: 后台
-home.ticket_failed: 失败
-home.ticket_ready: 就绪
+settings.profiles: "配置档案"
+settings.profiles_keywords: "档案 工作 个人 客户 账户 登录 切换 身份"
+settings.characters: "角色"
+settings.characters_description: "小角色会显示每个智能体的状态。系统减少动态效果时它们会静止"
+attention.title: "继续上次的工作"
+attention.next_up: "接下来"
+attention.next_up_hint: "前往下一个需要你的任务 (%{shortcut})"
+attention.next_task: "前往下一个需要你的任务"
+attention.nothing_waiting: "现在没有需要你处理的事"
+attention.focus: "专注"
+attention.focus_hint: "只显示这个任务 (%{shortcut})"
+attention.leave_focus: "退出专注"
+attention.leave_focus_hint: "恢复侧边面板 (%{shortcut})"
+attention.waiting_for_you: "等待你的回答"
+attention.working: "工作中"
+attention.working_on: "正在处理：%{request}"
+attention.stopped_early: "未完成就停止了"
+attention.changed_files: "%{count} 个文件 +%{added} −%{removed}"
+kits.new: "自定义"
+kits.new_hint: "通过链接或描述添加另一类工作"
+kits.new_request: "为 [一类工作，或工具/技能的链接] 制作一个套件，让我可以从 Ion 开始这类工作。\n\n写入 .ion/kits/NAME.json，包含这些字段：name（一个词）、about（一行）、guide（最多 6 条做好这件事的简短规则）、tools（name、command、why，以及包含 windows、macos、linux 的 install）和 jobs（最多 6 个，每个有 title 和 ask，并在 needs 中写明用到的命令）。在 ask 中，把只有我知道的内容放在 [方括号] 里。请先阅读该工具自己的说明和许可证，并告诉我许可证允许什么。"
+tabs.new: "新标签页"
+tabs.new_hint: "在标签页中新建聊天 (%{shortcut})"
+tabs.open: "在新标签页中打开"
+tabs.open_beside: "在此聊天旁边打开"
+tabs.move_across: "移到另一侧"
+tabs.close: "关闭标签页"
+tabs.close_others: "关闭其他标签页"
+tabs.split: "并排显示两个聊天"
+tabs.split_hint: "并排显示两个聊天 (%{shortcut})"
+tabs.one_chat: "恢复为一个聊天"
+tabs.one_chat_hint: "恢复为一个聊天 (%{shortcut})"
+tabs.nothing_beside: "请先开始一个任务，再在旁边打开另一个"
+limits.reached: "%{who} 的套餐额度已用完"
+limits.close: "%{who}：%{limit} 已使用 %{percent}%"
+limits.chat_filling: "此聊天已占用 %{percent}%。智能体很快会压缩或丢弃较早的消息"
+limits.shorten: "压缩"
+limits.start_fresh: "在新聊天中继续"
+limits.dismiss: "暂不"
+profiles.description: "档案会记住你使用的登录、智能体、模型和访问权限。每个项目会以你上次使用的档案打开。已开始的任务保持不变"
+profiles.first: "你目前的选择会保存为名为“个人”的档案，随时可以切回"
+profiles.everyday: "个人"
+profiles.name_placeholder: "档案名称，例如工作"
+profiles.name_empty: "请为档案命名"
+profiles.name_too_long: "最多 40 个字符"
+profiles.name_taken: "已有同名档案"
+profiles.too_many: "添加前请先移除一个档案"
+profiles.add: "添加档案"
+profiles.rename: "重命名"
+profiles.remove: "移除"
+profiles.use: "使用"
+profiles.in_use: "使用中"
+profiles.manage: "管理档案…"
+profiles.switch_hint: "以另一个档案工作"
+profiles.room: "%{provider} 已用 %{percent}%"
+profiles.no_projects: "还没有项目"
+profiles.new_tasks: "新任务使用"
+profiles.new_tasks_hint: "使用此档案时最后的选择"
+profiles.add_account: "添加账户"
+usage.chat_short: "聊天 %{percent}%"
+usage.this_task: "此任务"
+usage.this_task_tokens: "输入 %{input} · 输出 %{output}"
+usage.this_task_unknown: "该智能体未报告"

@@ -16,6 +16,16 @@ the original feature bullet instead of adding separate entries for them.
 
 ## [unreleased]
 
+### Added
+
+- Pick up where you left off: Home lists what needs you first, with what was asked, answered and changed. **Next up** jumps to the next task that needs you, and **Focus** hides everything but the chat.
+- Chats in tabs, and two chats side by side, each with its own message box.
+- Profiles for work, personal or clients, each with its own sign-ins, agent, model and access. Every project remembers its profile.
+- Usage you can read: how full a chat is and how much of your plan is used, in numbers, with a warning before either runs out.
+- Kits on Home for building, design, video, marketing, launch, automation and tracking. Projects can add their own as files.
+- Insights for workflows, on the desktop and the phone: which step fails most, time and tokens per step, one suggestion, and whether your last change helped.
+- Small animated characters that show how each agent is doing. They can be turned off.
+
 ## [0.1.23]
 
 - Restore Tab and Shift-Tab navigation through native form fields and keep scrolling definition editors at their intended control sizes.

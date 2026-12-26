@@ -2,22 +2,12 @@
 //! user picks where to go and sends the first message; Ion never switches on
 //! its own, even when a plan limit is reached.
 use super::*;
-use crate::usage::{PlanUsage, reset_label};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Destination {
     provider: ProviderKind,
     account: Option<Uuid>,
     label: String,
-}
-
-/// The first used-up limit that has not reset yet, with its reset time.
-fn used_up(plan: &PlanUsage, now: i64) -> Option<Option<i64>> {
-    plan.windows
-        .iter()
-        .filter(|window| window.percent >= 100.0)
-        .map(|window| window.resets_at)
-        .find(|resets_at| resets_at.is_none_or(|at| at > now))
 }
 
 /// A fresh task in the same folder that knows where it came from.
@@ -31,6 +21,13 @@ fn continuation(
     next.runtime_mode = source.runtime_mode;
     next.auto_title = Some(source.display_title().to_owned());
     next.continued_from = Some(source.id);
+    // An empty chat with the same harness is the same work, so it keeps its model.
+    if next.provider == source.provider {
+        next.model.clone_from(&source.model);
+        next.reasoning_effort.clone_from(&source.reasoning_effort);
+        next.service_tier.clone_from(&source.service_tier);
+        next.context_window.clone_from(&source.context_window);
+    }
     next
 }
 
@@ -96,7 +93,25 @@ impl Waku {
         cx.notify();
     }
 
-    fn continue_menu(
+    /// Carry on in an empty chat with the same harness and account, taking
+    /// along what the work is about.
+    pub(super) fn continue_fresh(&mut self, source: Uuid, cx: &mut Context<Self>) {
+        let same = self
+            .state
+            .sessions
+            .iter()
+            .find(|session| session.id == source)
+            .map(|session| Destination {
+                provider: session.provider,
+                account: session.account_id,
+                label: String::new(),
+            });
+        if let Some(same) = same {
+            self.continue_with(source, same, cx);
+        }
+    }
+
+    pub(super) fn continue_menu(
         &self,
         id: &'static str,
         label: String,
@@ -141,7 +156,13 @@ impl Waku {
     pub(super) fn render_continue_control(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let session = self.selected_session()?;
         // The notice above the composer offers the same choice.
-        if self.plan_limit(session).is_some() {
+        if matches!(
+            self.plan_warning(session),
+            Some(
+                super::limits::Warning::LimitReached { .. }
+                    | super::limits::Warning::LimitClose { .. }
+            )
+        ) {
             return None;
         }
         self.continue_menu(
@@ -149,59 +170,6 @@ impl Waku {
             tr!("handoff.continue_with"),
             session,
             cx,
-        )
-    }
-
-    fn plan_limit(&self, session: &AgentSession) -> Option<Option<i64>> {
-        used_up(
-            self.plan_usage
-                .get(&super::usage_meter::plan_key(session))?,
-            unix_time() as i64,
-        )
-    }
-
-    /// Shown above the composer when this login has nothing left to spend.
-    pub(super) fn render_limit_notice(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let session = self.selected_session()?;
-        let resets_at = self.plan_limit(session)?;
-        let theme = Theme::current(cx);
-        let mut text = if self.accounts_for(session.provider).len() > 1 {
-            tr!(
-                "handoff.limit_reached_account",
-                provider = session.provider.display_name(),
-                account = self.account_label(session.provider, session.account_id)
-            )
-        } else {
-            tr!(
-                "handoff.limit_reached",
-                provider = session.provider.display_name()
-            )
-        };
-        if let Some(resets_at) = resets_at {
-            text = format!("{text} · {}", reset_label(resets_at, unix_time() as i64));
-        }
-        Some(
-            div()
-                .px(px(14.0))
-                .pb(px(8.0))
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(px(8.0))
-                .text_body()
-                .child(icon("icons/alert.svg", 12.0, theme.warning))
-                .child(
-                    div()
-                        .text_color(theme.text_secondary)
-                        .child(SharedString::from(text)),
-                )
-                .children(self.continue_menu(
-                    "limit-continue",
-                    tr!("handoff.continue_with"),
-                    session,
-                    cx,
-                ))
-                .into_any_element(),
         )
     }
 
@@ -230,24 +198,6 @@ impl Waku {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::usage::PlanWindow;
-
-    #[test]
-    fn only_a_limit_that_is_still_used_up_offers_to_continue() {
-        let plan = |percent, resets_at| PlanUsage {
-            plan_label: None,
-            windows: vec![PlanWindow {
-                label: "5h".into(),
-                percent,
-                resets_at,
-            }],
-        };
-        assert_eq!(used_up(&plan(99.9, Some(200)), 100), None);
-        assert_eq!(used_up(&plan(100.0, Some(200)), 100), Some(Some(200)));
-        // The meter can be stale; a reset that has passed means it is usable.
-        assert_eq!(used_up(&plan(100.0, Some(50)), 100), None);
-        assert_eq!(used_up(&plan(100.0, None), 100), Some(None));
-    }
 
     #[test]
     fn a_continued_task_keeps_the_folder_but_none_of_the_conversation() {
@@ -279,5 +229,18 @@ mod tests {
         assert!(next.messages.is_empty() && next.provider_cursor.is_none());
         // It has its own draft and place in the list before the first message.
         assert!(next.has_started());
+        // Another harness has other models; the same one keeps what was chosen.
+        source.model = Some("chosen".into());
+        assert_eq!(next.model, None);
+        let same = continuation(
+            AgentSession::new(project, ProviderKind::Claude),
+            &source,
+            &Destination {
+                provider: ProviderKind::Claude,
+                account: None,
+                label: String::new(),
+            },
+        );
+        assert_eq!(same.model.as_deref(), Some("chosen"));
     }
 }

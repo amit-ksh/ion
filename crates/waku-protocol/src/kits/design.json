@@ -1,0 +1,29 @@
+{
+  "name": "Design",
+  "about": "Brand, screens and pages",
+  "guide": [
+    "Look at what exists first and keep its colours, type and spacing unless asked to change them",
+    "Offer two clearly different directions before you polish one",
+    "Check it in light and dark, on a phone and on a wide screen, and with the keyboard",
+    "Save pictures and files in the project so they show up in Assets"
+  ],
+  "tools": [],
+  "jobs": [
+    {
+      "title": "Design a brand",
+      "ask": "Design a brand for [company, what it does, who it is for]. Give a short idea behind it, a wordmark and a small mark as SVG, colours for light and dark, a type pair and three examples in use. Save it as a page in brand/."
+    },
+    {
+      "title": "Design a landing page",
+      "ask": "Design and build a landing page for [product]. One promise, one picture of the real thing, one button: [what the button does]."
+    },
+    {
+      "title": "Improve a screen",
+      "ask": "Improve [screen]. First say what a new user would stumble over, then show the change."
+    },
+    {
+      "title": "Make pictures for a post",
+      "ask": "Make a set of pictures for [occasion] in our brand: 1200×630, 1080×1080 and 1080×1920."
+    }
+  ]
+}

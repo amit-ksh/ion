@@ -26,7 +26,7 @@ use waku_protocol::theme::ThemePreference;
 
 pub use waku_protocol::persistence::{
     ComposerDraft, ComposerDraftAttachment, ComposerDraftChange, ComposerDraftKey,
-    ComposerDraftTarget, ComposerDrafts, SessionMessageMatch,
+    ComposerDraftTarget, ComposerDrafts, SessionMessageMatch, TaskSummary,
 };
 
 const STATE_VERSION: u32 = 5;
@@ -71,6 +71,10 @@ fn default_ui_font_size() -> f32 {
 
 fn default_code_font_size() -> f32 {
     DEFAULT_CODE_FONT_SIZE
+}
+
+fn default_characters() -> bool {
+    true
 }
 
 fn default_render_math() -> bool {
@@ -257,6 +261,9 @@ pub struct AppSettings {
     /// applied.
     pub code_font_size: f32,
     pub render_math: bool,
+    /// Small animated characters that show how each agent is doing.
+    #[serde(default = "default_characters")]
+    pub characters: bool,
     pub daemon_exposure: DaemonExposureSettings,
     /// Preferred target of the header's "open project in app" control, by
     /// catalog id. `None` — and an id no longer installed — fall back to the
@@ -274,6 +281,7 @@ impl Default for AppSettings {
             ui_font_size: DEFAULT_UI_FONT_SIZE,
             code_font_size: DEFAULT_CODE_FONT_SIZE,
             render_math: true,
+            characters: true,
             daemon_exposure: DaemonExposureSettings::default(),
             open_in_app: None,
         }
@@ -298,6 +306,34 @@ pub fn sanitized_ui_font_size(size: f32) -> f32 {
 
 pub fn sanitized_code_font_size(size: f32) -> f32 {
     sanitized_font_size(size, DEFAULT_CODE_FONT_SIZE)
+}
+
+/// One side's tabs, in order.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+pub struct OpenSide {
+    pub tabs: Vec<Uuid>,
+    pub selected: Option<Uuid>,
+}
+/// The tabs that were open, and the chat that stood beside them.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(default)]
+pub struct OpenTabs {
+    pub here: OpenSide,
+    pub beside: Option<OpenSide>,
+    /// Whether the side in use was the left one.
+    pub left: bool,
+    /// How much of the width the left side had.
+    pub share: f32,
+}
+impl Default for OpenTabs {
+    fn default() -> Self {
+        Self {
+            here: OpenSide::default(),
+            beside: None,
+            left: true,
+            share: 0.5,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -325,6 +361,13 @@ struct AppState {
     remembered_model_traits: Vec<RememberedModelTraits>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     last_accounts: HashMap<ProviderKind, Uuid>,
+    #[serde(default, skip_serializing_if = "crate::profiles::Profiles::is_empty")]
+    profiles: crate::profiles::Profiles,
+    /// Only the task and its message box, without the side panels.
+    #[serde(default)]
+    focus_mode: bool,
+    #[serde(default)]
+    open_tabs: OpenTabs,
     #[serde(default = "default_sidebar_visibility")]
     sidebar_visible: bool,
     #[serde(default = "default_right_panel_visibility")]
@@ -372,6 +415,12 @@ pub struct PersistedState {
     /// The saved sign-in chosen last for each harness.
     pub last_accounts: HashMap<ProviderKind, Uuid>,
     #[serde(default)]
+    pub profiles: crate::profiles::Profiles,
+    #[serde(default)]
+    pub focus_mode: bool,
+    #[serde(default)]
+    pub open_tabs: OpenTabs,
+    #[serde(default)]
     pub favorite_models: Vec<FavoriteModel>,
     #[serde(default)]
     pub theme: ThemePreference,
@@ -383,6 +432,8 @@ pub struct PersistedState {
     pub code_font_size: f32,
     #[serde(default = "default_render_math")]
     pub render_math: bool,
+    #[serde(default = "default_characters")]
+    pub characters: bool,
     #[serde(default)]
     pub daemon_exposure: DaemonExposureSettings,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -452,12 +503,16 @@ impl PersistedState {
             last_context_window: None,
             remembered_model_traits: Vec::new(),
             last_accounts: HashMap::new(),
+            profiles: Default::default(),
+            focus_mode: false,
+            open_tabs: OpenTabs::default(),
             favorite_models: Vec::new(),
             theme: ThemePreference::System,
             language: AppLanguage::default(),
             ui_font_size: DEFAULT_UI_FONT_SIZE,
             code_font_size: DEFAULT_CODE_FONT_SIZE,
             render_math: true,
+            characters: true,
             daemon_exposure: DaemonExposureSettings::default(),
             open_in_app: None,
             sidebar_visible: true,
@@ -630,6 +685,7 @@ impl PersistedState {
             ui_font_size: self.ui_font_size,
             code_font_size: self.code_font_size,
             render_math: self.render_math,
+            characters: self.characters,
             daemon_exposure: self.daemon_exposure.clone(),
             open_in_app: self.open_in_app.clone(),
         }
@@ -649,6 +705,9 @@ impl PersistedState {
             last_context_window: self.last_context_window.clone(),
             remembered_model_traits: self.remembered_model_traits.clone(),
             last_accounts: self.last_accounts.clone(),
+            profiles: self.saved_profiles(),
+            focus_mode: self.focus_mode,
+            open_tabs: self.open_tabs.clone(),
             sidebar_visible: self.sidebar_visible,
             right_panel_visible: self.right_panel_visible,
             sidebar_width: self.sidebar_width,
@@ -668,6 +727,7 @@ impl PersistedState {
         self.ui_font_size = sanitized_ui_font_size(settings.ui_font_size);
         self.code_font_size = sanitized_code_font_size(settings.code_font_size);
         self.render_math = settings.render_math;
+        self.characters = settings.characters;
         self.daemon_exposure = settings.daemon_exposure;
         self.open_in_app = settings.open_in_app;
     }
@@ -684,6 +744,9 @@ impl PersistedState {
         self.last_context_window = app_state.last_context_window;
         self.remembered_model_traits = app_state.remembered_model_traits;
         self.last_accounts = app_state.last_accounts;
+        self.profiles = app_state.profiles;
+        self.focus_mode = app_state.focus_mode;
+        self.open_tabs = app_state.open_tabs;
         self.sidebar_visible = app_state.sidebar_visible;
         self.right_panel_visible = app_state.right_panel_visible;
         self.sidebar_width = app_state.sidebar_width;

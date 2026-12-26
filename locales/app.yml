@@ -152,6 +152,10 @@ settings.providers:
   en: Providers
 settings.usage:
   en: Usage
+settings.profiles:
+  en: Profiles
+settings.profiles_keywords:
+  en: profiles work personal client account sign-in switch identity
 settings.daemon:
   en: Daemon
 settings.computer_use:
@@ -334,6 +338,10 @@ settings.code_font_size:
   en: Code font size
 settings.code_font_size_description:
   en: Text size in the file editor, diffs, code blocks, and tool output
+settings.characters:
+  en: Characters
+settings.characters_description:
+  en: Small animated characters show how each agent is doing. They rest when your system reduces motion
 settings.render_math:
   en: Render math expressions
 settings.render_math_description:
@@ -444,10 +452,6 @@ handoff.continue_with:
   en: Continue with…
 handoff.continued_from:
   en: Continued from %{provider}
-handoff.limit_reached:
-  en: Your %{provider} plan limit is used up
-handoff.limit_reached_account:
-  en: The %{provider} plan limit for %{account} is used up
 computers.title:
   en: "Computers"
 computers.description:
@@ -749,10 +753,6 @@ onboarding.what_should_we_build_in:
 onboarding.question_mark:
   en: "?"
 
-home.rail_title:
-  en: Live work
-home.rail_title_recent:
-  en: Recent work
 home.decision_waiting:
   en: A decision is waiting for you
 home.decisions_waiting:
@@ -783,8 +783,6 @@ notifications.off:
   en: "Off"
 notifications.failed:
   en: The notification choice was not saved. Try again
-home.returned_title:
-  en: Back from your agents
 home.returned_blocked:
   en: Needs you
 home.returned_review:
@@ -792,21 +790,121 @@ home.returned_review:
 home.returned_more:
   en: "%{count} more on the board"
 home.usage_title:
-  en: Usage
+  en: What is left
 home.budget_used:
   en: "%{percent}% of the monthly budget used"
 home.all_tasks:
   en: All conversations
-home.ticket_needs_you:
-  en: Needs you
-home.ticket_working:
+attention.title:
+  en: Pick up where you left off
+attention.next_up:
+  en: Next up
+attention.next_up_hint:
+  en: Go to the next task that needs you (%{shortcut})
+attention.next_task:
+  en: Go to the next task that needs you
+attention.nothing_waiting:
+  en: Nothing needs you right now
+attention.focus:
+  en: Focus
+attention.focus_hint:
+  en: Hide everything but this task (%{shortcut})
+attention.leave_focus:
+  en: Leave focus
+attention.leave_focus_hint:
+  en: Bring the side panels back (%{shortcut})
+attention.waiting_for_you:
+  en: Waiting for your answer
+attention.working:
   en: Working
-home.ticket_background:
-  en: Background
-home.ticket_failed:
-  en: Failed
-home.ticket_ready:
-  en: Ready
+attention.working_on:
+  en: "Working on: %{request}"
+attention.stopped_early:
+  en: Stopped before it finished
+attention.changed_files:
+  en: "%{count} files +%{added} −%{removed}"
+kits.new:
+  en: Your own
+kits.new_hint:
+  en: Add another kind of work from a link, or describe it
+kits.new_request:
+  en: "Make a kit for [a kind of work, or a link to a tool or skill], so I can start it from Ion.\n\nWrite it as .ion/kits/NAME.json with these fields: name (one word), about (one line), guide (up to 6 short rules for doing this well), tools (name, command, why, and install with windows, macos and linux) and jobs (up to 6, each with title and ask, and needs with the commands it uses). In ask, put what only I know in [square brackets]. Read the tool's own instructions and licence first, and tell me what the licence allows."
+tabs.new:
+  en: New tab
+tabs.new_hint:
+  en: New chat in a tab (%{shortcut})
+tabs.open:
+  en: Open in new tab
+tabs.open_beside:
+  en: Open beside this chat
+tabs.move_across:
+  en: Move to the other side
+tabs.close:
+  en: Close tab
+tabs.close_others:
+  en: Close other tabs
+tabs.split:
+  en: Two chats side by side
+tabs.split_hint:
+  en: Two chats side by side (%{shortcut})
+tabs.one_chat:
+  en: Back to one chat
+tabs.one_chat_hint:
+  en: Back to one chat (%{shortcut})
+tabs.nothing_beside:
+  en: Start a task first, then open another beside it
+limits.reached:
+  en: The %{who} plan limit is used up
+limits.close:
+  en: "%{who}: %{percent}% of the %{limit} is used"
+limits.chat_filling:
+  en: This chat is %{percent}% full. Soon the agent has to shorten or drop older messages
+limits.shorten:
+  en: Shorten it
+limits.start_fresh:
+  en: Carry on in a new chat
+limits.dismiss:
+  en: Not now
+profiles.description:
+  en: A profile remembers which sign-ins, agent, model and access you use. Each project opens with the profile you last used there. Tasks that have started keep theirs
+profiles.first:
+  en: Your choices so far are kept as a profile called Personal, so you can always go back
+profiles.everyday:
+  en: Personal
+profiles.name_placeholder:
+  en: Profile name, such as Work
+profiles.name_empty:
+  en: Give the profile a name
+profiles.name_too_long:
+  en: Use at most 40 characters
+profiles.name_taken:
+  en: Another profile already has this name
+profiles.too_many:
+  en: Remove a profile before adding another
+profiles.add:
+  en: Add profile
+profiles.rename:
+  en: Rename
+profiles.remove:
+  en: Remove
+profiles.use:
+  en: Use
+profiles.in_use:
+  en: In use
+profiles.manage:
+  en: Manage profiles…
+profiles.switch_hint:
+  en: Work as another profile
+profiles.room:
+  en: "%{provider} %{percent}% used"
+profiles.no_projects:
+  en: No projects yet
+profiles.new_tasks:
+  en: New tasks start with
+profiles.new_tasks_hint:
+  en: Whatever you chose last while using this profile
+profiles.add_account:
+  en: Add an account
 
 common.copied:
   en: Copied
@@ -2253,6 +2351,14 @@ usage.shortcut:
   en: Usage (%{shortcut})
 usage.context_window:
   en: Context window
+usage.chat_short:
+  en: Chat %{percent}%
+usage.this_task:
+  en: This task
+usage.this_task_tokens:
+  en: "%{input} in · %{output} out"
+usage.this_task_unknown:
+  en: Not reported by this agent
 usage.plan_limits:
   en: Plan usage limits
 usage.plan_limits_named:

@@ -1,0 +1,33 @@
+{
+  "name": "Launch",
+  "about": "From finished to in people's hands",
+  "guide": [
+    "Go through it as a stranger: open it, sign up, pay, get stuck, ask for help",
+    "Never publish, deploy, tag or send without a clear yes for that step",
+    "Write down how to undo each step before doing it",
+    "Give one list at the end: done, waiting for me, left out on purpose"
+  ],
+  "tools": [],
+  "jobs": [
+    {
+      "title": "Check if it is ready",
+      "ask": "Tell me if [product] is ready to launch on [date]. Check the first use, errors, speed, security, privacy text, analytics, backups and what happens when something fails. Sort what you find into must, should and later."
+    },
+    {
+      "title": "Plan the launch",
+      "ask": "Plan the launch of [product] on [where]. Give a timeline from a week before to a week after, who does what, and every text and picture that is needed."
+    },
+    {
+      "title": "Put it online",
+      "ask": "Put this project online at [address or service]. Use what the project already has. Show me the plan, the cost and how to undo it before you start."
+    },
+    {
+      "title": "Write the release notes",
+      "ask": "Write release notes for everything since [last version]. Say what people can do now, leave out what only we notice, and thank who helped."
+    },
+    {
+      "title": "Fill in a store page",
+      "ask": "Write the listing for [app store or directory]: name, short and long text, keywords, and which screenshots to take."
+    }
+  ]
+}

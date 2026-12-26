@@ -1,5 +1,6 @@
 use super::right_panel::{DiffRowStyle, render_diff_code_row};
 use super::*;
+use crate::ui::mascot::{Mascot, Mood, Shape};
 use base64::Engine as _;
 
 const CHANGED_FILES_PREVIEW_LIMIT: usize = 3;
@@ -212,6 +213,9 @@ impl Waku {
             self.transcript_is_scrolled.set(false);
         }
         let entity = cx.entity().downgrade();
+        // Rows are built while the window is laid out, after this side may
+        // have been parked again.
+        let side = self.active_side();
         let scrollbar_handle = transcript_rows.clone();
         let viewport_bounds = transcript_rows.viewport_bounds();
         let transcript_scrollable = viewport_bounds.size.height > Pixels::ZERO
@@ -354,7 +358,9 @@ impl Waku {
                     entity
                         .upgrade()
                         .map(|entity| {
-                            entity.update(cx, |this, cx| this.transcript_row(index, window, cx))
+                            entity.update(cx, |this, cx| {
+                                this.on_side(side, |this| this.transcript_row(index, window, cx))
+                            })
                         })
                         .unwrap_or_else(|| div().into_any_element())
                 })
@@ -1836,11 +1842,20 @@ impl Waku {
             )
         };
         div()
-            .h(px(22.0))
+            .h(px(24.0))
             .flex()
             .items_center()
             .gap(px(8.0))
-            .child(working_wave_dots(theme.text_tertiary))
+            .child(match session.filter(|_| self.state.characters) {
+                Some(session) => Mascot::new(
+                    "working-mascot",
+                    Shape::of(session.provider),
+                    Mood::of(session.status),
+                    24.0,
+                )
+                .into_any_element(),
+                None => working_wave_dots(theme.text_tertiary),
+            })
             .child(
                 div()
                     .text_body()

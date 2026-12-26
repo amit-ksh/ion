@@ -21,6 +21,8 @@ fn run() -> AutomationRun {
             action: Default::default(),
             max_rounds: None,
             launched: false,
+            started_at: None,
+            finished_at: None,
             rounds: 0,
             gate: None,
             outcome: None,

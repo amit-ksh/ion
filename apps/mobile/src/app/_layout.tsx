@@ -216,6 +216,7 @@ function AppNavigator() {
           name="automation-editor"
           options={{ ...surfaceHeader, title: "Automation" }}
         />
+        <Stack.Screen name="workflow-insights/[id]" options={{ ...surfaceHeader, title: "Insights" }} />
         <Stack.Screen
           name="automation/[id]"
           options={{ ...surfaceHeader, title: "Run" }}

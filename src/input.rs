@@ -3094,6 +3094,11 @@ impl ComposerInput {
         self.input.read(cx).cursor()
     }
 
+    pub fn select_range(&mut self, range: Range<usize>, cx: &mut Context<Self>) {
+        self.input
+            .update(cx, |input, cx| input.select_range(range, cx));
+    }
+
     pub fn clear(&mut self, cx: &mut Context<Self>) {
         self.input.update(cx, |input, cx| input.clear(cx));
     }

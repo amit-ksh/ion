@@ -1,0 +1,33 @@
+{
+  "name": "Marketing",
+  "about": "Words, pages and posts that bring people in",
+  "guide": [
+    "Start from who it is for and what they do today without it",
+    "Only claim what the product really does. Never make up numbers, quotes or customers",
+    "Write the way the audience talks: short, concrete, no slogans",
+    "Do not send or publish anything. Save drafts in marketing/ and wait for a yes"
+  ],
+  "tools": [],
+  "jobs": [
+    {
+      "title": "Say what it is",
+      "ask": "Work out how to describe [product] in one line, one paragraph and one page. Read the project first. Give three different angles and recommend one."
+    },
+    {
+      "title": "Plan a month of posts",
+      "ask": "Plan four weeks of posts about [product] for [where your audience is]. One idea per week, three posts each, with the text and what the picture shows."
+    },
+    {
+      "title": "Write a page people search for",
+      "ask": "Find what [audience] search for when they need [what it solves], look at what already answers it, and write one page that answers it better."
+    },
+    {
+      "title": "Write to customers",
+      "ask": "Write [a welcome series, a newsletter, a note about a change] for [who]. Give two subject lines for each message."
+    },
+    {
+      "title": "Look at competitors",
+      "ask": "Compare [product] with [competitors]: what they promise, what they charge, what their users complain about, with links. End with what we should say or build."
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "name": "Video",
+  "about": "Cut recordings, add captions, make clips from code",
+  "guide": [
+    "Never change the original recording; write every result to a new file",
+    "You cannot watch video. Read a transcript with times and look at still frames, and say so when that is not enough to judge",
+    "Show the cut list with times and reasons before you render the whole thing",
+    "Render a few seconds first, then all of it. Check length, size and sound afterwards",
+    "Keep the script that made the video, so a change is one edit and one command"
+  ],
+  "tools": [
+    {
+      "name": "FFmpeg",
+      "command": "ffmpeg",
+      "why": "cuts, joins and converts video and sound",
+      "install": {
+        "windows": "winget install Gyan.FFmpeg",
+        "macos": "brew install ffmpeg",
+        "linux": "sudo apt install ffmpeg"
+      }
+    },
+    {
+      "name": "Whisper",
+      "command": "whisper",
+      "why": "turns speech into timed text on this computer",
+      "install": {
+        "windows": "pip install -U openai-whisper",
+        "macos": "brew install openai-whisper",
+        "linux": "pip install -U openai-whisper"
+      }
+    },
+    {
+      "name": "Node.js",
+      "command": "node",
+      "why": "runs the tools that draw video from code",
+      "install": {
+        "windows": "winget install OpenJS.NodeJS.LTS",
+        "macos": "brew install node",
+        "linux": "sudo apt install nodejs npm"
+      }
+    },
+    {
+      "name": "Bloodshot",
+      "command": "bloodshot",
+      "why": "renders 3D films from code and checks every frame before rendering (MIT; experimental on Windows)",
+      "install": {
+        "windows": "git clone https://github.com/anomalyco/bloodshot, then scripts\\bloodshot.cmd setup in it",
+        "macos": "brew install anomalyco/tap/bloodshot",
+        "linux": "brew install anomalyco/tap/bloodshot"
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "title": "Cut a recording",
+      "ask": "Cut [file] down to about [length]. Take out silences, repeats and false starts, and keep the parts about [topic].",
+      "needs": [
+        "ffmpeg",
+        "whisper"
+      ]
+    },
+    {
+      "title": "Add captions",
+      "ask": "Add captions to [file]. Give me an .srt file to correct first, then the video with the captions in it.",
+      "needs": [
+        "ffmpeg",
+        "whisper"
+      ]
+    },
+    {
+      "title": "Make short clips",
+      "ask": "Find the [3] best moments in [file] and make each a vertical 1080×1920 clip of up to 45 seconds with captions. Say why you chose each one.",
+      "needs": [
+        "ffmpeg",
+        "whisper"
+      ]
+    },
+    {
+      "title": "Show the product",
+      "ask": "Make a [30] second video that shows [product or feature]. Write the shots and words first. Record the real app where you can, and draw titles and motion from code.",
+      "needs": [
+        "ffmpeg",
+        "node"
+      ]
+    },
+    {
+      "title": "Animate from code",
+      "ask": "Make an animated video of [idea], [20] seconds, drawn from code so every frame can be made again. HyperFrames (Apache 2.0) works from HTML; Remotion works from React and needs a paid licence for larger companies. Pick one, say why, and tell me what its licence means for [personal or company use].",
+      "needs": [
+        "ffmpeg",
+        "node"
+      ]
+    },
+    {
+      "title": "Film something in 3D",
+      "ask": "Make a [10] second 3D film of [object or scene] with Bloodshot. Read its skill in skills/bloodshot first. Verify the scene, show me three still frames, and render only after I agree.",
+      "needs": [
+        "bloodshot"
+      ]
+    }
+  ]
+}

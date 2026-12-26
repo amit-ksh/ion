@@ -1476,6 +1476,8 @@ fn inbox_history_records_workflow_gates_decisions_artifacts_and_completion_atomi
     );
 }
 
+#[path = "automation_insights_tests.rs"]
+mod insights;
 #[path = "automation_retry_tests.rs"]
 mod retries;
 

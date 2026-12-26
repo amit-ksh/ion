@@ -2,6 +2,7 @@
 //! durable; a scheduler tick never creates a second team or replays effects.
 use super::*;
 use serde::{Deserialize, Serialize};
+mod insights;
 mod retries;
 #[path = "automation_routing.rs"]
 mod routing;
@@ -360,6 +361,8 @@ fn create(
             action: s.action.clone(),
             max_rounds: s.max_rounds,
             launched: false,
+            started_at: None,
+            finished_at: None,
             rounds: 0,
             gate: None,
             outcome: None,
@@ -476,7 +479,7 @@ fn advance(tx: &Transaction<'_>, run: &mut AutomationRun, now: u64) -> Result<()
             validate_result(tx, &team, root, result)?;
             reviews::validate_output(tx, &team, root, result)?;
             let route = routing::resolve(tx, &team, result, &pinned.workflow, current)?;
-            if !stages::follow(run, route)? {
+            if !stages::follow(run, route, now)? {
                 return Ok(());
             }
         } else if now >= run.deadline {
@@ -565,6 +568,7 @@ fn dispatch_next(
     if !run.stages[current].action.is_team() {
         // The runtime picks a started stage up on its next pass.
         run.stages[current].started = true;
+        run.stages[current].started_at = Some(now);
         run.status = AutomationStatus::Running;
         run.reason = None;
         return Ok(());
@@ -743,6 +747,7 @@ fn dispatch_next(
         run.stages[current].workspace_from = Some(predecessor);
     }
     run.stages[current].started = true;
+    run.stages[current].started_at = Some(now);
     run.status = AutomationStatus::Running;
     run.reason = None;
     Ok(())

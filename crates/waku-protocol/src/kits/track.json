@@ -1,0 +1,29 @@
+{
+  "name": "Track",
+  "about": "Know what works after launch",
+  "guide": [
+    "Agree on the question before collecting anything",
+    "Collect as little as possible about people, and say what is collected",
+    "Show where each number comes from and how sure you are",
+    "End with one thing to do next"
+  ],
+  "tools": [],
+  "jobs": [
+    {
+      "title": "Decide what to measure",
+      "ask": "Help me decide what to measure for [product]. The question is [what you want to know]. Give at most five numbers, how each is counted and what would make us change something."
+    },
+    {
+      "title": "Add measurement",
+      "ask": "Add measurement for [action or page] to this project. Keep it private by default and write down every event in one file."
+    },
+    {
+      "title": "Write a weekly report",
+      "ask": "Write this week's report for [product] from [files or service]: what changed, why, and what to do about it. One page."
+    },
+    {
+      "title": "Read the feedback",
+      "ask": "Read [reviews, issues, messages] and group what people say. Count each group, quote one line for each and tell me what to fix first."
+    }
+  ]
+}

@@ -51,8 +51,17 @@ impl Waku {
         let extra = selected.filter(|(provider, account)| {
             account.is_some() && PLAN_USAGE_PROVIDERS.contains(provider)
         });
-        let defaults = PLAN_USAGE_PROVIDERS.map(|provider| (provider, None));
-        for key in defaults.into_iter().chain(extra) {
+        let mut keys: Vec<PlanKey> = PLAN_USAGE_PROVIDERS
+            .iter()
+            .map(|provider| (*provider, None))
+            .chain(extra)
+            .collect();
+        for key in self.profile_plan_keys() {
+            if !keys.contains(&key) {
+                keys.push(key);
+            }
+        }
+        for key in keys {
             let (provider, account_id) = key;
             if self.plan_usage_pending.contains(&key)
                 || (!self.provider_enabled(provider) && selected != Some(key))
@@ -220,6 +229,7 @@ impl Waku {
                         this.plan_usage_stale.insert(provider);
                     }
                     this.maybe_refresh_plan_usage(cx);
+                    this.refresh_task_usage(cx);
                     card_focus = this
                         .menus
                         .borrow()
@@ -267,19 +277,59 @@ impl Waku {
             )),
         };
 
+        // The fullest limit is the one that will stop the work.
+        let now = unix_time() as i64;
+        let limit = plan.as_ref().and_then(|plan| {
+            plan.windows
+                .iter()
+                .filter(|window| window.resets_at.is_none_or(|at| at > now))
+                .max_by(|a, b| a.percent.total_cmp(&b.percent))
+        });
+        let shade = |percent: f64| {
+            if percent >= 95.0 {
+                theme.danger
+            } else if percent >= 80.0 {
+                theme.warning
+            } else {
+                theme.text_tertiary
+            }
+        };
+        let numbers = [
+            percent.map(|percent| {
+                (
+                    tr!("usage.chat_short", percent = format!("{percent:.0}")),
+                    percent,
+                )
+            }),
+            limit.map(|limit| {
+                (
+                    format!("{} {:.0}%", limit.label, limit.percent),
+                    limit.percent,
+                )
+            }),
+        ];
+
         let trigger = div()
             .id("usage-meter")
-            .h(px(20.0))
-            .px(px(5.0))
-            .rounded(radius::MARK)
+            .h(px(22.0))
+            .px(px(6.0))
+            .rounded(radius::SMALL)
             .flex()
             .items_center()
+            .gap(px(8.0))
             .flex_none()
             .cursor_default()
             .hover(|element| element.bg(theme.overlay))
             .when(handle.is_open(), |element| element.bg(theme.overlay_strong))
             .tooltip(Tooltip::text(tooltip))
-            .child(context_gauge(percent, theme.border_strong, fill));
+            .child(context_gauge(percent, theme.border_strong, fill))
+            .children(numbers.into_iter().flatten().map(|(text, percent)| {
+                div()
+                    .text_meta()
+                    .text_color(shade(percent))
+                    .child(SharedString::from(text))
+            }));
+        let used = self.limits.task(session.id).cloned();
 
         Some(popover(
             trigger,
@@ -290,6 +340,7 @@ impl Waku {
                     handle,
                     provider,
                     context,
+                    used.as_ref(),
                     plan.clone(),
                     error.as_deref(),
                     plan_loading,
@@ -304,7 +355,7 @@ impl Waku {
 /// OpenCode) can report a lifetime/cumulative token counter that exceeds the
 /// model's window; the context can never be more than fully used, so anything
 /// past the window reads as full rather than an impossible percentage.
-fn context_percent(usage: ContextUsage) -> Option<f64> {
+pub(super) fn context_percent(usage: ContextUsage) -> Option<f64> {
     usage
         .window
         .filter(|window| *window > 0)
@@ -389,6 +440,7 @@ fn usage_panel(
     handle: &ContextMenuHandle,
     provider: ProviderKind,
     context: Option<ContextUsage>,
+    used: Option<&waku_client::usage_ledger::UsageLedgerSummary>,
     plan: Option<PlanUsage>,
     error: Option<&str>,
     plan_loading: bool,
@@ -449,6 +501,29 @@ fn usage_panel(
             )
             .child(meter_bar(&theme, percent.unwrap_or(0.0))),
     );
+    if let Some(used) = used {
+        let line = |label: String, value: String| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .child(div().flex_1().text_color(theme.text).child(label))
+                .child(div().text_color(theme.text_tertiary).child(value))
+        };
+        // Harnesses without a report are not the same as harnesses at zero.
+        panel = panel.child(if used.input_tokens + used.output_tokens > 0 {
+            line(
+                tr!("usage.this_task"),
+                tr!(
+                    "usage.this_task_tokens",
+                    input = format_tokens(used.input_tokens),
+                    output = format_tokens(used.output_tokens)
+                ),
+            )
+        } else {
+            line(tr!("usage.this_task"), tr!("usage.this_task_unknown"))
+        });
+    }
     if plan.is_some() || error.is_some() || plan_loading {
         panel = panel.child(div().h(px(1.0)).flex_none().bg(theme.border));
     }
@@ -594,7 +669,7 @@ fn plan_skeleton(theme: &Theme) -> AnyElement {
 
 /// A quota bar: full-width track, fill proportional to `percent`. A lane in
 /// use keeps a visible sliver even under one percent.
-fn meter_bar(theme: &Theme, percent: f64) -> Div {
+pub(super) fn meter_bar(theme: &Theme, percent: f64) -> Div {
     let fraction = (percent / 100.0).clamp(0.0, 1.0) as f32;
     let fraction = if fraction > 0.0 {
         fraction.max(0.015)

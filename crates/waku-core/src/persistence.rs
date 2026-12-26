@@ -36,7 +36,7 @@ use crate::model::{
 use crate::theme::ThemePreference;
 pub use waku_protocol::persistence::{
     ComposerDraft, ComposerDraftAttachment, ComposerDraftChange, ComposerDraftKey,
-    ComposerDraftTarget, ComposerDrafts, SessionMessageMatch,
+    ComposerDraftTarget, ComposerDrafts, SessionMessageMatch, TaskSummary,
 };
 
 const STATE_VERSION: u32 = 5;
@@ -755,6 +755,96 @@ fn build_session_search_snippet(text: &str, query: &str) -> String {
     )
 }
 
+/// The first thing a message says, as one plain line. Headings, lists and
+/// emphasis are how it was laid out, not what it says.
+fn opening_line(text: &str, limit: usize) -> String {
+    let mut fenced = false;
+    let line = text
+        .lines()
+        .map(str::trim)
+        .filter(|line| {
+            if line.starts_with("```") {
+                fenced = !fenced;
+                return false;
+            }
+            !fenced && line.chars().any(char::is_alphanumeric)
+        })
+        // A bare heading only names what follows it.
+        .find(|line| !line.starts_with('#'))
+        .or_else(|| text.lines().map(str::trim).find(|line| !line.is_empty()))
+        .unwrap_or_default();
+    let plain: String = line
+        .trim_start_matches(['#', '-', '*', '>', ' '])
+        .replace("**", "")
+        .replace('`', "");
+    let mut words = plain.split_whitespace().collect::<Vec<_>>().join(" ");
+    if words.chars().count() > limit {
+        words = words.chars().take(limit).collect::<String>();
+        words.truncate(words.trim_end().len());
+        words.push('…');
+    }
+    words
+}
+
+const SUMMARY_LENGTH: usize = 220;
+/// Home shows a handful; a caller cannot turn this into a full scan.
+const MAX_SUMMARIES: usize = 24;
+
+fn read_task_summaries(path: &Path, ids: &[Uuid]) -> io::Result<Vec<TaskSummary>> {
+    let connection = Connection::open_with_flags(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .map_err(to_io_error)?;
+    let mut last = connection
+        .prepare(
+            "SELECT COALESCE(NULLIF(display_content,''),content) FROM messages
+             WHERE session_id=?1 AND role=?2 AND trim(content)!='' ORDER BY position DESC LIMIT 1",
+        )
+        .map_err(to_io_error)?;
+    let mut detail = connection
+        .prepare(
+            "SELECT json_extract(data,'$.context_usage'),
+                    COALESCE(json_array_length(data,'$.turns[#-1].checkpoint.files'),0),
+                    COALESCE(json_extract(data,'$.turns[#-1].checkpoint.additions'),0),
+                    COALESCE(json_extract(data,'$.turns[#-1].checkpoint.deletions'),0)
+             FROM session_details WHERE session_id=?1",
+        )
+        .map_err(to_io_error)?;
+    let mut summaries = Vec::new();
+    for id in ids.iter().take(MAX_SUMMARIES) {
+        let key = id.to_string();
+        let mut line = |role: &str| -> io::Result<String> {
+            let text: Option<String> = last
+                .query_row(params![key, role], |row| row.get(0))
+                .optional()
+                .map_err(to_io_error)?;
+            Ok(opening_line(&text.unwrap_or_default(), SUMMARY_LENGTH))
+        };
+        let (asked, said) = (line("user")?, line("assistant")?);
+        let stored: Option<(Option<String>, u32, u64, u64)> = detail
+            .query_row(params![key], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+            })
+            .optional()
+            .map_err(to_io_error)?;
+        let (context, files, additions, deletions) = stored.unwrap_or_default();
+        if asked.is_empty() && said.is_empty() {
+            continue;
+        }
+        summaries.push(TaskSummary {
+            session_id: *id,
+            asked,
+            said,
+            files,
+            additions,
+            deletions,
+            context: context.and_then(|json| serde_json::from_str(&json).ok()),
+        });
+    }
+    Ok(summaries)
+}
+
 fn search_session_messages(
     path: &Path,
     query: &str,
@@ -1007,6 +1097,15 @@ impl StateStore {
     ) -> impl FnOnce() -> io::Result<Vec<SessionMessageMatch>> + Send + 'static {
         let path = self.path.clone();
         move || search_session_messages(&path, &query, limit)
+    }
+
+    /// Where a few tasks stand, read off-thread without hydrating them.
+    pub fn task_summaries(
+        &self,
+        ids: Vec<Uuid>,
+    ) -> impl FnOnce() -> io::Result<Vec<TaskSummary>> + Send + 'static {
+        let path = self.path.clone();
+        move || read_task_summaries(&path, &ids)
     }
 
     pub fn blobs(&self) -> Arc<BlobStore> {
@@ -1864,7 +1963,8 @@ fn normalize_computer_app_grants(grants: &mut Vec<ComputerAppGrant>) {
 mod tests {
     use super::*;
     use crate::model::{
-        ActivityItem, ActivityKind, FavoriteModel, MessageRole, ReasoningBlock, TranscriptBlock,
+        ActivityItem, ActivityKind, Checkpoint, CheckpointFile, CheckpointStatus, ContextUsage,
+        FavoriteModel, MessageRole, ReasoningBlock, TranscriptBlock,
     };
     use base64::Engine as _;
 
@@ -3178,6 +3278,66 @@ mod tests {
         );
 
         fs::remove_dir_all(directory).ok();
+    }
+
+    #[test]
+    fn a_summary_says_what_was_asked_and_answered_without_loading_the_task() {
+        assert_eq!(
+            opening_line(
+                "## Summary\n\n**Done.** The `map` loads offline.\n- more",
+                80
+            ),
+            "Done. The map loads offline."
+        );
+        assert_eq!(
+            opening_line("```rust\nfn main() {}\n```\nIt runs", 80),
+            "It runs"
+        );
+        assert_eq!(opening_line("# Only a heading", 80), "Only a heading");
+        assert_eq!(opening_line("one two three", 7), "one two…");
+
+        let directory = std::env::temp_dir().join(format!("ion-summary-{}", Uuid::new_v4()));
+        let store = StateStore::new(directory.join("state.db"));
+        let mut state = PersistedState::empty();
+        let project = Project::from_path(directory.clone());
+        let mut session = AgentSession::new(project.id, ProviderKind::Codex);
+        session.begin_turn("Make the map work offline");
+        session.push_message(MessageRole::User, "Make the map work offline");
+        session.push_message(MessageRole::Assistant, "The map loads offline now.");
+        session.context_usage = Some(ContextUsage {
+            tokens: 80_000,
+            window: Some(100_000),
+        });
+        session.turns[0].checkpoint = Some(Checkpoint {
+            turn_count: 1,
+            git_ref: "ref".into(),
+            status: CheckpointStatus::Ready,
+            files: vec![CheckpointFile {
+                path: "map.ts".into(),
+                additions: 12,
+                deletions: 3,
+            }],
+            additions: 12,
+            deletions: 3,
+            created_at: 1,
+        });
+        let id = session.id;
+        state.projects.push(project);
+        state.push_session(session);
+        store.save(&mut state).unwrap();
+        // A task without messages has nothing to say yet.
+        let summaries = store.task_summaries(vec![Uuid::new_v4(), id])().unwrap();
+        assert_eq!(summaries.len(), 1);
+        let summary = &summaries[0];
+        assert_eq!(summary.asked, "Make the map work offline");
+        assert_eq!(summary.said, "The map loads offline now.");
+        assert_eq!(
+            (summary.files, summary.additions, summary.deletions),
+            (1, 12, 3)
+        );
+        assert_eq!(summary.context.map(|usage| usage.tokens), Some(80_000));
+        drop(store);
+        fs::remove_dir_all(directory).unwrap();
     }
 
     #[test]

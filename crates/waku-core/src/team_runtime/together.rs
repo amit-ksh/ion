@@ -5,7 +5,7 @@ use super::agent_run::{AgentRun, WorkFolder};
 use super::stages::StageResult;
 use super::*;
 use crate::teams::stages::{OwnedBranch, OwnedStage, tail};
-use waku_protocol::control::AutomationWorktree;
+use waku_protocol::control::{AutomationWorktree, branch_task};
 
 /// Kept per agent, so the next step reads something about all of them.
 const ANSWER_LIMIT: usize = 3 * 1024;
@@ -158,11 +158,12 @@ impl TeamRuntime {
             let workers: Vec<_> = branches
                 .iter()
                 .zip(&folders)
-                .map(|(branch, folder)| {
+                .enumerate()
+                .map(|(index, (branch, folder))| {
                     scope.spawn(move || {
                         self.run_agent_in_thread(
                             AgentRun {
-                                thread: Uuid::new_v4(),
+                                thread: branch_task(stage.task, index),
                                 project_id: stage.project_id,
                                 title: format!(
                                     "{} · {} · {}",

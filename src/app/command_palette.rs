@@ -159,6 +159,10 @@ enum PaletteAction {
     CollapseSidebarGroups,
     ToggleSidebar,
     ToggleRightPanel,
+    ToggleFocus,
+    NextTask,
+    NewTab,
+    ToggleSplit,
     OpenSettings(SettingsPage),
     SelectTask(Uuid),
 }
@@ -806,6 +810,50 @@ impl Waku {
                 "toggle show hide right panel files diff terminal browser",
                 next(),
             ),
+            CommandPaletteItem::command(
+                PaletteSection::Commands,
+                tr!(if self.state.focus_mode {
+                    "attention.leave_focus"
+                } else {
+                    "attention.focus"
+                }),
+                "icons/target.svg",
+                Some(crate::platform::primary_shortcut("⌘.", "Ctrl+.")),
+                PaletteAction::ToggleFocus,
+                "focus zen minimal distraction hide panels leave",
+                next(),
+            ),
+            CommandPaletteItem::command(
+                PaletteSection::Commands,
+                tr!("attention.next_task"),
+                "icons/arrow-right.svg",
+                Some(crate::platform::primary_shortcut("⌘J", "Ctrl+J")),
+                PaletteAction::NextTask,
+                "next up waiting needs you finished review continue",
+                next(),
+            ),
+            CommandPaletteItem::command(
+                PaletteSection::Commands,
+                tr!("tabs.new"),
+                "icons/plus.svg",
+                Some(crate::platform::primary_shortcut("⌘T", "Ctrl+T")),
+                PaletteAction::NewTab,
+                "new tab chat task browser",
+                next(),
+            ),
+            CommandPaletteItem::command(
+                PaletteSection::Commands,
+                tr!(if self.sides.is_split() {
+                    "tabs.one_chat"
+                } else {
+                    "tabs.split"
+                }),
+                "icons/columns-2.svg",
+                Some(crate::platform::primary_shortcut("⌘\\", "Ctrl+\\")),
+                PaletteAction::ToggleSplit,
+                "split screen side by side two chats beside tabs",
+                next(),
+            ),
         ]);
 
         for (page, label_key, icon, keywords) in [
@@ -820,6 +868,12 @@ impl Waku {
                 "settings.appearance",
                 "icons/appearance.svg",
                 "settings preferences appearance theme language light dark",
+            ),
+            (
+                SettingsPage::Profiles,
+                "settings.profiles",
+                "icons/users.svg",
+                "settings preferences profiles work personal accounts switch",
             ),
             (
                 SettingsPage::Providers,
@@ -1585,6 +1639,10 @@ impl Waku {
             PaletteAction::ToggleRightPanel => {
                 self.toggle_right_panel_action(&ToggleRightPanel, window, cx)
             }
+            PaletteAction::ToggleFocus => self.toggle_focus_action(&ToggleFocus, window, cx),
+            PaletteAction::NextTask => self.next_task_action(&NextTask, window, cx),
+            PaletteAction::NewTab => self.new_tab_action(&NewTab, window, cx),
+            PaletteAction::ToggleSplit => self.toggle_split_action(&ToggleSplit, window, cx),
             PaletteAction::OpenSettings(page) => {
                 self.open_settings_action(&OpenSettings, window, cx);
                 self.open_settings_page(page, cx);

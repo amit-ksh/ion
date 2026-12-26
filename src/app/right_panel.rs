@@ -2114,7 +2114,7 @@ impl Waku {
                 let focus_handle = self.composer_focus(cx);
                 window.focus(&focus_handle, cx);
             }
-        } else {
+        } else if !self.close_tab_in_use(cx) {
             crate::platform::hide_window(window);
         }
     }

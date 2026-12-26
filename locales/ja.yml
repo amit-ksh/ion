@@ -223,8 +223,6 @@ providers.binary_path: 実行ファイルのパス
 providers.binary_path_description: ion が %{provider} の起動に使用する実行ファイルです。Return キーで適用します。空欄にすると PATH から自動検出します
 handoff.continue_with: 別のエージェントで続ける…
 handoff.continued_from: "%{provider} からの続き"
-handoff.limit_reached: "%{provider} のプラン上限に達しました"
-handoff.limit_reached_account: "%{account} の %{provider} プラン上限に達しました"
 computers.title: "コンピューター"
 computers.description: "別のPCやレンタルサーバーでエージェントを動かせます。IonはあなたのSSH設定で接続し、このアプリを閉じても作業は続きます。"
 computers.this_computer: "このコンピューター"
@@ -1171,8 +1169,6 @@ daemon.pairing_qr_failed: ペアリングコードを作成できませんでし
 settings.connection_setup: 接続の設定
 settings.connection_setup_description: コーディングエージェント、音声入力、任意の接続をまとめて設定できるチェックリスト
 settings.on_this_computer: このコンピューター
-home.rail_title: 進行中の作業
-home.rail_title_recent: 最近の作業
 home.decision_waiting: 確認待ちの判断が 1 件あります
 home.decisions_waiting: 確認待ちの判断が %{count} 件あります
 home.start_title: 始め方
@@ -1188,15 +1184,72 @@ notifications.all: 完了した作業すべて
 notifications.issues: 対応が必要なときのみ
 notifications.off: オフ
 notifications.failed: 通知設定を保存できませんでした。もう一度お試しください
-home.returned_title: エージェントから戻ってきた作業
 home.returned_blocked: 確認が必要
 home.returned_review: レビュー待ち
 home.returned_more: ボードにあと %{count} 件
 home.usage_title: 使用状況
 home.budget_used: 月間予算の %{percent}% を使用
 home.all_tasks: すべての会話
-home.ticket_needs_you: 要対応
-home.ticket_working: 作業中
-home.ticket_background: バックグラウンド
-home.ticket_failed: 失敗
-home.ticket_ready: 完了
+settings.profiles: "プロフィール"
+settings.profiles_keywords: "プロフィール 仕事 個人 クライアント アカウント サインイン 切り替え"
+settings.characters: "キャラクター"
+settings.characters_description: "小さなキャラクターが各エージェントの様子を伝えます。システムで視差効果を減らしていると静止します"
+attention.title: "続きから始める"
+attention.next_up: "次はこれ"
+attention.next_up_hint: "対応が必要な次のタスクへ (%{shortcut})"
+attention.next_task: "対応が必要な次のタスクへ"
+attention.nothing_waiting: "今は対応が必要なものはありません"
+attention.focus: "集中"
+attention.focus_hint: "このタスク以外を隠す (%{shortcut})"
+attention.leave_focus: "集中を終える"
+attention.leave_focus_hint: "サイドパネルを戻す (%{shortcut})"
+attention.waiting_for_you: "あなたの回答を待っています"
+attention.working: "作業中"
+attention.working_on: "作業中: %{request}"
+attention.stopped_early: "完了前に停止しました"
+attention.changed_files: "%{count} ファイル +%{added} −%{removed}"
+kits.new: "自分用"
+kits.new_hint: "リンクや説明から別の種類の仕事を追加"
+kits.new_request: "[仕事の種類、またはツールやスキルへのリンク] のキットを作って、Ion から始められるようにしてください。\n\n.ion/kits/NAME.json に次の項目で書いてください: name (一語)、about (一行)、guide (うまく進めるための短いルールを6つまで)、tools (name、command、why、および windows、macos、linux を持つ install)、jobs (6つまで。それぞれ title と ask、使うコマンドを needs に)。ask では、私しか知らないことを [角括弧] に入れてください。先にツール自身の説明とライセンスを読み、ライセンスで何が許されるか教えてください。"
+tabs.new: "新しいタブ"
+tabs.new_hint: "タブで新しいチャット (%{shortcut})"
+tabs.open: "新しいタブで開く"
+tabs.open_beside: "このチャットの横に開く"
+tabs.move_across: "反対側に移動"
+tabs.close: "タブを閉じる"
+tabs.close_others: "他のタブを閉じる"
+tabs.split: "2つのチャットを並べる"
+tabs.split_hint: "2つのチャットを並べる (%{shortcut})"
+tabs.one_chat: "1つのチャットに戻す"
+tabs.one_chat_hint: "1つのチャットに戻す (%{shortcut})"
+tabs.nothing_beside: "先にタスクを始めてから、横に別のものを開いてください"
+limits.reached: "%{who} のプラン上限に達しました"
+limits.close: "%{who}: %{limit} の %{percent}% を使用"
+limits.chat_filling: "このチャットは %{percent}% 埋まっています。まもなくエージェントが古いメッセージを短くするか省きます"
+limits.shorten: "短くする"
+limits.start_fresh: "新しいチャットで続ける"
+limits.dismiss: "今はしない"
+profiles.description: "プロフィールは、使うサインイン、エージェント、モデル、アクセス権を覚えます。各プロジェクトは最後に使ったプロフィールで開きます。始めたタスクは元のままです"
+profiles.first: "これまでの選択は「個人」というプロフィールに残るので、いつでも戻せます"
+profiles.everyday: "個人"
+profiles.name_placeholder: "プロフィール名 (例: 仕事)"
+profiles.name_empty: "プロフィールに名前を付けてください"
+profiles.name_too_long: "40文字以内にしてください"
+profiles.name_taken: "この名前のプロフィールは既にあります"
+profiles.too_many: "追加する前にプロフィールを1つ削除してください"
+profiles.add: "プロフィールを追加"
+profiles.rename: "名前を変更"
+profiles.remove: "削除"
+profiles.use: "使う"
+profiles.in_use: "使用中"
+profiles.manage: "プロフィールを管理…"
+profiles.switch_hint: "別のプロフィールで作業"
+profiles.room: "%{provider} %{percent}% 使用"
+profiles.no_projects: "プロジェクトはまだありません"
+profiles.new_tasks: "新しいタスクの設定"
+profiles.new_tasks_hint: "このプロフィールで最後に選んだもの"
+profiles.add_account: "アカウントを追加"
+usage.chat_short: "チャット %{percent}%"
+usage.this_task: "このタスク"
+usage.this_task_tokens: "入力 %{input} · 出力 %{output}"
+usage.this_task_unknown: "このエージェントは報告しません"

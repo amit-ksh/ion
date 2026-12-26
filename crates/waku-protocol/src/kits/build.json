@@ -1,0 +1,33 @@
+{
+  "name": "Build",
+  "about": "Features, fixes and whole products",
+  "guide": [
+    "Read the project first and follow how it is already written",
+    "Say in two or three lines what you will change before you change it",
+    "Run the project's own tests and checks, and show their result",
+    "Finish with what changed, how to try it, and what is left"
+  ],
+  "tools": [],
+  "jobs": [
+    {
+      "title": "Start a product from an idea",
+      "ask": "Build a first working version of [what it does and for whom]. Start with a short plan: the one thing people must be able to do, the screens, the data and what you leave out for now. Then build it in small steps that each run."
+    },
+    {
+      "title": "Add a feature",
+      "ask": "Add [feature]. People should be able to [what they can do afterwards]."
+    },
+    {
+      "title": "Fix a problem",
+      "ask": "Fix this: [what happens, and what should happen instead]. Reproduce it first, find the cause, and add a test that would have caught it."
+    },
+    {
+      "title": "Make it faster",
+      "ask": "[Page or action] is slow. Measure where the time goes before you change anything, fix the biggest cause and measure again."
+    },
+    {
+      "title": "Get it ready for others",
+      "ask": "Go through this project as someone who will run it for the first time: setup, errors, empty screens, sign-in, secrets, backups. List what would go wrong in order of harm, then fix the first three."
+    }
+  ]
+}

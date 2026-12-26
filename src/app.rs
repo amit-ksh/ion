@@ -72,10 +72,11 @@ use crate::ui::{
 use crate::{
     CancelTaskSwitch, CancelTurn, CloseFind, CloseWindow, ConfirmTaskSwitch, CopySelection,
     FindNext, FindPrevious, FocusComposer, NavigateBack, NavigateForward, NewProject, NewSession,
-    OpenFind, OpenFindReplace, OpenResumePicker, OpenSettings, ReplaceAllMatches, SaveFile,
-    SelectFirstTask, SelectLastTask, SwitchTaskBackward, SwitchTaskForward, ToggleCommandPalette,
-    ToggleFindCaseSensitive, ToggleFindRegex, ToggleFindWholeWord, ToggleFpsCounter,
-    ToggleModelPicker, ToggleRightPanel, ToggleSidebar, ToggleUsagePanel,
+    NewTab, NextTab, NextTask, OpenFind, OpenFindReplace, OpenResumePicker, OpenSettings,
+    PreviousTab, ReopenTab, ReplaceAllMatches, SaveFile, SelectFirstTask, SelectLastTask,
+    SwitchSide, SwitchTaskBackward, SwitchTaskForward, ToggleCommandPalette,
+    ToggleFindCaseSensitive, ToggleFindRegex, ToggleFindWholeWord, ToggleFocus, ToggleFpsCounter,
+    ToggleModelPicker, ToggleRightPanel, ToggleSidebar, ToggleSplit, ToggleUsagePanel,
 };
 
 #[cfg(target_os = "macos")]
@@ -217,6 +218,7 @@ enum BranchPickerAction {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum SettingsPage {
     General,
+    Profiles,
     Providers,
     Skills,
     Usage,
@@ -261,6 +263,8 @@ enum UsageBreakdown {
 enum PanelResizeTarget {
     Sidebar,
     RightPanel,
+    /// The line between two chats.
+    Split,
     FileTree,
 }
 
@@ -1127,6 +1131,13 @@ pub struct Waku {
     expanded_provider_settings: Option<ProviderKind>,
     provider_path_input: Entity<TextInput>,
     accounts: accounts::AccountsUi,
+    profiles: profiles_ui::ProfilesUi,
+    attention: attention::Attention,
+    limits: limits::LimitsUi,
+    kits: kits_ui::KitsUi,
+    /// This side's tabs; see [`tabs`].
+    tabs: tabs::Tabs,
+    sides: tabs::Sides,
     model_servers: model_servers::ModelServersUi,
     computers: computers::ComputersUi,
     /// The other computer this window works on.
@@ -1636,7 +1647,8 @@ pub struct Waku {
     navigation_rail_reset_generation: Cell<u64>,
     /// Cached islands of the root view; see [`WakuPane`].
     sidebar_pane: Entity<WakuPane>,
-    transcript_pane: Entity<WakuPane>,
+    /// One per side; see [`tabs`].
+    transcript_panes: [Entity<WakuPane>; 2],
     right_panel_pane: Entity<WakuPane>,
     /// The unix second the pending time-label wake-up targets, or `None` when
     /// none is armed. See `schedule_time_label_wake`.
@@ -1651,6 +1663,7 @@ pub struct Waku {
 
 mod accounts;
 mod activity_diff;
+mod attention;
 mod autocomplete;
 mod background_work;
 mod branches;
@@ -1668,9 +1681,12 @@ mod handoff;
 mod home;
 mod home_overview;
 mod image_preview;
+mod kits_ui;
+mod limits;
 mod model_servers;
 pub use computers::{Opening, RemoteComputer, open_notified_task, remember_window};
 mod onboarding;
+mod profiles_ui;
 mod render;
 mod right_panel;
 mod runtime;
@@ -1679,6 +1695,7 @@ mod settings;
 mod sidebar;
 mod skills_page;
 mod streaming;
+mod tabs;
 mod task_switcher;
 mod team_tasks;
 mod transcript;
@@ -2103,6 +2120,8 @@ impl Waku {
                 .placeholder(tr!("input.detected_automatically"))
         });
         let accounts = accounts::AccountsUi::new(window, cx);
+        let profiles = profiles_ui::ProfilesUi::new(window, cx);
+        let sides = tabs::Sides::new(window, cx);
         let model_servers = model_servers::ModelServersUi::new(window, cx);
         let computers = computers::ComputersUi::new(window, cx);
         let control_ui = workspace_control::ControlUi::new(window, cx);
@@ -2165,7 +2184,10 @@ impl Waku {
             cx.new(|cx| TextInput::new(window, cx).placeholder(tr!("diff.filter_files")));
         let navigation_rail = cx.new(|_| ConversationNavigationRail::new());
         let sidebar_pane = WakuPane::new(Waku::sidebar_pane_content, cx);
-        let transcript_pane = WakuPane::new(Waku::transcript_pane_content, cx);
+        let transcript_panes = [
+            WakuPane::new(Waku::left_transcript_pane_content, cx),
+            WakuPane::new(Waku::right_transcript_pane_content, cx),
+        ];
         let right_panel_pane = WakuPane::new(Waku::right_panel_pane_content, cx);
         let workspace_client = waku_client::WorkspaceClient::new(daemon.client());
         let (projectless_migrated, projectless_migration_error) =
@@ -2367,41 +2389,16 @@ impl Waku {
         // Zed's own agent chat uses. `measure_all` lays out every row in the
         // session on the first frame and again after any structural splice,
         // which a long transcript cannot afford.
-        let transcript_rows = ListState::new(0, ListAlignment::Bottom, px(2048.0));
-        let anchored_transcript_rows = ListState::new(0, ListAlignment::Top, px(2048.0));
+        let tabs::TranscriptLists {
+            rows: transcript_rows,
+            anchored: anchored_transcript_rows,
+            is_scrolled: transcript_is_scrolled,
+            following: transcript_anchor_following,
+            tail_recheck: transcript_tail_recheck,
+        } = tabs::TranscriptLists::new();
         let sidebar_list_state = ListState::new(0, ListAlignment::Top, px(256.0));
         let usage_projects_list = ListState::new(0, ListAlignment::Top, px(256.0));
         let branch_picker_list_state = ListState::new(0, ListAlignment::Top, px(152.0));
-        let transcript_is_scrolled = Rc::new(Cell::new(false));
-        let transcript_anchor_following = Rc::new(Cell::new(false));
-        let transcript_tail_recheck = Rc::new(Cell::new(false));
-        // A wheel scroll drops tail following and asks the next measured frame
-        // whether it landed back on the tail. GPUI re-engages its own tail pin
-        // when a bottom-aligned list reaches the end — it represents that end as
-        // no logical offset — but a turn renders through the top-aligned
-        // anchored list, whose end is an ordinary offset, so only this can.
-        transcript_rows.set_scroll_handler({
-            let transcript_is_scrolled = transcript_is_scrolled.clone();
-            let transcript_anchor_following = transcript_anchor_following.clone();
-            let transcript_tail_recheck = transcript_tail_recheck.clone();
-            move |event, window, _| {
-                transcript_is_scrolled.set(event.is_scrolled);
-                transcript_anchor_following.set(false);
-                transcript_tail_recheck.set(true);
-                window.refresh();
-            }
-        });
-        anchored_transcript_rows.set_scroll_handler({
-            let transcript_is_scrolled = transcript_is_scrolled.clone();
-            let transcript_anchor_following = transcript_anchor_following.clone();
-            let transcript_tail_recheck = transcript_tail_recheck.clone();
-            move |event, window, _| {
-                transcript_is_scrolled.set(event.is_scrolled);
-                transcript_anchor_following.set(false);
-                transcript_tail_recheck.set(true);
-                window.refresh();
-            }
-        });
         // Enable GPUI's experimental overlay plane so deferred draws (menus,
         // tooltips, popovers) composite above native content — without it the
         // browser surface would cover them.
@@ -2511,107 +2508,137 @@ impl Waku {
             // and selection changes, and none of the app chrome depends on
             // those — re-rendering the window twice a second for a blinking
             // caret is exactly what the Performance guidance forbids.
-            cx.subscribe(
-                &composer,
-                |this: &mut Self, _, event: &ComposerEvent, cx| match event {
-                    ComposerEvent::Submit(prompt) => {
-                        if let Some(session_id) = this.selected_session().and_then(|session| {
-                            this.response_fork_preparations
-                                .contains_key(&session.id)
-                                .then_some(session.id)
-                        }) {
-                            this.defer_restore_composer_after_fork(session_id, prompt.clone(), cx);
-                        } else if let Some(submission) =
-                            this.submission_with_attachments(prompt, cx)
-                        {
-                            this.submit_composer_submission(submission, cx);
+            for composer in [&composer, sides.parked_composer()] {
+                cx.subscribe(
+                    composer,
+                    |this: &mut Self, composer, event: &ComposerEvent, cx| {
+                        // Filling in the other side's message box is not use
+                        // of it; typing there starts with focus.
+                        if composer != this.composer && matches!(event, ComposerEvent::Edited) {
+                            return;
                         }
-                    }
-                    ComposerEvent::SubmitSteer(prompt) => {
-                        if let Some(session_id) = this.selected_session().and_then(|session| {
-                            this.response_fork_preparations
-                                .contains_key(&session.id)
-                                .then_some(session.id)
-                        }) {
-                            this.defer_restore_composer_after_fork(session_id, prompt.clone(), cx);
-                        } else if let Some(submission) =
-                            this.submission_with_attachments(prompt, cx)
-                        {
-                            this.steer_composer_submission(submission, cx);
+                        this.use_side_of_composer(&composer, cx);
+                        match event {
+                            ComposerEvent::Submit(prompt) => {
+                                if let Some(session_id) =
+                                    this.selected_session().and_then(|session| {
+                                        this.response_fork_preparations
+                                            .contains_key(&session.id)
+                                            .then_some(session.id)
+                                    })
+                                {
+                                    this.defer_restore_composer_after_fork(
+                                        session_id,
+                                        prompt.clone(),
+                                        cx,
+                                    );
+                                } else if let Some(submission) =
+                                    this.submission_with_attachments(prompt, cx)
+                                {
+                                    this.submit_composer_submission(submission, cx);
+                                }
+                            }
+                            ComposerEvent::SubmitSteer(prompt) => {
+                                if let Some(session_id) =
+                                    this.selected_session().and_then(|session| {
+                                        this.response_fork_preparations
+                                            .contains_key(&session.id)
+                                            .then_some(session.id)
+                                    })
+                                {
+                                    this.defer_restore_composer_after_fork(
+                                        session_id,
+                                        prompt.clone(),
+                                        cx,
+                                    );
+                                } else if let Some(submission) =
+                                    this.submission_with_attachments(prompt, cx)
+                                {
+                                    this.steer_composer_submission(submission, cx);
+                                }
+                            }
+                            ComposerEvent::SteerQueued => {
+                                // Staged attachments make this a real draft even when
+                                // the text field is empty. Preserve the shortcut's
+                                // previous no-op behavior until that draft is sent or
+                                // cleared.
+                                if this.composer_attachments.is_empty() {
+                                    this.steer_oldest_queued_message(cx);
+                                }
+                            }
+                            ComposerEvent::Edited => {
+                                this.schedule_composer_draft_save(cx);
+                                let text = this.composer.read(cx).content(cx);
+                                if crate::composer_complete::detect_trigger(
+                                    text,
+                                    this.composer.read(cx).cursor(cx),
+                                )
+                                .is_some_and(|trigger| {
+                                    trigger.kind != crate::composer_complete::TriggerKind::Command
+                                        && trigger.query.is_empty()
+                                }) {
+                                    this.refresh_composer_reference_apps(cx);
+                                    this.refresh_workspace_control(cx);
+                                }
+                                cx.notify();
+                            }
+                            ComposerEvent::Focus => {
+                                let input = this.composer.read(cx);
+                                if crate::composer_complete::detect_trigger(
+                                    input.content(cx),
+                                    input.cursor(cx),
+                                )
+                                .is_some_and(|trigger| {
+                                    trigger.kind != crate::composer_complete::TriggerKind::Command
+                                }) {
+                                    this.refresh_composer_reference_apps(cx);
+                                }
+                            }
+                            ComposerEvent::BackspaceOnEmpty => {
+                                if this.composer_attachments.pop().is_some() {
+                                    this.schedule_composer_draft_save(cx);
+                                    cx.notify();
+                                }
+                            }
                         }
-                    }
-                    ComposerEvent::SteerQueued => {
-                        // Staged attachments make this a real draft even when
-                        // the text field is empty. Preserve the shortcut's
-                        // previous no-op behavior until that draft is sent or
-                        // cleared.
-                        if this.composer_attachments.is_empty() {
-                            this.steer_oldest_queued_message(cx);
-                        }
-                    }
-                    ComposerEvent::Edited => {
-                        this.schedule_composer_draft_save(cx);
-                        let text = this.composer.read(cx).content(cx);
-                        if crate::composer_complete::detect_trigger(
-                            text,
-                            this.composer.read(cx).cursor(cx),
-                        )
-                        .is_some_and(|trigger| {
-                            trigger.kind != crate::composer_complete::TriggerKind::Command
-                                && trigger.query.is_empty()
-                        }) {
-                            this.refresh_composer_reference_apps(cx);
-                            this.refresh_workspace_control(cx);
-                        }
-                        cx.notify();
-                    }
-                    ComposerEvent::Focus => {
-                        let input = this.composer.read(cx);
-                        if crate::composer_complete::detect_trigger(
-                            input.content(cx),
-                            input.cursor(cx),
-                        )
-                        .is_some_and(|trigger| {
-                            trigger.kind != crate::composer_complete::TriggerKind::Command
-                        }) {
-                            this.refresh_composer_reference_apps(cx);
-                        }
-                    }
-                    ComposerEvent::BackspaceOnEmpty => {
-                        if this.composer_attachments.pop().is_some() {
-                            this.schedule_composer_draft_save(cx);
-                            cx.notify();
-                        }
-                    }
-                },
-            )
-            .detach();
+                    },
+                )
+                .detach();
+            }
 
-            cx.subscribe(
-                &user_input_answer,
-                |this: &mut Self, input, event: &InputEvent, cx| match event {
-                    InputEvent::Submit(answer) => {
-                        this.submit_user_input_custom_answer(answer.clone(), cx);
+            for answer in [&user_input_answer, sides.parked_answer()] {
+                cx.subscribe(answer, |this: &mut Self, input, event: &InputEvent, cx| {
+                    if input != this.user_input_answer && matches!(event, InputEvent::Edited) {
+                        return;
                     }
-                    InputEvent::Edited => {
-                        let answer = input.read(cx).content().to_owned();
-                        this.update_user_input_custom_answer(answer, cx);
+                    this.use_side_of_answer(&input, cx);
+                    match event {
+                        InputEvent::Submit(answer) => {
+                            this.submit_user_input_custom_answer(answer.clone(), cx);
+                        }
+                        InputEvent::Edited => {
+                            let answer = input.read(cx).content().to_owned();
+                            this.update_user_input_custom_answer(answer, cx);
+                        }
+                        InputEvent::Focus | InputEvent::BackspaceOnEmpty => {}
                     }
-                    InputEvent::Focus | InputEvent::BackspaceOnEmpty => {}
-                },
-            )
-            .detach();
+                })
+                .detach();
+            }
 
             // Clipboard images and Finder file copies are attachment payloads,
             // not text paths. The input owns representation priority; Waku
             // owns durable staging and composer/session state.
-            cx.subscribe(
-                &composer,
-                |this: &mut Self, _, event: &ComposerAttachmentPaste, cx| {
-                    this.stage_pasted_attachments(event.0.clone(), cx);
-                },
-            )
-            .detach();
+            for composer in [&composer, sides.parked_composer()] {
+                cx.subscribe(
+                    composer,
+                    |this: &mut Self, composer, event: &ComposerAttachmentPaste, cx| {
+                        this.use_side_of_composer(&composer, cx);
+                        this.stage_pasted_attachments(event.0.clone(), cx);
+                    },
+                )
+                .detach();
+            }
 
             // A normal Cmd-Q waits briefly for this future, so even an edit
             // made inside the debounce window is durable before the process
@@ -2775,6 +2802,15 @@ impl Waku {
                 |this: &mut Self, _, event: &InputEvent, cx| {
                     if matches!(event, InputEvent::Submit(_)) {
                         this.apply_provider_path_override(cx);
+                    }
+                },
+            )
+            .detach();
+            cx.subscribe(
+                profiles.name_input(),
+                |this: &mut Self, _, event: &InputEvent, cx| {
+                    if matches!(event, InputEvent::Submit(_)) {
+                        this.submit_open_profile_name(cx);
                     }
                 },
             )
@@ -2990,6 +3026,12 @@ impl Waku {
                 expanded_provider_settings: None,
                 provider_path_input,
                 accounts,
+                profiles,
+                attention: Default::default(),
+                limits: Default::default(),
+                kits: Default::default(),
+                tabs: Default::default(),
+                sides,
                 model_servers,
                 computers,
                 remote,
@@ -3254,7 +3296,7 @@ impl Waku {
                 navigation_rail: navigation_rail.clone(),
                 navigation_rail_reset_generation: Cell::new(0),
                 sidebar_pane: sidebar_pane.clone(),
-                transcript_pane: transcript_pane.clone(),
+                transcript_panes: transcript_panes.clone(),
                 right_panel_pane: right_panel_pane.clone(),
                 time_label_wake: Cell::new(None),
                 time_label_wake_generation: Cell::new(0),
@@ -3263,8 +3305,12 @@ impl Waku {
                 fps_value: 0,
             }
         });
-        navigation_rail.update(cx, |rail, _| rail.set_waku(entity.downgrade()));
-        for pane in [&sidebar_pane, &transcript_pane, &right_panel_pane] {
+        let parked_rail = entity.read(cx).sides.parked_rail().clone();
+        for rail in [navigation_rail, parked_rail] {
+            rail.update(cx, |rail, _| rail.set_waku(entity.downgrade()));
+        }
+        let [left_pane, right_pane] = &transcript_panes;
+        for pane in [&sidebar_pane, left_pane, right_pane, &right_panel_pane] {
             pane.update(cx, |pane, cx| pane.bind(&entity, cx));
         }
         let initial_row_count = entity.read(cx).transcript_row_count();
@@ -3275,6 +3321,8 @@ impl Waku {
         entity.update(cx, |this, cx| {
             this.start_account_refresh(cx);
             this.restart_task_state_sync();
+            this.restore_tabs(cx);
+            this.refresh_kits(cx);
             this.load_computers(cx);
             this.watch_computer(cx);
             this.start_mobile_device_watch(cx);
