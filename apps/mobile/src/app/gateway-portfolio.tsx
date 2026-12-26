@@ -37,6 +37,7 @@ import {
 import { useGatewayPortfolio } from "@/hooks/use-gateway-portfolio";
 import { useTheme } from "@/hooks/use-theme";
 import { routineTime } from "@/lib/automation-api";
+import { Type } from "@/constants/theme";
 
 type Inbox = Extract<PortfolioResult, { kind: "inbox" }>;
 type Usage = Extract<PortfolioResult, { kind: "usage" }>;
@@ -837,7 +838,7 @@ const styles = StyleSheet.create({
     gap: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  title: { fontSize: 17, lineHeight: 24, fontWeight: "600" },
-  body: { fontSize: 14, lineHeight: 21 },
-  empty: { padding: 24, fontSize: 15, lineHeight: 22 },
+  title: { ...Type.heading, fontWeight: "600" },
+  body: { ...Type.body },
+  empty: { padding: 24, ...Type.title },
 });

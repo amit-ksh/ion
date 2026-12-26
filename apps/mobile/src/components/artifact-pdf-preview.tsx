@@ -16,6 +16,7 @@ import {
   readArtifactPdfPage,
   type PdfPagePreview,
 } from "@/lib/artifact-pdf";
+import { Type } from "@/constants/theme";
 /** Full original verification and owner scope are established by the parent. */
 export function ArtifactPdfPreview({
   client,
@@ -233,5 +234,5 @@ export function PdfPageViewer({
 const styles = StyleSheet.create({
   root: { gap: 12 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  body: { fontSize: 14, lineHeight: 21 },
+  body: { ...Type.body },
 });

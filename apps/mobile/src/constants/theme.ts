@@ -123,11 +123,31 @@ export const Fonts = Platform.select({
   },
 });
 
-export const MonoFont = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'monospace',
-});
+/** The desktop's code font, bundled and loaded before the first screen shows. */
+export const MonoFont = 'JetBrainsMono';
+
+/**
+ * The type scale: the desktop's six sizes by the same names (src/theme.rs),
+ * a step larger because a phone is read at arm's length and pressed by thumb.
+ * `reading` and `code` are for content: messages, documents, code and diffs.
+ */
+export const Type = {
+  /** Ages, counts, states and other notes beside the real content. */
+  meta: { fontSize: 12, lineHeight: 16 },
+  /** Descriptions, controls and secondary rows. */
+  body: { fontSize: 14, lineHeight: 20 },
+  /** The name of a card, a row or a form section; also what you write and read. */
+  title: { fontSize: 16, lineHeight: 22 },
+  /** The heading of a panel or a sheet. */
+  heading: { fontSize: 18, lineHeight: 24 },
+  /** The name of a page. */
+  page: { fontSize: 22, lineHeight: 28 },
+  /** The home question and other once-per-screen lines; it fits one line on a 360dp phone. */
+  display: { fontSize: 24, lineHeight: 32 },
+  /** What agents and people write in a chat. */
+  reading: { fontSize: 15, lineHeight: 23 },
+  code: { fontSize: 13, lineHeight: 19 },
+} as const;
 
 export const Spacing = {
   half: 2,
@@ -139,11 +159,19 @@ export const Spacing = {
   six: 64,
 } as const;
 
+/** The desktop's five corner sizes, by the same names. */
 export const Radius = {
-  tiny: 6,
-  small: 8,
-  medium: 12,
-  large: 16,
+  /** Marks inside text: inline code, checkboxes. */
+  mark: 4,
+  /** Rows and fields inside another surface. */
+  small: 6,
+  /** Tiles and controls that stand alone. */
+  medium: 8,
+  /** Cards, menus and popovers. */
+  large: 12,
+  /** Sheets, the composer and large panels. */
+  panel: 16,
+  /** Buttons, chips and round controls. */
   pill: 999,
 } as const;
 

@@ -17,6 +17,7 @@ import {
   type HostedRelease,
   type HostedSite,
 } from "@/lib/cloud-hosting";
+import { Type } from "@/constants/theme";
 export default function CloudDeployments() {
   const theme = useTheme(),
     insets = useSafeAreaInsets(),
@@ -169,7 +170,7 @@ export default function CloudDeployments() {
           >
             <Text
               accessibilityRole="header"
-              style={{ fontSize: 18, fontWeight: "600", color: theme.text }}
+              style={{ fontSize: Type.heading.fontSize, fontWeight: "600", color: theme.text }}
             >
               {item.title}
             </Text>

@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
@@ -11,10 +11,14 @@ const clear = (color: string) => color.replace(/[\d.]+\)$/, '0)');
  */
 export function GlowField() {
   const theme = useTheme();
+  const fade = (color: string) => {
+    const gradient = `linear-gradient(180deg, ${clear(color)} 0%, ${color} 100%)`;
+    return Platform.OS === 'web' ? { backgroundImage: gradient } : { experimental_backgroundImage: gradient };
+  };
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View style={[styles.layer, { height: '62%', experimental_backgroundImage: `linear-gradient(180deg, ${clear(theme.glowMint)} 0%, ${theme.glowMint} 100%)` }]} />
-      <View style={[styles.layer, { height: '30%', experimental_backgroundImage: `linear-gradient(180deg, ${clear(theme.glowLime)} 0%, ${theme.glowLime} 100%)` }]} />
+      <View style={[styles.layer, { height: '56%' }, fade(theme.glowMint)]} />
+      <View style={[styles.layer, { height: '26%' }, fade(theme.glowLime)]} />
     </View>
   );
 }

@@ -37,7 +37,7 @@ import { ACTIVITY_ICONS } from './activity-icons';
 import { AppSymbol } from './app-symbol';
 import { DiffView } from './diff-view';
 import { liquidGlass } from './glass-surface';
-import { MonoFont, Radius, Spacing } from '@/constants/theme';
+import { MonoFont, Radius, Spacing, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { findActivityBlock, type ActivityGroupTarget } from '@/lib/session-presentation';
@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
   listContent: { paddingHorizontal: Spacing.two, paddingTop: 6 },
   row: {
     alignItems: 'center',
-    borderRadius: Radius.medium,
+    borderRadius: Radius.large,
     flexDirection: 'row',
     gap: 11,
     minHeight: 46,
@@ -505,15 +505,15 @@ const styles = StyleSheet.create({
   },
   rowIcon: {
     alignItems: 'center',
-    borderRadius: Radius.tiny,
+    borderRadius: Radius.small,
     height: 26,
     justifyContent: 'center',
     width: 26,
   },
-  rowLabel: { flex: 1, fontSize: 15, minWidth: 0 },
+  rowLabel: { flex: 1, fontSize: Type.title.fontSize, minWidth: 0 },
   rowAction: { fontWeight: '600' },
-  rowStats: { fontSize: 12, fontVariant: ['tabular-nums'], fontWeight: '600' },
-  runningDot: { borderRadius: 3, height: 6, width: 6 },
+  rowStats: { fontSize: Type.meta.fontSize, fontVariant: ['tabular-nums'], fontWeight: '600' },
+  runningDot: { borderRadius: Radius.pill, height: 6, width: 6 },
   // ── Page two: the detail ────────────────────────────────────────────────
   backRow: {
     alignItems: 'center',
@@ -523,39 +523,39 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: 10,
   },
-  backLabel: { fontSize: 15, fontWeight: '600' },
+  backLabel: { fontSize: Type.title.fontSize, fontWeight: '600' },
   content: { gap: 14, paddingHorizontal: Spacing.three, paddingTop: 6 },
   header: { alignItems: 'flex-start', flexDirection: 'row', gap: 12 },
   iconWell: {
     alignItems: 'center',
-    borderRadius: Radius.small,
+    borderRadius: Radius.medium,
     height: 34,
     justifyContent: 'center',
     width: 34,
   },
   headerCopy: { flex: 1, gap: 3, minWidth: 0 },
-  title: { fontSize: 17, fontWeight: '600', lineHeight: 22 },
+  title: { ...Type.heading, fontWeight: '600' },
   status: { alignItems: 'center', flexDirection: 'row', gap: 6 },
-  statusText: { fontSize: 13 },
+  statusText: { fontSize: Type.body.fontSize },
   stats: { fontVariant: ['tabular-nums'], fontWeight: '600' },
   section: { gap: 6 },
   sectionLabel: {
-    fontSize: 11.5,
+    fontSize: Type.meta.fontSize,
     fontWeight: '600',
     letterSpacing: 0.4,
     textTransform: 'uppercase',
   },
   well: {
-    borderRadius: Radius.small,
+    borderRadius: Radius.medium,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  monoText: { fontFamily: MonoFont, fontSize: 12, lineHeight: 17.5 },
-  bodyText: { fontSize: 14.5, lineHeight: 21 },
+  monoText: { fontFamily: MonoFont, ...Type.meta },
+  bodyText: { ...Type.body },
   fileChange: { gap: 8 },
   fileRow: { alignItems: 'center', flexDirection: 'row', gap: 8, minHeight: 24 },
-  statusDot: { borderRadius: 3, height: 6, width: 6 },
-  filePath: { flex: 1, fontFamily: MonoFont, fontSize: 12 },
-  image: { borderRadius: Radius.small, height: 240, width: '100%' },
+  statusDot: { borderRadius: Radius.pill, height: 6, width: 6 },
+  filePath: { flex: 1, fontFamily: MonoFont, fontSize: Type.meta.fontSize },
+  image: { borderRadius: Radius.medium, height: 240, width: '100%' },
 });

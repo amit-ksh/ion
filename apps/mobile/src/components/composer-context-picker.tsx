@@ -13,7 +13,7 @@ import {
 import { AppIcon } from "./app-icon";
 import { AppSymbol } from "./app-symbol";
 import { Sheet, SheetRow } from "./sheet";
-import { MonoFont, NativeTint, Radius } from "@/constants/theme";
+import { MonoFont, NativeTint, Radius, Type } from "@/constants/theme";
 import type { useComposerPicker } from "@/hooks/use-composer-picker";
 import { useModelSheetListHeight } from "@/hooks/use-model-sheet-list-height";
 import { useTheme } from "@/hooks/use-theme";
@@ -250,7 +250,7 @@ function fileSymbol(path: string, isDir: boolean): SymbolName {
 
 const styles = StyleSheet.create({
   search: {
-    borderRadius: Radius.medium,
+    borderRadius: Radius.large,
     flexDirection: "row",
     alignItems: "center",
     paddingLeft: 12,
@@ -258,17 +258,16 @@ const styles = StyleSheet.create({
     marginHorizontal: 6,
     marginBottom: 8,
   },
-  searchInput: { flex: 1, fontSize: 15, minHeight: 44, paddingVertical: 10 },
+  searchInput: { flex: 1, fontSize: Type.title.fontSize, minHeight: 44, paddingVertical: 10 },
   searchProgress: { width: 28, alignItems: "center", justifyContent: "center" },
   note: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Type.body,
     paddingHorizontal: 12,
     paddingVertical: 14,
   },
   tile: {
     alignItems: "center",
-    borderRadius: Radius.small,
+    borderRadius: Radius.medium,
     height: 32,
     justifyContent: "center",
     width: 32,
@@ -285,12 +284,11 @@ const styles = StyleSheet.create({
     rowGap: 4,
   },
   legendItem: { alignItems: "center", flexDirection: "row", gap: 5 },
-  legendText: { fontSize: 12.5, lineHeight: 18 },
+  legendText: { ...Type.meta },
   sigil: {
-    borderRadius: 5,
+    borderRadius: Radius.mark,
     fontFamily: MonoFont,
-    fontSize: 12,
-    lineHeight: 18,
+    ...Type.meta,
     overflow: "hidden",
     paddingHorizontal: 5,
   },

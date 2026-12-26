@@ -6,6 +6,7 @@ import {
   ThemeProvider,
   type NativeStackNavigationOptions,
 } from "expo-router";
+import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -15,7 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { watchAccountQueries } from "@/lib/account-queries";
 import { cloudAccount } from "@/lib/cloud-account";
-import { Colors } from "@/constants/theme";
+import { Colors, MonoFont, Type } from "@/constants/theme";
 import {
   HeaderAction,
   nativeHeaderButtons,
@@ -123,6 +124,7 @@ function AppNavigator() {
   // replaces what the previous account could see.
   useEffect(() => watchAccountQueries(cloudAccount, queryClient), []);
   const { phase, profiles } = useDaemon();
+  const [fontReady, fontError] = useFonts({ [MonoFont]: require("../../assets/fonts/JetBrainsMono-Regular.ttf") });
   const { openTaskDrawer } = useTaskDrawer();
   const colorScheme = useColorScheme();
   const theme = Colors[colorScheme === "dark" ? "dark" : "light"];
@@ -150,8 +152,9 @@ function AppNavigator() {
   );
 
   useEffect(() => {
-    if (phase !== "booting") void SplashScreen.hideAsync();
-  }, [phase]);
+    // A font that cannot load is not worth holding the app back for.
+    if (phase !== "booting" && (fontReady || fontError)) void SplashScreen.hideAsync();
+  }, [phase, fontReady, fontError]);
 
   return (
     <Stack
@@ -161,6 +164,7 @@ function AppNavigator() {
         headerShadowVisible: false,
         headerStyle: { backgroundColor: theme.background },
         headerTintColor: theme.text,
+        headerTitleStyle: { fontSize: Type.heading.fontSize, fontWeight: "600" },
       }}
     >
       <Stack.Screen
@@ -182,8 +186,9 @@ function AppNavigator() {
         <Stack.Screen name="team-editor" options={{ ...surfaceHeader, title: "Team" }} />
         <Stack.Screen
           name="artifacts"
-          options={{ ...drawerHeader, title: "Artifacts" }}
+          options={{ ...drawerHeader, title: "Assets" }}
         />
+        <Stack.Screen name="asset" options={{ ...surfaceHeader, title: "Asset" }} />
         <Stack.Screen
           name="artifact-document"
           options={{ ...surfaceHeader, title: "Document" }}
@@ -205,7 +210,7 @@ function AppNavigator() {
         />
         <Stack.Screen
           name="automations"
-          options={{ ...surfaceHeader, title: "Workflows & routines" }}
+          options={{ ...surfaceHeader, title: "Workflows" }}
         />
         <Stack.Screen
           name="automation-editor"
@@ -217,7 +222,7 @@ function AppNavigator() {
         />
         <Stack.Screen
           name="daemons"
-          options={{ ...surfaceHeader, title: "Paired desktops" }}
+          options={{ ...surfaceHeader, title: "Computers" }}
         />
         <Stack.Screen
           name="new-task"
@@ -237,7 +242,7 @@ function AppNavigator() {
         name="daemon-editor"
         options={{
           presentation: "pageSheet",
-          title: "Pair desktop",
+          title: "Pair a computer",
         }}
       />
       <Stack.Protected guard={MOBILE_CLOUD_SERVICES}>

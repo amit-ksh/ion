@@ -22,11 +22,10 @@ export function ComposerAccessMenu({ mode, onApply, quiet = false }: ComposerAcc
     <>
       {quiet ? (
         // Icon only so the context row (project, desktop, workspace, access)
-        // fits one line at 360dp. Full access tints so it stays noticeable.
+        // fits one line at 360dp. An open lock is full access.
         <Chip
           quiet
           iconOnly
-          active={mode === 'fullAccess'}
           accessibilityLabel={label}
           icon={MODE_ICONS[mode]}
           label={runtimeModeLabel(mode)}

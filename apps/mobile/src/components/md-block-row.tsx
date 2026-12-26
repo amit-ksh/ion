@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 
-import { MonoFont } from '@/constants/theme';
+import { MonoFont, Radius, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 import type { MarkdownBlock } from '@/md/parse';
@@ -15,30 +15,29 @@ import type { TranscriptMarkdownCache } from '@/md/transcript-cache';
 import { RowVeil } from '@/md/veil';
 
 /**
- * Markdown metrics — the desktop's render.rs values: body 14/22, headings
- * 19/27 · 16/24 · 15/22 · 14/22, code 12.5/18. Block-level vertical rhythm
+ * Markdown metrics: `reading` for text, the chrome's sizes for headings and
+ * `code` for code, all from the theme. Block-level vertical rhythm
  * lives on the transcript rows (`topGap`), so blocks carry no margins of their
  * own.
  */
 export function useMarkdownStyles(): MarkdownStyles {
   const theme = useTheme();
   return useMemo<MarkdownStyles>(() => {
-    const heading = (size: number, lineHeight: number) => ({
+    const heading = (size: { fontSize: number; lineHeight: number }) => ({
       color: theme.text,
-      fontSize: size,
+      ...size,
       fontWeight: '600' as const,
-      lineHeight,
     });
     return {
-      body: { color: theme.text, fontSize: 14, lineHeight: 22 },
+      body: { color: theme.text, ...Type.reading },
       paragraph: {},
       heading: [
-        heading(19, 27),
-        heading(16, 24),
-        heading(15, 22),
-        heading(14, 22),
-        heading(14, 22),
-        heading(14, 22),
+        heading(Type.heading),
+        heading(Type.title),
+        heading(Type.reading),
+        heading(Type.reading),
+        heading(Type.reading),
+        heading(Type.reading),
       ],
       strong: { fontWeight: '600' },
       em: { fontStyle: 'italic' },
@@ -54,12 +53,12 @@ export function useMarkdownStyles(): MarkdownStyles {
         backgroundColor: theme.codeWash,
         color: theme.codeText,
         fontFamily: MonoFont,
-        fontSize: 12.5,
+        fontSize: Type.code.fontSize,
       },
       codeBlock: {
         backgroundColor: theme.inset,
         borderColor: theme.border,
-        borderRadius: 10,
+        borderRadius: Radius.medium,
         borderWidth: StyleSheet.hairlineWidth,
         overflow: 'hidden',
       },
@@ -69,32 +68,26 @@ export function useMarkdownStyles(): MarkdownStyles {
         paddingHorizontal: 12,
         paddingVertical: 5,
       },
-      codeHeaderText: { color: theme.textTertiary, fontSize: 11 },
+      codeHeaderText: { color: theme.textTertiary, fontSize: Type.meta.fontSize },
       codeContent: { paddingHorizontal: 12, paddingVertical: 10 },
       codeLine: {
         color: theme.text,
         fontFamily: MonoFont,
-        fontSize: 12.5,
-        lineHeight: 18,
+        ...Type.code,
       },
       blockquote: {
-        backgroundColor: theme.accentSoft,
-        borderBottomRightRadius: 6,
-        borderLeftColor: theme.accent,
+        borderLeftColor: theme.borderStrong,
         borderLeftWidth: 2,
-        borderTopRightRadius: 6,
         gap: 8,
         paddingLeft: 12,
-        paddingRight: 10,
-        paddingVertical: 6,
+        paddingVertical: 2,
       },
       list: { gap: 4 },
       listItem: { flexDirection: 'row', gap: 8 },
       listMarker: {
-        color: theme.accent,
-        fontSize: 14,
+        color: theme.textTertiary,
+        ...Type.reading,
         fontVariant: ['tabular-nums'],
-        lineHeight: 22,
         minWidth: 18,
         textAlign: 'right',
       },
@@ -109,12 +102,12 @@ export function useMarkdownStyles(): MarkdownStyles {
       },
       tableHeadRow: {},
       tableCell: { minWidth: 48, padding: 12 },
-      tableCellText: { color: theme.text, fontSize: 14, lineHeight: 22 },
-      tableHeadText: { color: theme.text, fontSize: 14, fontWeight: '600', lineHeight: 22 },
+      tableCellText: { color: theme.text, ...Type.body },
+      tableHeadText: { color: theme.text, ...Type.body, fontWeight: '600' },
       hr: { backgroundColor: theme.border, height: 1 },
       image: {
         backgroundColor: theme.inset,
-        borderRadius: 10,
+        borderRadius: Radius.medium,
         height: 200,
         width: '100%',
       },

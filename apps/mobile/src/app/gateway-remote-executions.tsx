@@ -26,6 +26,7 @@ import {
   gatewayPairingIdentity,
   remoteTaskDestination,
 } from "@/lib/gateway-remote";
+import { Type } from "@/constants/theme";
 const kinds: [RemoteExecutionKind | null, string][] = [
   [null, "All types"],
   ["model", "Model calls"],
@@ -284,10 +285,10 @@ export default function GatewayRemoteExecutionsScreen() {
 }
 const styles = StyleSheet.create({
   header: { padding: 20, gap: 12 },
-  title: { fontSize: 22, lineHeight: 30, fontWeight: "600" },
-  body: { fontSize: 16, lineHeight: 24 },
-  heading: { fontSize: 17, lineHeight: 24, fontWeight: "600" },
+  title: { ...Type.page, fontWeight: "600" },
+  body: { ...Type.title },
+  heading: { ...Type.heading, fontWeight: "600" },
   row: { padding: 20, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  empty: { padding: 20, fontSize: 16, lineHeight: 24 },
+  empty: { padding: 20, ...Type.title },
   footer: { padding: 20, gap: 10 },
 });

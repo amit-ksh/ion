@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { AppSymbol } from './app-symbol';
 import { PressableScale } from './press-scale';
-import { Radius } from '@/constants/theme';
+import { Radius, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type SymbolName = Parameters<typeof AppSymbol>[0]['name'];
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: 8,
   },
-  label: { fontSize: 13.5, fontWeight: '500', lineHeight: 18 },
+  label: { ...Type.body, fontWeight: '500' },
   // The chevron glyph sits inside a wider box; trim it so quiet chips pack closer.
   quietChevron: { marginHorizontal: -2 },
 });

@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { AppSymbol } from '@/components/app-symbol';
 import { ConnectionStatus, connectionPhaseLabel } from '@/components/connection-status';
 import { DaemonAvatar } from '@/components/daemon-avatar';
-import { Radius } from '@/constants/theme';
+import { Radius, Type } from '@/constants/theme';
 import { SelectedCheck } from '@/components/sheet';
 import { useTheme } from '@/hooks/use-theme';
 import { useDaemon } from '@/lib/daemon-context';
@@ -24,7 +24,7 @@ export function DaemonList({
     <View
       style={[
         styles.group,
-        { backgroundColor: theme.ticket, borderColor: theme.ticketBorder, boxShadow: theme.elevationRest },
+        { backgroundColor: theme.ticket, borderColor: theme.ticketBorder },
       ]}>
       {daemon.profiles.map((profile, index) => {
         const active = profile.id === daemon.activeProfile?.id;
@@ -33,9 +33,9 @@ export function DaemonList({
           <View key={profile.id}>
             <View style={styles.row}>
               <Pressable
-                accessibilityHint="Switches to this daemon"
+                accessibilityHint="Switches to this computer"
                 accessibilityLabel={`${profile.name}, ${displayHost(profile.address)}, ${
-                  active ? connectionPhaseLabel(daemon.phase) : 'saved daemon'
+                  active ? connectionPhaseLabel(daemon.phase) : 'saved computer'
                 }`}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
@@ -105,8 +105,8 @@ const styles = StyleSheet.create({
   },
   copy: { flex: 1, minWidth: 0 },
   nameLine: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  name: { flexShrink: 1, fontSize: 16, fontWeight: '500' },
-  host: { fontSize: 12.5, marginTop: 3 },
+  name: { flexShrink: 1, fontSize: Type.title.fontSize, fontWeight: '500' },
+  host: { fontSize: Type.meta.fontSize, marginTop: 3 },
   infoButton: { alignItems: 'center', justifyContent: 'center', minWidth: 48, minHeight: 48, marginLeft: 8 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 60 },
 });

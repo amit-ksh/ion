@@ -2,6 +2,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 import type { ConnectionPhase } from '@/lib/daemon-context';
+import { Type, Radius } from '@/constants/theme';
 
 export function ConnectionStatus({
   phase,
@@ -69,7 +70,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   dot: {
-    borderRadius: 999,
+    borderRadius: Radius.pill,
     height: 8,
     width: 8,
   },
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
     width: 12,
   },
   label: {
-    fontSize: 12,
+    fontSize: Type.meta.fontSize,
     fontWeight: '600',
   },
 });

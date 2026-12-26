@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useActivitySheet } from './activity-sheet';
 import { AppSymbol } from './app-symbol';
 import { useTheme } from '@/hooks/use-theme';
+import { Type } from '@/constants/theme';
 
 /**
  * The transcript's view of a tool group is the desktop's collapsed summary
@@ -59,5 +60,5 @@ const styles = StyleSheet.create({
     gap: 6,
     minHeight: 28,
   },
-  title: { flexShrink: 1, fontSize: 13, fontWeight: '500' },
+  title: { flexShrink: 1, fontSize: Type.body.fontSize, fontWeight: '500' },
 });

@@ -48,7 +48,7 @@ import {
   type ProviderModelSelection,
 } from '@/components/session-option-sheets';
 import { Sheet, SheetRow } from '@/components/sheet';
-import { MonoFont, Radius } from '@/constants/theme';
+import { MonoFont, Radius, Type } from '@/constants/theme';
 import { useAllProviderModels, useProviderCatalog, useTaskState } from '@/hooks/use-daemon-data';
 import { useComposerPicker } from '@/hooks/use-composer-picker';
 import { useSyncedComposerDraft } from '@/hooks/use-synced-composer-draft';
@@ -79,7 +79,7 @@ type SheetKind =
   | 'branch';
 
 export default function NewTaskScreen() {
-  const proposalParams = useLocalSearchParams<{proposal?:string;owner?:string;project?:string;team?:string}>();
+  const proposalParams = useLocalSearchParams<{proposal?:string;owner?:string;project?:string;team?:string;mention?:string}>();
   const teamLoaded = useRef<string | null>(null);
   const proposalLoaded = useRef<string | null>(null);
   const theme = useTheme();
@@ -279,6 +279,15 @@ export default function NewTaskScreen() {
     }).catch((cause) => { if (!canceled) setError(cause instanceof Error ? cause.message : String(cause)); });
     return () => { canceled = true; };
   }, [daemon.client, daemon.phase, daemon.activeProfile?.id, daemon.activeProfile?.address, proposalParams.team, restoredAddress]);
+  // "Use in a new task" on an asset opens here with the file addressed.
+  const mentionLoaded = useRef<string | null>(null);
+  useEffect(() => {
+    const mention = proposalParams.mention;
+    if (!mention || !selectedProject || selectedProject.id !== proposalParams.project || mentionLoaded.current === mention) return;
+    mentionLoaded.current = mention;
+    draftSyncRef.current.markEdited();
+    setPrompt((current) => `${current.trim() ? `${current.trimEnd()} ` : ''}@${mention} `);
+  }, [proposalParams.mention, proposalParams.project, selectedProject]);
   const contextPicker = useComposerPicker({
     text: prompt,
     onChangeText: (value) => {
@@ -431,7 +440,7 @@ export default function NewTaskScreen() {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.home, {
-          paddingTop: headerInset + Math.max(16, Math.round(height * 0.05)),
+          paddingTop: headerInset + Math.max(16, Math.round(height * 0.06)),
           paddingBottom: Math.max(insets.bottom, 16) + 16,
         }]}>
         {/* Title and menu button are the native navigation bar's; the headline sits clear of it. */}
@@ -482,7 +491,7 @@ export default function NewTaskScreen() {
                   client={daemon.client}
                   onPreview={setSpeechPreview}
                   contextKey={`new-task:${projectId ?? ''}:${provider ?? ''}`}
-                  host={daemon.activeProfile?.name ?? 'the selected daemon'}
+                  host={daemon.activeProfile?.name ?? 'your computer'}
                   disabled={submitting || daemon.phase !== 'connected'}
                   onError={setError}
                   onTranscript={(text) => {
@@ -520,8 +529,8 @@ export default function NewTaskScreen() {
             />
             <Chip
               quiet
-              accessibilityLabel={`Desktop: ${daemon.activeProfile?.name ?? 'Pair desktop'}`}
-              label={connecting ? 'Connecting…' : daemon.activeProfile?.name ?? 'Pair desktop'}
+              accessibilityLabel={`Computer: ${daemon.activeProfile?.name ?? 'Pair a computer'}`}
+              label={connecting ? 'Connecting…' : daemon.activeProfile?.name ?? 'Pair a computer'}
               mark={daemon.activeProfile ? <ConnectionStatus compact phase={daemon.phase} /> : undefined}
               icon={daemon.activeProfile ? undefined : { ios: 'laptopcomputer', android: 'laptop_mac', web: 'laptop_mac' }}
               maxLabelWidth={140}
@@ -567,8 +576,8 @@ export default function NewTaskScreen() {
           />
         ))}
         <SheetRow
-          description="Pick any folder on the daemon host, or create an empty workspace"
-          label="Browse daemon host…"
+          description="Pick any folder on your computer, or create an empty workspace"
+          label="Browse your computer…"
           leading={(
             <AppSymbol
               name={{ ios: 'externaldrive', android: 'hard_drive', web: 'hard_drive' }}
@@ -657,12 +666,11 @@ export default function NewTaskScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  home: { alignSelf: 'center', gap: 22, maxWidth: 760, paddingHorizontal: 16, width: '100%' },
+  home: { alignSelf: 'center', gap: 20, maxWidth: 760, paddingHorizontal: 16, width: '100%' },
   headline: {
     fontFamily: MonoFont,
-    fontSize: 28,
+    ...Type.display,
     fontWeight: '500',
-    lineHeight: 36,
     paddingHorizontal: 8,
     textAlign: 'center',
   },
@@ -671,8 +679,8 @@ const styles = StyleSheet.create({
   // Bleeds to the screen edges so a chip scrolled past the edge reads as more.
   contextScroller: { marginHorizontal: -16 },
   context: { paddingHorizontal: 22 },
-  error: { borderRadius: Radius.medium, marginBottom: 8, padding: 11 },
-  errorText: { fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  error: { borderRadius: Radius.large, marginBottom: 8, padding: 11 },
+  errorText: { ...Type.body, fontWeight: '600' },
   sheetLoading: { alignItems: 'center', paddingVertical: 14 },
-  sheetNote: { fontSize: 13, lineHeight: 18, paddingHorizontal: 12, paddingVertical: 10 },
+  sheetNote: { ...Type.body, paddingHorizontal: 12, paddingVertical: 10 },
 });

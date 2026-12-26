@@ -29,6 +29,7 @@ import {
   type GatewayTaskInteraction,
 } from "@/lib/gateway-client";
 import { readGatewayPairing } from "@/lib/gateway-storage";
+import { Type, Radius } from "@/constants/theme";
 
 type ControlInput = Parameters<typeof enqueueGatewayTaskCommand>[1];
 
@@ -743,27 +744,27 @@ export default function GatewayTaskScreen() {
 const styles = StyleSheet.create({
   list: { padding: 18, paddingBottom: 70 },
   header: { gap: 8, marginBottom: 14 },
-  title: { fontSize: 22, fontWeight: "700" },
-  meta: { fontSize: 13, lineHeight: 19 },
-  status: { fontSize: 13, fontWeight: "600" },
+  title: { fontSize: Type.page.fontSize, fontWeight: "600" },
+  meta: { ...Type.body },
+  status: { fontSize: Type.body.fontSize, fontWeight: "600" },
   controls: { gap: 8, marginTop: 12 },
   input: {
     borderWidth: 1,
-    borderRadius: 9,
+    borderRadius: Radius.medium,
     minHeight: 70,
     padding: 12,
-    fontSize: 15,
+    fontSize: Type.title.fontSize,
   },
   button: {
     borderWidth: 1,
-    borderRadius: 9,
+    borderRadius: Radius.medium,
     minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
   },
-  section: { fontSize: 15, fontWeight: "700", marginTop: 16 },
+  section: { fontSize: Type.title.fontSize, fontWeight: "600", marginTop: 16 },
   event: { borderTopWidth: 1, paddingVertical: 12, gap: 5 },
-  eventKind: { fontSize: 11, fontWeight: "600" },
-  eventText: { fontSize: 14, lineHeight: 21 },
-  code: { fontFamily: "monospace", fontSize: 12, lineHeight: 18 },
+  eventKind: { fontSize: Type.meta.fontSize, fontWeight: "600" },
+  eventText: { ...Type.body },
+  code: { fontFamily: "monospace", ...Type.meta },
 });

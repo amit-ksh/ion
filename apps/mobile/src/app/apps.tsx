@@ -11,7 +11,9 @@ import { appConnectionPending, appConnectionUrl, parseAppsCatalog, type CatalogA
 import { cloudAccount } from '@/lib/cloud-account';
 import { AppIcon } from '@/components/app-icon';
 import { Chip } from '@/components/chip';
-import { TicketCard, type TicketStatus } from '@/components/ticket-card';
+import { EntityRow, rowPosition } from '@/components/entity-row';
+import { StatusText, type TicketStatus } from '@/components/ticket-card';
+import { Type } from '@/constants/theme';
 
 export default function AppsScreen() {
   const theme = useTheme();
@@ -80,9 +82,9 @@ export default function AppsScreen() {
       {feedback && <Text accessibilityLiveRegion="polite" style={[styles.detail, { color: theme.textSecondary }]}>{feedback}</Text>}
       {state.query.isError && <WorkbenchState icon={{ ios: 'exclamationmark.triangle', android: 'cloud_off', web: 'cloud_off' }} title="Apps unavailable" detail={state.query.error.message} />}
     </View>}
-    ListEmptyComponent={state.daemon.phase !== 'connected' ? <WorkbenchState icon={{ ios: 'link', android: 'link_off', web: 'link_off' }} title="Connect to your desktop" detail="Reconnect from Settings, then refresh app connections." /> : state.query.isFetching ? <ActivityIndicator accessibilityLabel="Loading apps" color={theme.accent} />
+    ListEmptyComponent={state.daemon.phase !== 'connected' ? <WorkbenchState icon={{ ios: 'link', android: 'link_off', web: 'link_off' }} title="Connect to your computer" detail="Reconnect from Settings, then refresh app connections." /> : state.query.isFetching ? <ActivityIndicator accessibilityLabel="Loading apps" color={theme.accent} />
       : !state.query.isError ? <WorkbenchState icon={{ ios: 'square.grid.2x2', android: 'apps', web: 'apps' }} title={connected ? 'No connected apps' : 'No matching apps'} detail="Choose an app to connect your account." /> : null}
-    renderItem={({ item }) => {
+    renderItem={({ item, index }) => {
       const active = item.account?.status === 'ACTIVE';
       const pending = appConnectionPending(item);
       const continuation = links.current.get(item.toolkit);
@@ -90,22 +92,22 @@ export default function AppsScreen() {
       const status: TicketStatus = active ? { label: 'Connected', icon: { android: 'check', web: 'check' }, tone: 'success' }
         : pending ? { label: 'Sign-in pending', icon: { android: 'hourglass_empty', web: 'hourglass_empty' }, tone: 'warning' }
           : { label: item.account ? item.account.status : 'Not connected', icon: { android: 'link_off', web: 'link_off' }, tone: 'neutral' };
-      return <View style={styles.item}><TicketCard number={item.toolkit.toUpperCase()} title={item.name} titleLines={1}
-        mark={<View style={[styles.mark, { backgroundColor: theme.surfaceMuted }]}><AppIcon toolkit={item.toolkit} size={16} /></View>} station={active ? 'Available to agents' : null} status={status}>
-        {item.description ? <Text numberOfLines={2} style={[styles.detail, { color: theme.textSecondary }]}>{item.description}</Text> : null}
-        {pending && <Text style={[styles.detail, { color: theme.textSecondary }]}>Finish browser sign-in, then refresh the connection status.</Text>}
-        <View style={styles.actions}><WorkbenchButton label={busy === item.toolkit ? 'Updating…' : active ? 'Disconnect' : pending ? canContinue ? 'Continue sign-in' : 'Pending' : item.connectable ? 'Connect' : 'Unavailable'} primary={!active && !pending && item.connectable}
+      return <EntityRow position={rowPosition(index, state.data?.catalog.items.length ?? 0)} title={item.name}
+        leading={<AppIcon toolkit={item.toolkit} size={22} />}
+        subtitle={pending ? 'Finish browser sign-in, then refresh.' : item.description || null}
+        accessibilityLabel={`${item.name}, ${status.label}`}
+        trailing={active || pending ? <StatusText {...status} /> : null}
+        footer={        <View style={styles.actions}><WorkbenchButton label={busy === item.toolkit ? 'Updating…' : active ? 'Disconnect' : pending ? canContinue ? 'Continue sign-in' : 'Pending' : item.connectable ? 'Connect' : 'Unavailable'} primary={!active && !pending && item.connectable}
           destructive={active}
           disabled={Boolean(busy) || !state.fresh || (!active && !item.connectable) || pending && !canContinue} onPress={() => {
             if (canContinue && continuation) { void Linking.openURL(continuation.url).catch(() => setFeedback('Could not open browser sign-in. Refresh and retry.')); return; }
             if (active) Alert.alert(`Disconnect ${item.name}?`, 'Agents will lose access to this app account.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Disconnect', style: 'destructive', onPress: () => void operate(item, true) }]);
             else void operate(item, false);
-          }} /></View>
-      </TicketCard></View>;
+          }} /></View>} />;
     }}
     ListFooterComponent={<View style={styles.actions}>
       {previous.length > 0 && <WorkbenchButton label="Previous" onPress={() => { setAfter(previous.at(-1) ?? null); setPrevious(previous.slice(0, -1)); }} />}
       {state.data?.catalog.nextCursor && <WorkbenchButton label="Next" onPress={() => { setPrevious([...previous, after]); setAfter(state.data!.catalog.nextCursor); }} />}
     </View>} />;
 }
-const styles = StyleSheet.create({ content: { width: '100%', maxWidth: 800, alignSelf: 'center', padding: 16, paddingBottom: 32 }, header: { gap: 12, marginBottom: 20 }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, item: { marginBottom: 12 }, toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, mark: { width: 24, height: 24, borderRadius: 7, alignItems: 'center', justifyContent: 'center' }, detail: { fontSize: 14, lineHeight: 21 } });
+const styles = StyleSheet.create({ content: { width: '100%', maxWidth: 800, alignSelf: 'center', padding: 16, paddingBottom: 32 }, header: { gap: 12, marginBottom: 20 }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, detail: { ...Type.body } });

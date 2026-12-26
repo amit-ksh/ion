@@ -46,6 +46,7 @@ import { useGatewayPortfolio } from "@/hooks/use-gateway-portfolio";
 import { useTheme } from "@/hooks/use-theme";
 import { readGatewayWorkflowDocument } from "@/lib/gateway-workflow-document";
 import { exportWorkflowDocument } from "@/lib/workflow-document-export";
+import { Type } from "@/constants/theme";
 export default function GatewayWorkflowEvidenceScreen() {
   const params = useLocalSearchParams<{ run: string; owner: string }>(),
     theme = useTheme(),
@@ -62,7 +63,7 @@ export default function GatewayWorkflowEvidenceScreen() {
   const markdownStyles = useMemo(
     () => ({
       ...markdown,
-      body: { ...markdown.body, fontSize: 16, lineHeight: 24 },
+      body: { ...markdown.body, ...Type.title },
     }),
     [markdown],
   );
@@ -708,16 +709,15 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { padding: 20, gap: 12 },
   row: { padding: 20, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  title: { fontSize: 22, lineHeight: 30, fontWeight: "600" },
-  heading: { fontSize: 17, lineHeight: 24, fontWeight: "600" },
-  body: { fontSize: 14, lineHeight: 21 },
-  empty: { padding: 24, fontSize: 15, lineHeight: 22 },
+  title: { ...Type.page, fontWeight: "600" },
+  heading: { ...Type.heading, fontWeight: "600" },
+  body: { ...Type.body },
+  empty: { padding: 24, ...Type.title },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   footer: { padding: 20 },
   source: {
     paddingHorizontal: 20,
     paddingBottom: 12,
-    fontSize: 15,
-    lineHeight: 24,
+    ...Type.title,
   },
 });

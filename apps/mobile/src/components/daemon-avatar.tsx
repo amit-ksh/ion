@@ -14,7 +14,7 @@ export function DaemonAvatar({ name, size = 42 }: { name: string; size?: number 
         {
           width: size,
           height: size,
-          borderRadius: Math.min(Radius.medium, size / 3.5),
+          borderRadius: Math.min(Radius.large, size / 3.5),
           backgroundColor: theme.accentSoft,
         },
       ]}>
@@ -31,7 +31,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   initials: {
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: 0.2,
   },
 });

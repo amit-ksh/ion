@@ -39,6 +39,7 @@ import {
   readGatewayPairing,
   writeGatewayPairing,
 } from "@/lib/gateway-storage";
+import { Type, Radius } from "@/constants/theme";
 
 export default function GatewayScreen() {
   const theme = useTheme();
@@ -671,31 +672,31 @@ const styles = StyleSheet.create({
   page: { padding: 20, paddingBottom: 70, gap: 18 },
   header: { gap: 18 },
   proposals: { gap: 18 },
-  title: { fontSize: 24, fontWeight: "700" },
-  help: { fontSize: 14, lineHeight: 21 },
+  title: { fontSize: Type.page.fontSize, fontWeight: "600" },
+  help: { ...Type.body },
   section: { gap: 10 },
-  label: { fontSize: 13, fontWeight: "600", marginTop: 4 },
+  label: { fontSize: Type.body.fontSize, fontWeight: "600", marginTop: 4 },
   input: {
     borderWidth: 1,
-    borderRadius: 9,
+    borderRadius: Radius.medium,
     minHeight: 48,
     paddingHorizontal: 12,
-    fontSize: 15,
+    fontSize: Type.title.fontSize,
   },
   button: {
     alignItems: "center",
     justifyContent: "center",
     minHeight: 44,
     borderWidth: 1,
-    borderRadius: 9,
+    borderRadius: Radius.medium,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 9, marginTop: 6 },
-  message: { fontSize: 13, lineHeight: 19 },
-  card: { borderWidth: 1, borderRadius: 12, padding: 15, gap: 7 },
-  tool: { fontSize: 17, fontWeight: "700" },
-  meta: { fontSize: 13, lineHeight: 19 },
-  body: { fontFamily: "monospace", fontSize: 12, padding: 10, borderRadius: 6 },
-  fingerprint: { fontSize: 11, lineHeight: 16 },
+  message: { ...Type.body },
+  card: { borderWidth: 1, borderRadius: Radius.large, padding: 15, gap: 7 },
+  tool: { fontSize: Type.heading.fontSize, fontWeight: "600" },
+  meta: { ...Type.body },
+  body: { fontFamily: "monospace", fontSize: Type.meta.fontSize, padding: 10, borderRadius: Radius.small },
+  fingerprint: { ...Type.meta },
 });

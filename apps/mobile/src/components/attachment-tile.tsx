@@ -10,6 +10,7 @@ import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { attachmentImageQuery } from '@/lib/attachments';
 import { useDaemon } from '@/lib/daemon-context';
+import { Type, Radius } from '@/constants/theme';
 
 /** Fixed-size previews keep the composer and transcript steady while loading.
  * The remove target is a sibling of the preview, so tapping an image is safe. */
@@ -208,15 +209,15 @@ function AttachmentImagePreview({
 const styles = StyleSheet.create({
   frame: { width: 96, height: 80, flexShrink: 0 },
   compact: { width: 80 },
-  tile: { flex: 1, borderRadius: 9, borderWidth: 1, overflow: 'hidden' },
+  tile: { flex: 1, borderRadius: Radius.medium, borderWidth: 1, overflow: 'hidden' },
   placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 7 },
-  name: { alignSelf: 'stretch', fontSize: 11.5, textAlign: 'center' },
-  status: { fontSize: 10, marginTop: -4 },
+  name: { alignSelf: 'stretch', fontSize: Type.meta.fontSize, textAlign: 'center' },
+  status: { fontSize: Type.meta.fontSize, marginTop: -4 },
   removeTarget: { position: 'absolute', top: 0, right: 0, width: 44, height: 44, alignItems: 'flex-end', padding: 3 },
-  removeBadge: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  removeBadge: { width: 26, height: 26, borderRadius: Radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   preview: { flex: 1 },
   previewHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
-  previewTitle: { flex: 1, fontSize: 15, fontWeight: '600' },
-  close: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  previewTitle: { flex: 1, fontSize: Type.title.fontSize, fontWeight: '600' },
+  close: { width: 44, height: 44, borderRadius: Radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   previewImage: { flex: 1, margin: 16 },
 });

@@ -161,9 +161,9 @@ export function stageWorker(action?: StageAction): string | null {
 /** What the two answers do, in the words of the question being asked. */
 export function gateAnswers(gate?: StageGate): { approve: string; decline: string } {
   switch (gate) {
-    case 'commands': return { approve: 'Allow commands on desktop', decline: 'Decline' };
-    case 'runAgain': return { approve: 'Run again on desktop', decline: 'Stop run' };
-    case 'anotherRound': return { approve: 'One more round on desktop', decline: 'Stop run' };
-    default: return { approve: 'Approve on desktop', decline: 'Decline stage' };
+    case 'commands': return { approve: 'Allow commands', decline: 'Decline' };
+    case 'runAgain': return { approve: 'Run again', decline: 'Stop run' };
+    case 'anotherRound': return { approve: 'One more round', decline: 'Stop run' };
+    default: return { approve: 'Approve', decline: 'Decline' };
   }
 }

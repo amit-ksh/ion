@@ -8,6 +8,7 @@ import { useScreenHeaderInset } from '@/components/screen-header';
 import { useAutomationQuery } from '@/hooks/use-automation-query';
 import { useTaskState } from '@/hooks/use-daemon-data';
 import { useTheme } from '@/hooks/use-theme';
+import { Type } from '@/constants/theme';
 
 type Source = { type: 'decision'; decision: TeamDecision } | { type: 'action'; action: WorkspaceAction; revision: number };
 export default function InboxSourceScreen() {
@@ -69,4 +70,4 @@ export default function InboxSourceScreen() {
     </>}
   </ScrollView>;
 }
-const styles=StyleSheet.create({content:{paddingHorizontal:20,paddingBottom:32,gap:16},title:{fontSize:22,lineHeight:30,fontWeight:'600'},body:{fontSize:15,lineHeight:23},actions:{flexDirection:'row',flexWrap:'wrap',gap:8}});
+const styles=StyleSheet.create({content:{paddingHorizontal:20,paddingBottom:32,gap:16},title:{...Type.page,fontWeight:'600'},body:{...Type.title},actions:{flexDirection:'row',flexWrap:'wrap',gap:8}});

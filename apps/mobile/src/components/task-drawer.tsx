@@ -37,18 +37,18 @@ import { AppSymbol } from '@/components/app-symbol';
 import { ConnectionBanner, useConnectionNotice } from '@/components/connection-banner';
 import { DaemonPickerSheet } from '@/components/daemon-picker-sheet';
 import { PressableScale } from '@/components/press-scale';
-import { StatusPill, ticketStatus } from '@/components/ticket-card';
+import { StatusText, ticketStatus } from '@/components/ticket-card';
 import { ConnectionStatus, connectionPhaseLabel } from '@/components/connection-status';
 import { ProviderIcon } from '@/components/provider-icon';
 import { RenameDialog } from '@/components/rename-dialog';
 import { TaskRowMenu } from '@/components/task-row-menu';
-import { MonoFont, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTaskState } from '@/hooks/use-daemon-data';
 import { useTheme } from '@/hooks/use-theme';
 import { useDaemon } from '@/lib/daemon-context';
 import { sessionIsRunning } from '@/lib/mobile-runtime';
 import { useRuntime } from '@/lib/runtime-context';
-import { ticketNumber, ticketState } from '@/lib/ticket';
+import { ticketState } from '@/lib/ticket';
 import {
   displaySessionTitle,
   groupSessions,
@@ -277,7 +277,7 @@ function TaskDrawerContent({
   function confirmDelete(session: AgentSession) {
     Alert.alert(
       `Delete “${displaySessionTitle(session)}”?`,
-      'This removes the task and its transcript from the daemon for every device.',
+      'This removes the task and its transcript from every device.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -361,9 +361,9 @@ function TaskDrawerContent({
         )}
         ListHeaderComponent={<>
           <ConnectionBanner />
-          <WorkbenchRow label="Work" detail="Tasks, projects, teams & decisions" icon={{ android: 'work_outline', web: 'work_outline' }} onPress={() => { onClose(); router.push('/work'); }} />
-          <WorkbenchRow label="Artifacts" icon={{ android: 'description', web: 'description' }} onPress={() => { onClose(); router.push('/artifacts'); }} />
-          <WorkbenchRow label="Settings" detail="Account, connections & usage" icon={{ android: 'settings', web: 'settings' }} onPress={() => { onClose(); router.push('/settings'); }} />
+          <WorkbenchRow label="Work" icon={{ android: 'checklist', web: 'checklist' }} onPress={() => { onClose(); router.push('/work'); }} />
+          <WorkbenchRow label="Assets" icon={{ android: 'image', web: 'image' }} onPress={() => { onClose(); router.push('/artifacts'); }} />
+          <WorkbenchRow label="Settings" icon={{ android: 'settings', web: 'settings' }} onPress={() => { onClose(); router.push('/settings'); }} />
         </>}
         ListEmptyComponent={(
           <TaskListEmpty
@@ -458,12 +458,12 @@ function DaemonPill({ onPress }: { onPress: () => void }) {
   const theme = useTheme();
   const daemon = useDaemon();
   return (
-    <View style={[styles.daemonButton, { backgroundColor: theme.ticket, borderColor: theme.ticketBorder, boxShadow: theme.elevationRest }]}>
+    <View style={[styles.daemonButton, { backgroundColor: theme.overlay }]}>
       <Pressable
-        accessibilityHint="Opens the daemon switcher"
+        accessibilityHint="Opens the computer switcher"
         accessibilityLabel={daemon.activeProfile
           ? `${connectionPhaseLabel(daemon.phase)}: ${daemon.activeProfile.name}`
-          : 'Add a daemon'}
+          : 'Add a computer'}
         accessibilityRole="button"
         hitSlop={8}
         onPress={onPress}
@@ -476,7 +476,7 @@ function DaemonPill({ onPress }: { onPress: () => void }) {
           />
         )}
         <Text numberOfLines={1} style={[styles.daemonButtonText, { color: theme.text }]}>
-          {daemon.activeProfile?.name ?? 'Add daemon'}
+          {daemon.activeProfile?.name ?? 'Add computer'}
         </Text>
         <AppSymbol
           name={{ ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' }}
@@ -507,7 +507,7 @@ function TaskListEmpty({
       <View style={styles.emptyState}>
         <ActivityIndicator color={theme.textTertiary} />
         <Text style={[styles.emptyTitle, { color: theme.textSecondary }]}>
-          {phase === 'reconnecting' ? 'Reconnecting…' : 'Connecting to daemon…'}
+          {phase === 'reconnecting' ? 'Reconnecting…' : 'Connecting…'}
         </Text>
       </View>
     );
@@ -532,11 +532,11 @@ function TaskListEmpty({
   }
   return (
     <View style={styles.emptyState}>
-      <View style={[styles.emptyIcon, { backgroundColor: theme.accentSoft }]}>
+      <View style={[styles.emptyIcon, { backgroundColor: theme.overlay }]}>
         <AppSymbol
           name={{ ios: 'text.bubble', android: 'chat_bubble', web: 'chat' }}
-          size={25}
-          tintColor={theme.accent}
+          size={21}
+          tintColor={theme.textTertiary}
         />
       </View>
       <Text style={[styles.emptyTitle, { color: theme.text }]}>No tasks yet</Text>
@@ -603,9 +603,7 @@ function SessionRow({
             {
               backgroundColor: pressed
                 ? theme.overlayStrong
-                : selected ? theme.ticket : 'transparent',
-              borderColor: needsYou ? theme.primary : selected ? theme.ticketBorder : 'transparent',
-              boxShadow: selected ? theme.elevationRest : undefined,
+                : selected ? theme.accentSoft : 'transparent',
               width: rowWidth,
             },
           ]}>
@@ -613,7 +611,7 @@ function SessionRow({
             <Text numberOfLines={1} style={[styles.sessionTitle, { color: theme.text }]}>
               {displaySessionTitle(session)}
             </Text>
-            {needsYou ? <StatusPill {...ticketStatus('needsYou')} /> : running && animate && (
+            {needsYou ? <StatusText {...ticketStatus('needsYou')} /> : running && animate && (
               <ActivityIndicator
                 accessibilityLabel="Running"
                 color={theme.accent}
@@ -623,9 +621,6 @@ function SessionRow({
             )}
           </View>
           <View style={styles.sessionMetadata}>
-            <Text style={[styles.sessionNumber, { color: needsYou ? theme.accent : theme.textTertiary }]}>
-              {ticketNumber(session.id)}
-            </Text>
             <ProviderIcon color={theme.textTertiary} provider={session.provider} size={12} />
             <Text
               numberOfLines={1}
@@ -680,9 +675,9 @@ const styles = StyleSheet.create({
     paddingRight: 4,
   },
   clearButton: { alignItems: 'center', height: 48, justifyContent: 'center', width: 44 },
-  searchInput: { flex: 1, fontSize: 16.5, paddingVertical: 10 },
+  searchInput: { flex: 1, fontSize: Type.title.fontSize, paddingVertical: 10 },
   composeButton: { alignItems: 'center', borderRadius: Radius.pill, height: 50, justifyContent: 'center', width: 50 },
-  daemonButton: { borderRadius: Radius.pill, borderWidth: StyleSheet.hairlineWidth, maxWidth: 196, overflow: 'hidden' },
+  daemonButton: { borderRadius: Radius.pill, maxWidth: 196, overflow: 'hidden' },
   daemonButtonInner: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -690,11 +685,11 @@ const styles = StyleSheet.create({
     minHeight: DaemonPickerHeight,
     paddingHorizontal: 12,
   },
-  daemonButtonText: { flexShrink: 1, fontSize: 13, fontWeight: '600' },
+  daemonButtonText: { flexShrink: 1, fontSize: Type.body.fontSize, fontWeight: '600' },
   listContent: { paddingBottom: 96 },
   listContentEmpty: { flexGrow: 1 },
   sectionTitle: {
-    fontSize: 13,
+    fontSize: Type.body.fontSize,
     fontWeight: '500',
     letterSpacing: 0,
     marginBottom: 6,
@@ -710,14 +705,14 @@ const styles = StyleSheet.create({
   },
   emptyIcon: {
     alignItems: 'center',
-    borderRadius: 16,
-    height: 64,
+    borderRadius: Radius.panel,
+    height: 44,
     justifyContent: 'center',
-    marginBottom: 18,
-    width: 64,
+    marginBottom: 14,
+    width: 44,
   },
-  emptyTitle: { fontSize: 17, fontWeight: '700', textAlign: 'center' },
-  emptyBody: { fontSize: 14, lineHeight: 20, marginTop: 7, maxWidth: 320, textAlign: 'center' },
+  emptyTitle: { fontSize: Type.heading.fontSize, fontWeight: '600', textAlign: 'center' },
+  emptyBody: { ...Type.body, marginTop: 7, maxWidth: 320, textAlign: 'center' },
   emptyAction: {
     borderRadius: Radius.pill,
     justifyContent: 'center',
@@ -725,26 +720,23 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 22,
   },
-  emptyActionText: { fontSize: 14, fontWeight: '700' },
-  sessionMenu: { height: 64, marginHorizontal: 12 },
+  emptyActionText: { fontSize: Type.body.fontSize, fontWeight: '600' },
+  sessionMenu: { height: 60, marginHorizontal: 12 },
   sessionRow: {
-    borderRadius: Radius.medium,
-    borderWidth: 1,
-    gap: 4,
-    height: 64,
+    borderRadius: Radius.large,
+    gap: 2,
+    height: 60,
     justifyContent: 'center',
     paddingHorizontal: 12,
   },
   sessionHeading: { alignItems: 'center', flexDirection: 'row', gap: 8 },
   sessionMetadata: { alignItems: 'center', flexDirection: 'row', gap: 6 },
-  sessionNumber: { fontFamily: MonoFont, fontSize: 12, fontVariant: ['tabular-nums'], lineHeight: 17 },
-  sessionProject: { flex: 1, fontSize: 12.5, lineHeight: 17 },
-  sessionTime: { flexShrink: 0, fontSize: 12.5, lineHeight: 17, marginLeft: 3 },
+  sessionProject: { flex: 1, ...Type.meta },
+  sessionTime: { flexShrink: 0, ...Type.meta, marginLeft: 3 },
   sessionSpinner: { height: 14, transform: [{ scale: 0.72 }], width: 14 },
   sessionTitle: {
     flex: 1,
-    fontSize: 15.5,
+    ...Type.title,
     fontWeight: '500',
-    lineHeight: 21,
   },
 });

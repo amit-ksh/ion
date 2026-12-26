@@ -35,6 +35,7 @@ import {
 import { useDaemon } from "@/lib/daemon-context";
 import { exportWorkflowDocument } from "@/lib/workflow-document-export";
 import { renderBlock } from "@/md/render";
+import { Type } from "@/constants/theme";
 export default function ArtifactDocumentScreen() {
   const params = useLocalSearchParams<{
       owner?: string;
@@ -62,7 +63,7 @@ export default function ArtifactDocumentScreen() {
     markdownStyles = useMemo(
       () => ({
         ...markdown,
-        body: { ...markdown.body, fontSize: 16, lineHeight: 24 },
+        body: { ...markdown.body, ...Type.title },
       }),
       [markdown],
     );
@@ -595,14 +596,13 @@ export default function ArtifactDocumentScreen() {
 }
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, gap: 12, paddingBottom: 20 },
-  title: { fontSize: 20, fontWeight: "600", lineHeight: 28 },
-  body: { fontSize: 14, lineHeight: 21 },
+  title: { ...Type.page, fontWeight: "600" },
+  body: { ...Type.body },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   source: {
-    fontSize: 15,
-    lineHeight: 23,
+    ...Type.title,
     paddingHorizontal: 20,
     paddingBottom: 12,
   },
-  empty: { padding: 24, fontSize: 15, lineHeight: 22 },
+  empty: { padding: 24, ...Type.title },
 });

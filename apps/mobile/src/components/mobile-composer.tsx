@@ -37,7 +37,7 @@ import { ModelTraitsSheet } from "./session-option-sheets";
 import { PhoneDictationControl } from "./phone-dictation-control";
 import { PressableScale } from "./press-scale";
 import { LiveDictationPreview } from "@/components/live-dictation-preview";
-import { MonoFont, NativeTint, Radius } from "@/constants/theme";
+import { MonoFont, NativeTint, Radius, Type } from "@/constants/theme";
 import { useProviderModels, useTaskState } from "@/hooks/use-daemon-data";
 import { useComposerPicker } from "@/hooks/use-composer-picker";
 import { useSyncedComposerDraft } from "@/hooks/use-synced-composer-draft";
@@ -301,7 +301,7 @@ export function MobileComposer({
     const operation = attachmentImportTail.current.catch(() => {}).then(async () => {
       const client = daemon.client;
       if (!client || daemon.phase !== 'connected') {
-        throw new Error('ion daemon is disconnected');
+        throw new Error('Your computer is disconnected.');
       }
       for (const file of files) {
         const imported = await importLocalAttachment(client, file);
@@ -382,7 +382,7 @@ export function MobileComposer({
   async function submit() {
     if (!providerAvailable) {
       setLocalError(
-        "This harness is not available in this app. Open this task on desktop.",
+        "This harness is not available in this app. Open this task on your computer.",
       );
       return;
     }
@@ -583,7 +583,7 @@ export function MobileComposer({
               client={daemon.client}
               onPreview={setSpeechPreview}
               contextKey={session.id}
-              host={daemon.activeProfile?.name ?? "the selected daemon"}
+              host={daemon.activeProfile?.name ?? "your computer"}
               disabled={disconnected || submitting || !providerAvailable}
               onError={setLocalError}
               onTranscript={(text) => {
@@ -940,15 +940,14 @@ function RequestPanel({ borderColor, children,
 const styles = StyleSheet.create({
   shell: { paddingHorizontal: 12, paddingTop: 4 },
   card: {
-    borderRadius: 18,
+    borderRadius: Radius.panel,
     paddingBottom: 4,
     paddingHorizontal: 8,
     paddingTop: 8,
   },
   // Text starts on the same left edge as the + disc below it.
   input: {
-    fontSize: 16,
-    lineHeight: 22,
+    ...Type.title,
     maxHeight: 132,
     minHeight: 50,
     paddingHorizontal: 6,
@@ -958,14 +957,14 @@ const styles = StyleSheet.create({
   },
   attachmentLoading: {
     alignItems: "center",
-    borderRadius: 9,
+    borderRadius: Radius.medium,
     borderWidth: 1,
     justifyContent: "center",
     gap: 7,
     height: 80,
     width: 80,
   },
-  attachmentName: { fontSize: 11.5 },
+  attachmentName: { fontSize: Type.meta.fontSize },
   toolbar: { alignItems: "center", flexDirection: "row", gap: 4, marginTop: 4 },
   chips: { flex: 1, minWidth: 0 },
   chipsContent: { paddingRight: 20 },
@@ -987,17 +986,17 @@ const styles = StyleSheet.create({
   },
   errorBanner: {
     alignItems: "center",
-    borderRadius: Radius.small,
+    borderRadius: Radius.medium,
     flexDirection: "row",
     gap: 9,
     marginBottom: 7,
     paddingHorizontal: 10,
     paddingVertical: 7,
   },
-  errorText: { flex: 1, fontSize: 12, fontWeight: "600", lineHeight: 17 },
+  errorText: { flex: 1, ...Type.meta, fontWeight: "600" },
   queuedRow: {
     alignItems: "center",
-    borderRadius: Radius.small,
+    borderRadius: Radius.medium,
     borderWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     gap: 8,
@@ -1005,24 +1004,24 @@ const styles = StyleSheet.create({
     minHeight: 34,
     paddingHorizontal: 10,
   },
-  queuedText: { flex: 1, fontSize: 12.5 },
+  queuedText: { flex: 1, fontSize: Type.meta.fontSize },
   smallTarget: { alignItems: "center", height: 40, justifyContent: "center", marginVertical: -8, width: 40 },
   requestPanel: {
-    borderRadius: Radius.large,
+    borderRadius: Radius.panel,
     borderWidth: 1,
     marginBottom: 8,
     padding: 12,
   },
   requestHeading: { alignItems: "center", flexDirection: "row", gap: 8 },
-  requestTitle: { flex: 1, fontSize: 15, fontWeight: "600", lineHeight: 21 },
+  requestTitle: { flex: 1, ...Type.title, fontWeight: "600" },
   detailScroll: {
-    borderRadius: Radius.small,
+    borderRadius: Radius.medium,
     borderWidth: StyleSheet.hairlineWidth,
     marginTop: 9,
     maxHeight: 110,
     padding: 9,
   },
-  requestDetail: { fontFamily: MonoFont, fontSize: 11.5, lineHeight: 17 },
+  requestDetail: { fontFamily: MonoFont, ...Type.meta },
   optionActions: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "flex-end", marginTop: 11,
   },
   optionButton: {
@@ -1033,19 +1032,19 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 14,
   },
-  optionButtonText: { fontSize: 14, fontWeight: "600" },
-  panelError: { fontSize: 12, lineHeight: 17, marginTop: 8 },
+  optionButtonText: { fontSize: Type.body.fontSize, fontWeight: "600" },
+  panelError: { ...Type.meta, marginTop: 8 },
   questionHeader: { alignItems: "center", flexDirection: "row", justifyContent: "space-between",
   },
-  questionEyebrow: { fontSize: 12.5, fontWeight: "600",
+  questionEyebrow: { fontSize: Type.meta.fontSize, fontWeight: "600",
   },
-  progress: { fontSize: 11, fontWeight: "600" },
-  questionText: { fontSize: 14, fontWeight: "600", lineHeight: 20, marginTop: 7,
+  progress: { fontSize: Type.meta.fontSize, fontWeight: "600" },
+  questionText: { ...Type.body, fontWeight: "600", marginTop: 7,
   },
   questionOptions: { marginTop: 10, maxHeight: 260 },
   questionOption: {
     alignItems: "center",
-    borderRadius: Radius.medium,
+    borderRadius: Radius.large,
     borderWidth: 1,
     flexDirection: "row",
     gap: 8,
@@ -1055,13 +1054,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   questionOptionCopy: { flex: 1 },
-  questionOptionLabel: { fontSize: 13, fontWeight: "600" },
-  questionOptionDescription: { fontSize: 11.5, lineHeight: 16, marginTop: 2 },
+  questionOptionLabel: { fontSize: Type.body.fontSize, fontWeight: "600" },
+  questionOptionDescription: { ...Type.meta, marginTop: 2 },
   customAnswer: {
-    borderRadius: Radius.medium,
+    borderRadius: Radius.large,
     borderWidth: 1,
-    fontSize: 13,
-    lineHeight: 18,
+    ...Type.body,
     minHeight: 48,
     paddingHorizontal: 11,
     paddingVertical: 9,
@@ -1069,7 +1067,7 @@ const styles = StyleSheet.create({
   questionActions: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", marginTop: 10,
   },
   backButton: { justifyContent: "center", minHeight: 48, paddingHorizontal: 6 },
-  backButtonText: { fontSize: 13, fontWeight: "600" },
+  backButtonText: { fontSize: Type.body.fontSize, fontWeight: "600" },
   nextButton: {
     alignItems: "center",
     borderRadius: Radius.pill,
@@ -1080,5 +1078,5 @@ const styles = StyleSheet.create({
     minWidth: 78,
     paddingHorizontal: 14,
   },
-  nextButtonText: { fontSize: 14, fontWeight: "600" },
+  nextButtonText: { fontSize: Type.body.fontSize, fontWeight: "600" },
 });

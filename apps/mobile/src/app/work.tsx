@@ -1,7 +1,7 @@
-import type { AgentProfile, ControlRecord, ProviderKind, Team, TeamDecision, TeamRunSummary } from '@waku/client';
+import type { AgentProfile, AgentSession, ControlRecord, ProviderKind, Team, TeamDecision, TeamRunSummary } from '@waku/client';
 import * as Crypto from 'expo-crypto';
-import { router } from 'expo-router';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { Stack, router } from 'expo-router';
+import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AgentAvatar, type AgentPresence } from '@/components/agent-avatar';
 import { ApprovalCard, type ApprovalAction } from '@/components/approval-card';
@@ -13,21 +13,21 @@ import { OrgCanvas, type TeamAction } from '@/components/org-canvas';
 import { ProviderIcon } from '@/components/provider-icon';
 import { RemoteProjectPicker } from '@/components/remote-project-picker';
 import { RunStatusIcon } from '@/components/run-row';
-import { useScreenHeaderInset } from '@/components/screen-header';
+import { TaskRow } from '@/components/task-row';
+import { HeaderAction, nativeHeaderButtons, useScreenHeaderInset } from '@/components/screen-header';
 import { SegmentedTabs } from '@/components/segmented-tabs';
 import { Sheet, SheetRow } from '@/components/sheet';
-import { StatusPill, TicketCard, ticketStatus, type TicketStatus } from '@/components/ticket-card';
+import { StatusText, ticketStatus, type TicketStatus } from '@/components/ticket-card';
 import { WorkbenchButton, WorkbenchCard, WorkbenchRow, WorkbenchState } from '@/components/workbench';
 import { agentAdapterLabel } from '@/components/team-graph';
-import { MonoFont, Radius } from '@/constants/theme';
+import { Radius, Type } from '@/constants/theme';
 import { useAutomationQuery } from '@/hooks/use-automation-query';
 import { useProviderCatalog, useTaskState } from '@/hooks/use-daemon-data';
 import { useTheme } from '@/hooks/use-theme';
-import { displaySessionTitle, providerLabel, relativeSessionTime, sessionTimestamp } from '@/lib/session-presentation';
+import { displaySessionTitle, providerLabel, sessionTimestamp } from '@/lib/session-presentation';
 import { useRuntime } from '@/lib/runtime-context';
 import { teamIsFull, teamWithReport, type OrgNode } from '@/lib/org-chart';
 import { removeTeamMember } from '@/lib/team-graph';
-import { sessionTicketState, ticketNumber } from '@/lib/ticket';
 import { relativeTimeLabel } from '@/lib/time-labels';
 
 const sections = ['Tasks', 'Projects', 'Teams', 'Decisions'] as const;
@@ -37,28 +37,18 @@ type TeamView = typeof teamViews[number];
 type SymbolName = Parameters<typeof AppSymbol>[0]['name'];
 type TeamRecord = Team & { kind: 'team' };
 type AgentRecord = AgentProfile & { kind: 'agent' };
-type Ticket = {
-  kind: 'ticket'; id: string; title: string; station: string; open: () => void;
-  mark?: ReactNode; status?: TicketStatus; needsYou?: boolean; time?: string | null;
-};
 type Approval = {
   kind: 'approval'; id: string; type: string; icon: SymbolName; title: string; time: string | null;
   requester: { name: string; provider?: ProviderKind | null } | null; detail: string | null;
   approve: ApprovalAction | null; reject: ApprovalAction | null; open: () => void;
 };
 type Item =
-  | Ticket
+  | { kind: 'task'; id: string; session: AgentSession; project: string; needsYou: boolean; position: RowPosition }
+  | { kind: 'project'; id: string; name: string; path: string; position: RowPosition }
   | Approval
   | { kind: 'heading'; id: string; title: string; count: string }
   | { kind: 'member'; id: string; node: OrgNode; depth: number; position: RowPosition }
   | { kind: 'run'; id: string; run: TeamRunSummary; position: RowPosition };
-
-const PENDING: TicketStatus = { label: 'Pending', icon: { ios: 'clock', android: 'schedule', web: 'schedule' }, tone: 'accent' };
-
-function Mark({ name }: { name: 'folder' }) {
-  const theme = useTheme();
-  return <AppSymbol name={{ android: name, web: name }} size={15} tintColor={theme.textSecondary} />;
-}
 
 function compactTokens(tokens: number): string {
   if (tokens >= 1_000_000) return `${Number((tokens / 1_000_000).toFixed(1))}M`;
@@ -193,21 +183,18 @@ export default function WorkScreen() {
     const now = Date.now();
     const projects = new Map(tasks.data?.projects.map(project => [project.id, project.name]));
     const pending = (id: string) => Boolean(runtime.permissions[id] || runtime.userInputs[id]);
-    if (section === 'Tasks') return (tasks.data?.sessions ?? []).map<Ticket>(session => {
-      const state = pending(session.id) ? 'needsYou' : sessionTicketState(session);
-      return {
-        kind: 'ticket', id: session.id, title: displaySessionTitle(session),
-        station: projects.get(session.project_id) ?? 'Project',
-        mark: <ProviderIcon provider={session.provider} size={14} />,
-        status: ticketStatus(state), needsYou: state === 'needsYou',
-        time: relativeSessionTime(sessionTimestamp(session), now),
-        open: () => router.push({ pathname: '/session/[id]', params: { id: session.id } }),
-      };
-    }).sort((a, b) => Number(Boolean(b.needsYou)) - Number(Boolean(a.needsYou)));
-    if (section === 'Projects') return (tasks.data?.projects ?? []).map<Ticket>(project => ({
-      kind: 'ticket', id: project.id, title: project.name, station: project.path, mark: <Mark name="folder" />,
-      open: () => router.push({ pathname: '/new-task', params: { project: project.id } }),
-    }));
+    if (section === 'Tasks') {
+      const waits = (session: AgentSession) => session.status === 'waiting' || pending(session.id);
+      const sessions = [...(tasks.data?.sessions ?? [])].sort((a, b) => Number(waits(b)) - Number(waits(a)));
+      return sessions.map((session, index) => ({
+        kind: 'task', id: session.id, session, needsYou: waits(session),
+        project: projects.get(session.project_id) ?? 'Project', position: rowPosition(index, sessions.length),
+      }));
+    }
+    if (section === 'Projects') {
+      const all = tasks.data?.projects ?? [];
+      return all.map((project, index) => ({ kind: 'project', id: project.id, name: project.name, path: project.path, position: rowPosition(index, all.length) }));
+    }
     if (section === 'Teams' && teamView === 'Runs') {
       const runs = (control.data?.runs ?? []).filter(run => !runTeam || run.teamId === runTeam);
       return runs.map<Item>((run, index) => ({ kind: 'run', id: run.id, run, position: rowPosition(index, runs.length) }));
@@ -292,24 +279,21 @@ export default function WorkScreen() {
   const refresh = () => { void control.query.refetch(); void tasks.refetch(); };
   const disconnected = control.daemon.phase !== 'connected';
 
+  const add = section === 'Tasks' ? { label: 'New task', onPress: () => router.push('/new-task') }
+    : section === 'Projects' ? { label: 'Open folder', onPress: () => setProjectPicker(true) }
+      : section === 'Teams' ? { label: 'Add an agent, a team or apps', onPress: () => setAddOpen(true) } : null;
+  const addAction = add && { ...add, icon: { ios: 'plus', android: 'add', web: 'add' } as const };
+  // The page's one action lives in the bar, so the list starts right under the tabs.
+  const bar = <Stack.Screen options={{
+    headerRight: addAction ? () => <HeaderAction {...addAction} /> : undefined,
+    unstable_headerRightItems: addAction ? () => nativeHeaderButtons([addAction]) : undefined,
+  }} />;
+
   const headerBlock = <View style={styles.header}>
     <ConnectionBanner />
     <SegmentedTabs tabs={sections} value={section} counts={{ Decisions: waiting }}
       onChange={item => { setSection(item); setAfter(null); setPrevious([]); setFeedback(null); }} />
-    {section === 'Teams' && <View style={styles.teamBar}>
-      <View style={styles.grow}>
-        <SegmentedTabs tabs={teamViews} value={teamView} onChange={view => { setTeamView(view); if (view !== 'Runs') setRunTeam(null); }} />
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Add an agent, a team or apps" onPress={() => setAddOpen(true)} style={styles.addTarget}>
-        {({ pressed }) => <View collapsable={false} style={[styles.addDisc, { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 }]}>
-          <AppSymbol name={{ ios: 'plus', android: 'add', web: 'add' }} size={22} tintColor={theme.onPrimary} />
-        </View>}
-      </Pressable>
-    </View>}
-    {section !== 'Teams' && section !== 'Decisions' && <View style={styles.actions}>
-      {section === 'Tasks' && <WorkbenchButton label="New task" primary icon={{ android: 'add', web: 'add' }} onPress={() => router.push('/new-task')} />}
-      {section === 'Projects' && <WorkbenchButton label="Open folder" primary icon={{ android: 'create_new_folder', web: 'create_new_folder' }} onPress={() => setProjectPicker(true)} />}
-    </View>}
+    {section === 'Teams' && <SegmentedTabs secondary tabs={teamViews} value={teamView} onChange={view => { setTeamView(view); if (view !== 'Runs') setRunTeam(null); }} />}
     {section === 'Tasks' && <WorkbenchCard flush><WorkbenchRow label="Workflows & routines" icon={{ android: 'account_tree', web: 'account_tree' }} onPress={() => router.push('/automations')} /></WorkbenchCard>}
     {section === 'Teams' && teamView === 'Runs' && runTeam && <View style={styles.actions}>
       <Chip label={teams.find(t => t.id === runTeam)?.name ?? 'Team'} active chevron={false} icon={{ ios: 'xmark', android: 'close', web: 'close' }}
@@ -318,17 +302,18 @@ export default function WorkScreen() {
     {feedback && <Text accessibilityRole="alert" style={[styles.feedback, { color: theme.danger }]}>{feedback}</Text>}
     {error && <WorkbenchState icon={{ android: 'cloud_off', web: 'cloud_off' }} title="Could not refresh" detail={error instanceof Error ? error.message : 'Check your connection and retry.'}><WorkbenchButton label="Retry" onPress={refresh} /></WorkbenchState>}
   </View>;
-  const emptyState = disconnected ? <WorkbenchState icon={{ android: 'link_off', web: 'link_off' }} title="Connect to your desktop" detail="Open Settings to reconnect or choose another paired desktop."><WorkbenchButton label="Open Settings" onPress={() => router.push('/settings')} /></WorkbenchState>
+  const emptyState = disconnected ? <WorkbenchState icon={{ android: 'link_off', web: 'link_off' }} title="Connect to your computer" detail="Open Settings to reconnect or choose another computer."><WorkbenchButton label="Open Settings" onPress={() => router.push('/settings')} /></WorkbenchState>
     : loading ? <ActivityIndicator accessibilityLabel={`Loading ${section.toLowerCase()}`} color={theme.accent} style={styles.loading} />
       : section === 'Teams' && teamView === 'Runs' ? <WorkbenchState icon={{ android: 'history', web: 'history' }} title="No team runs yet" detail="Runs appear here when a team takes on a task." />
         : <WorkbenchState
           icon={section === 'Decisions' ? { android: 'task_alt', web: 'task_alt' } : section === 'Teams' ? { android: 'groups', web: 'groups' } : section === 'Projects' ? { android: 'folder_open', web: 'folder_open' } : { android: 'receipt_long', web: 'receipt_long' }}
           title={section === 'Decisions' ? 'All caught up' : section === 'Teams' ? 'No agents yet' : `No ${section.toLowerCase()} yet`}
-          detail={section === 'Decisions' ? 'Approvals and proposals that need your review appear here.' : section === 'Teams' ? 'Create an agent, then add subagents under it to form a team.' : section === 'Projects' ? 'Open a folder on your paired desktop.' : 'Start a task to work with an agent.'}>
+          detail={section === 'Decisions' ? 'Approvals and proposals that need your review appear here.' : section === 'Teams' ? 'Create an agent, then add subagents under it to form a team.' : section === 'Projects' ? 'Open a folder on your computer.' : 'Start a task to work with an agent.'}>
           {section === 'Teams' && <WorkbenchButton label="New agent" primary icon={{ android: 'add', web: 'add' }} onPress={() => router.push('/agent-editor')} />}
         </WorkbenchState>;
 
   const sheets = <>
+    {bar}
     <AgentMenuSheet menu={menu} teams={teams} agents={teamAgents} presence={presence}
       onPage={page => setMenu(current => current ? { ...current, page } : current)}
       onDismiss={() => setMenu(null)}
@@ -369,7 +354,7 @@ export default function WorkScreen() {
       renderItem={({ item }) => {
         if (item.kind === 'heading') return <View style={styles.heading}>
           <Text accessibilityRole="header" numberOfLines={1} style={[styles.headingTitle, { color: theme.text }]}>{item.title}</Text>
-          <Text style={[styles.mono, { color: theme.textTertiary }]}>{item.count}</Text>
+          <Text style={[styles.small, { color: theme.textTertiary }]}>{item.count}</Text>
         </View>;
         if (item.kind === 'member') {
           const agent = profiles.get(item.node.agentId);
@@ -377,14 +362,14 @@ export default function WorkScreen() {
           return <EntityRow position={item.position}
             leading={<View style={{ marginLeft: Math.min(item.depth, 4) * 16 }}><AgentAvatar provider={agent?.provider} size={32} presence={presence(item.node.agentId)} /></View>}
             title={name}
-            titleAccessory={item.node.lead ? <View style={[styles.lead, { backgroundColor: theme.primary }]}><Text style={[styles.leadLabel, { color: theme.onPrimary }]}>Lead</Text></View> : null}
+            titleAccessory={item.node.lead ? <Text style={[styles.leadLabel, { color: theme.accent }]}>Lead</Text> : null}
             subtitle={agent ? agent.expertise || 'Agent' : 'Refresh or remove this agent'}
             meta={agent ? `${agent.model ?? 'Default model'} · ${agentAdapterLabel(agent)}` : null}
             accessibilityHint="Opens this agent"
             onPress={() => router.push({ pathname: '/agent-editor', params: { id: item.node.agentId } })}
             trailing={<Pressable accessibilityRole="button" accessibilityLabel={`Add under ${name}`} onPress={() => setMenu({ node: item.node, page: 'menu' })} style={styles.rowPlus}>
-              {({ pressed }) => <View collapsable={false} style={[styles.rowPlusDisc, { backgroundColor: pressed ? theme.overlayStrong : theme.overlay, borderColor: theme.border }]}>
-                <AppSymbol name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} tintColor={theme.textSecondary} />
+              {({ pressed }) => <View collapsable={false} style={[styles.rowPlusDisc, { backgroundColor: pressed ? theme.overlayStrong : 'transparent' }]}>
+                <AppSymbol name={{ ios: 'plus', android: 'add', web: 'add' }} size={18} tintColor={theme.textTertiary} />
               </View>}
             </Pressable>} />;
         }
@@ -393,28 +378,28 @@ export default function WorkScreen() {
           const done = item.run.assignments ? item.run.completed / item.run.assignments : 0;
           return <EntityRow position={item.position}
             leading={<RunStatusIcon status={state.icon} />}
-            identifier={ticketNumber(item.run.id)} title={item.run.objective || item.run.teamName}
+            title={item.run.objective || item.run.teamName}
             subtitle={`${item.run.teamName} · ${relativeTimeLabel(item.run.updatedAt)}`}
             accessibilityLabel={`${item.run.objective || item.run.teamName}, ${state.status.label}`}
             accessibilityHint="Opens the run's lead task"
             onPress={() => router.push({ pathname: '/session/[id]', params: { id: item.run.rootTaskId } })}
+            trailing={<StatusText {...state.status} />}
             footer={<View style={styles.progressRow}>
-              <StatusPill {...state.status} />
               <View style={[styles.track, { backgroundColor: theme.overlayStrong }]}>
                 <View style={[styles.fill, { width: `${Math.round(done * 100)}%`, backgroundColor: theme.accent }]} />
               </View>
-              <Text style={[styles.mono, { color: theme.textTertiary }]}>{item.run.completed}/{item.run.assignments} · {compactTokens(item.run.usage.consumedTokens)} tokens</Text>
+              <Text style={[styles.small, { color: theme.textTertiary }]}>{item.run.completed}/{item.run.assignments} · {compactTokens(item.run.usage.consumedTokens)} tokens</Text>
             </View>} />;
         }
         if (item.kind === 'approval') return <View style={styles.item}>
           <ApprovalCard kind={item.type} icon={item.icon} requester={item.requester} title={item.title} time={item.time}
-            status={PENDING} detail={item.detail} approve={item.approve} reject={item.reject} open={item.open} />
+            detail={item.detail} approve={item.approve} reject={item.reject} open={item.open} />
         </View>;
-        return <View style={styles.item}>
-          <TicketCard number={ticketNumber(item.id)} time={item.time} title={item.title}
-            mark={item.mark} station={item.station} status={item.status} needsYou={item.needsYou} onPress={item.open}
-            titleLines={section === 'Projects' ? 1 : 2} />
-        </View>;
+        if (item.kind === 'project') return <EntityRow position={item.position}
+          leading={<AppSymbol name={{ ios: 'folder', android: 'folder', web: 'folder' }} size={20} tintColor={theme.textTertiary} />}
+          title={item.name} subtitle={item.path} accessibilityHint="Starts a task in this project"
+          onPress={() => router.push({ pathname: '/new-task', params: { project: item.id } })} />;
+        return <TaskRow session={item.session} project={item.project} needsYou={item.needsYou} position={item.position} />;
       }}
       ListFooterComponent={section === 'Decisions' ? <View style={styles.actions}>
         {previous.length > 0 && <WorkbenchButton label="Previous" onPress={() => { setAfter(previous.at(-1) ?? null); setPrevious(previous.slice(0, -1)); }} />}
@@ -427,7 +412,7 @@ export default function WorkScreen() {
 
 function SheetIcon({ name }: { name: 'person_add' | 'group_add' | 'extension' | 'edit' | 'person_remove' | 'group' | 'chevron_left' }) {
   const theme = useTheme();
-  return <View style={[styles.sheetIcon, { backgroundColor: theme.overlay }]}><AppSymbol name={{ android: name, web: name }} size={20} tintColor={theme.textSecondary} /></View>;
+  return <View style={styles.sheetIcon}><AppSymbol name={{ android: name, web: name }} size={20} tintColor={theme.textSecondary} /></View>;
 }
 
 /** The "+" menu of an org chart card: subagents, membership and editing. */
@@ -478,23 +463,18 @@ function AgentMenuSheet({ menu, teams, agents, presence, onPage, onDismiss, onNe
 const styles = StyleSheet.create({
   screen: { flex: 1 }, content: { width: '100%', maxWidth: 1000, alignSelf: 'center', padding: 16, paddingBottom: 24 },
   fixedHeader: { paddingBottom: 0 },
-  header: { gap: 12, marginBottom: 16 },
-  teamBar: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  grow: { flex: 1, minWidth: 0 },
-  addTarget: { alignItems: 'center', height: 48, justifyContent: 'center', width: 48 },
-  addDisc: { alignItems: 'center', borderRadius: 22, height: 44, justifyContent: 'center', width: 44 },
+  header: { gap: 8, marginBottom: 12 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, item: { marginBottom: 12 }, loading: { padding: 32 },
-  feedback: { fontSize: 14, lineHeight: 21 },
+  feedback: { ...Type.body },
   heading: { alignItems: 'baseline', flexDirection: 'row', gap: 8, paddingBottom: 10, paddingHorizontal: 4, paddingTop: 8 },
-  headingTitle: { flexShrink: 1, fontSize: 15, fontWeight: '600', lineHeight: 21 },
-  mono: { fontFamily: MonoFont, fontSize: 12, fontVariant: ['tabular-nums'], lineHeight: 17 },
-  lead: { borderRadius: Radius.pill, justifyContent: 'center', minHeight: 18, paddingHorizontal: 7 },
-  leadLabel: { fontSize: 11, fontWeight: '700', lineHeight: 14 },
+  headingTitle: { flexShrink: 1, ...Type.title, fontWeight: '600' },
+  small: { ...Type.meta, fontVariant: ['tabular-nums'] },
+  leadLabel: { ...Type.meta, fontWeight: '600' },
   rowPlus: { alignItems: 'center', height: 48, justifyContent: 'center', width: 48 },
-  rowPlusDisc: { alignItems: 'center', borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, height: 32, justifyContent: 'center', width: 32 },
+  rowPlusDisc: { alignItems: 'center', borderRadius: Radius.pill, height: 32, justifyContent: 'center', width: 32 },
   progressRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
-  track: { borderRadius: 2, flex: 1, height: 4, overflow: 'hidden' },
-  fill: { height: 4 },
-  sheetIcon: { alignItems: 'center', borderRadius: 10, height: 36, justifyContent: 'center', width: 36 },
-  sheetCaption: { fontSize: 14, lineHeight: 20, marginBottom: 8, marginHorizontal: 12, marginTop: -6 },
+  track: { borderRadius: Radius.pill, flex: 1, height: 3, overflow: 'hidden' },
+  fill: { height: 3 },
+  sheetIcon: { alignItems: 'center', height: 36, justifyContent: 'center', width: 28 },
+  sheetCaption: { ...Type.body, marginBottom: 8, marginHorizontal: 12, marginTop: -6 },
 });

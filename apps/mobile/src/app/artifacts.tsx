@@ -1,17 +1,16 @@
 import { router } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppSymbol } from "@/components/app-symbol";
 import { ArtifactFilter } from "@/components/artifact-filter";
-import { TicketCard } from "@/components/ticket-card";
+import { AssetPicture } from "@/components/asset-picture";
+import { EntityRow, rowPosition } from "@/components/entity-row";
+import { SegmentedTabs } from "@/components/segmented-tabs";
 import { WorkbenchState } from "@/components/workbench";
 import { relativeSessionTime } from "@/lib/session-presentation";
-import { ticketNumber } from "@/lib/ticket";
-import {
-  AutomationButton,
-  AutomationRefresh,
-} from "@/components/automation-controls";
+import { ASSET_KINDS, filterMedia, formatBytes, loadMedia, type MediaAsset } from "@/lib/project-assets";
+import { AutomationButton } from "@/components/automation-controls";
 import { ConnectionBanner } from "@/components/connection-banner";
 import { useScreenHeaderInset } from "@/components/screen-header";
 import { useAutomationQuery } from "@/hooks/use-automation-query";
@@ -20,6 +19,7 @@ import { ARTIFACT_FORMATS, loadArtifactLibrary } from "@/lib/artifact-library";
 import { loadTaskState } from "@/lib/daemon-api";
 import { localTimeLabel } from "@/lib/time-labels";
 import type { WakuClient } from "@waku/client";
+import { Radius, Type } from "@/constants/theme";
 // Typed against the format list so a new format cannot ship without a name;
 // a missing one used to crash the Formats filter.
 const NAMES: Record<(typeof ARTIFACT_FORMATS)[number], string> = {
@@ -40,7 +40,8 @@ const NAMES: Record<(typeof ARTIFACT_FORMATS)[number], string> = {
   yml: "YAML (YML)",
 };
 const formatName = (format: string) => NAMES[format as keyof typeof NAMES] ?? format.toUpperCase();
-export default function ArtifactsScreen() {
+/** What agents published into the library, page by page. */
+function Documents({ top }: { top: ReactNode }) {
   const theme = useTheme(),
     insets = useSafeAreaInsets(),
     header = useScreenHeaderInset();
@@ -131,56 +132,15 @@ export default function ArtifactsScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <ConnectionBanner />
-            <View style={styles.summary}>
-              <Text style={[styles.body, styles.count, { color: theme.textSecondary }]}>
-                {data ? `${data.page.total} agent-published documents` : " "}
-              </Text>
-              <AutomationRefresh
-                refreshing={
-                  state.query.isFetching || state.daemon.phase !== "connected"
-                }
-                onRefresh={refresh}
-              />
-            </View>
-            <View style={styles.actions}>
-              <ArtifactFilter
-                label="Projects"
-                value={project}
-                choices={projects}
-                disabled={busy}
-                onChange={(id) => {
-                  setProject(id);
-                  setTask(null);
-                  setAfter(null);
-                  setPrevious([]);
-                }}
-              />
-              <ArtifactFilter
-                label="Tasks"
-                value={task}
-                choices={tasks}
-                disabled={busy}
-                onChange={(id) => {
-                  setTask(id);
-                  setAfter(null);
-                  setPrevious([]);
-                }}
-              />
-              <ArtifactFilter
-                label="Formats"
-                value={format}
-                choices={ARTIFACT_FORMATS.map((id) => ({
-                  id,
-                  name: NAMES[id],
-                }))}
-                disabled={busy}
-                onChange={(id) => {
-                  setFormat(id);
-                  setAfter(null);
-                  setPrevious([]);
-                }}
-              />
-            </View>
+            {top}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.filters}>
+              <ArtifactFilter label="Projects" value={project} choices={projects} disabled={busy}
+                onChange={(id) => { setProject(id); setTask(null); setAfter(null); setPrevious([]); }} />
+              <ArtifactFilter label="Formats" value={format} choices={ARTIFACT_FORMATS.map((id) => ({ id, name: NAMES[id] }))} disabled={busy}
+                onChange={(id) => { setFormat(id); setAfter(null); setPrevious([]); }} />
+              <ArtifactFilter label="Tasks" value={task} choices={tasks} disabled={busy}
+                onChange={(id) => { setTask(id); setAfter(null); setPrevious([]); }} />
+            </ScrollView>
             {state.query.error && (
               <Text
                 accessibilityRole="alert"
@@ -200,8 +160,8 @@ export default function ArtifactsScreen() {
           ) : state.daemon.phase !== "connected" ? (
             <WorkbenchState
               icon={{ android: "link_off", web: "link_off" }}
-              title="Connect to your desktop"
-              detail="Connect to the owner daemon to view artifacts."
+              title="Connect to your computer"
+              detail="Connect to your computer to view artifacts."
             />
           ) : state.query.error ? (
             <WorkbenchState
@@ -218,7 +178,7 @@ export default function ArtifactsScreen() {
           )
         }
         ListFooterComponent={
-          <View style={[styles.actions, { padding: 20 }]}>
+          <View style={styles.actions}>
             {previous.length > 0 && (
               <AutomationButton
                 label="Previous"
@@ -241,50 +201,139 @@ export default function ArtifactsScreen() {
             )}
           </View>
         }
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <TicketCard
-              number={ticketNumber(item.id)}
-              time={relativeSessionTime(item.createdAt)}
-              title={item.name}
-              mark={<AppSymbol name={FORMAT_ICON} size={15} tintColor={theme.textSecondary} />}
-              station={`${projectNames.get(item.projectId) ?? "Project"} · ${taskNames.get(item.taskId) ?? "Task"}`}
-              status={{ label: `${formatName(item.format)} · ${formatBytes(item.bytes)}`, icon: FORMAT_ICON, tone: "neutral" }}
-              accessibilityLabel={`Open ${item.name}`}
-              accessibilityHint={`${formatName(item.format)}, ${formatBytes(item.bytes)}, ${localTimeLabel(item.createdAt)}`}
-              onPress={() => {
-                if (busy || !data || !state.fresh || !state.daemon.activeProfile)
-                  return;
-                router.push({
-                  pathname: "/artifact-document",
-                  params: {
-                    owner: state.daemon.activeProfile.id,
-                    document: JSON.stringify(item),
-                    address: state.daemon.activeProfile.address,
-                  },
-                });
-              }}
-            />
-          </View>
+        renderItem={({ item, index }) => (
+          <EntityRow
+            position={rowPosition(index, data?.page.items.length ?? 0)}
+            leading={<AppSymbol name={FORMAT_ICON} size={20} tintColor={theme.textTertiary} />}
+            title={item.name}
+            subtitle={`${projectNames.get(item.projectId) ?? "Project"} · ${relativeSessionTime(item.createdAt)} · ${formatBytes(item.bytes)}`}
+            accessibilityLabel={`Open ${item.name}`}
+            accessibilityHint={`${formatName(item.format)}, ${formatBytes(item.bytes)}, ${localTimeLabel(item.createdAt)}`}
+            onPress={() => {
+              if (busy || !data || !state.fresh || !state.daemon.activeProfile)
+                return;
+              router.push({
+                pathname: "/artifact-document",
+                params: {
+                  owner: state.daemon.activeProfile.id,
+                  document: JSON.stringify(item),
+                  address: state.daemon.activeProfile.address,
+                },
+              });
+            }}
+          />
         )}
       />
     </View>
   );
 }
-const FORMAT_ICON = { ios: "doc.text", android: "description", web: "description" } as const;
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10_240 ? 1 : 0)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+/** Images, video, audio, 3D files and pages, straight from the project folders. */
+function Media({ top }: { top: ReactNode }) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const header = useScreenHeaderInset();
+  const { width } = useWindowDimensions();
+  const [kind, setKind] = useState<string | null>(null);
+  const [project, setProject] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const search = useDeferredValue(draft);
+  const state = useAutomationQuery(["media"], async (client) => {
+    const { projects } = await loadTaskState(client);
+    return { projects, ...await loadMedia(client, projects) };
+  }, { poll: false });
+  const assets = useMemo(() => filterMedia(state.data?.assets ?? [], { kind, project, search }), [state.data, kind, project, search]);
+  const columns = width >= 900 ? 4 : width >= 600 ? 3 : 2;
+  const filtered = Boolean(kind || project || search.trim());
+  return (
+    <FlatList
+      key={columns}
+      numColumns={columns}
+      data={assets}
+      keyExtractor={(item) => item.id}
+      initialNumToRender={8}
+      maxToRenderPerBatch={8}
+      windowSize={5}
+      keyboardShouldPersistTaps="handled"
+      columnWrapperStyle={styles.columns}
+      contentContainerStyle={[styles.list, { paddingTop: header + 8, paddingBottom: insets.bottom + 24 }]}
+      refreshControl={<RefreshControl refreshing={state.query.isFetching && Boolean(state.data)} onRefresh={() => void state.query.refetch()} tintColor={theme.textSecondary} />}
+      ListHeaderComponent={
+        <View style={styles.header}>
+          <ConnectionBanner />
+          {top}
+          <View style={[styles.search, { backgroundColor: theme.overlay }]}>
+            <AppSymbol name={{ ios: "magnifyingglass", android: "search", web: "search" }} size={18} tintColor={theme.textTertiary} />
+            <TextInput accessibilityLabel="Search assets" placeholder="Search assets" placeholderTextColor={theme.textTertiary}
+              autoCapitalize="none" autoCorrect={false} selectionColor={theme.accent} value={draft} onChangeText={setDraft}
+              style={[styles.searchInput, { color: theme.text }]} />
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.filters}>
+            <ArtifactFilter label="Types" value={kind} choices={ASSET_KINDS} disabled={!state.data} onChange={setKind} />
+            <ArtifactFilter label="Projects" value={project} choices={state.data?.projects ?? []} disabled={!state.data} onChange={setProject} />
+          </ScrollView>
+          {state.query.error && <Text accessibilityRole="alert" style={[styles.body, { color: theme.danger }]}>{state.query.error.message}</Text>}
+        </View>
+      }
+      ListEmptyComponent={
+        state.daemon.phase !== "connected" ? (
+          <WorkbenchState icon={{ android: "link_off", web: "link_off" }} title="Connect to your computer" detail="Its project files show here." />
+        ) : !state.data && !state.query.error ? (
+          <WorkbenchState title="Looking through your projects…" />
+        ) : (
+          <WorkbenchState icon={{ android: "image", web: "image" }} title={filtered ? "Nothing matches" : "No assets yet"}
+            detail={filtered ? "Try another type or project." : "Images, video, audio, 3D files and pages your agents make show up here."} />
+        )
+      }
+      ListFooterComponent={state.data?.more ? <Text style={[styles.note, { color: theme.textTertiary }]}>Showing the newest files of each project.</Text> : null}
+      renderItem={({ item }) => <AssetTile asset={item} columns={columns} />}
+    />
+  );
 }
 
+function AssetTile({ asset, columns }: { asset: MediaAsset; columns: number }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${asset.name}, ${asset.projectName}`}
+      onPress={() => router.push({ pathname: "/asset", params: { asset: JSON.stringify(asset) } })}
+      style={({ pressed }) => [styles.tile, { maxWidth: `${100 / columns}%`, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <View style={[styles.picture, { backgroundColor: theme.surfaceMuted }]}><AssetPicture asset={asset} size="thumbnail" /></View>
+      <Text numberOfLines={1} style={[styles.name, { color: theme.text }]}>{asset.name}</Text>
+      <Text numberOfLines={1} style={[styles.small, { color: theme.textTertiary }]}>{asset.projectName} · {relativeSessionTime(asset.modifiedAt)}</Text>
+    </Pressable>
+  );
+}
+
+const TABS = ["Media", "Documents"] as const;
+export default function AssetsScreen() {
+  const theme = useTheme();
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Media");
+  const top = <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
+      {tab === "Media" ? <Media top={top} /> : <Documents top={top} />}
+    </View>
+  );
+}
+const FORMAT_ICON = { ios: "doc.text", android: "description", web: "description" } as const;
+
 const styles = StyleSheet.create({
-  list: { width: "100%", maxWidth: 1000, alignSelf: "center" },
-  header: { paddingHorizontal: 16, gap: 10, paddingBottom: 16 },
-  row: { paddingHorizontal: 16, paddingBottom: 12 },
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  summary: { flexDirection: "row", alignItems: "center", gap: 8 },
-  count: { flex: 1, fontVariant: ["tabular-nums"] },
-  body: { fontSize: 14, lineHeight: 21 },
+  list: { width: "100%", maxWidth: 1000, alignSelf: "center", paddingHorizontal: 16 },
+  header: { gap: 8, paddingBottom: 12 },
+  // Bleeds to the screen edges so a cut-off chip reads as more.
+  strip: { marginHorizontal: -16 },
+  filters: { gap: 6, paddingHorizontal: 16 },
+  search: { alignItems: "center", borderRadius: Radius.pill, flexDirection: "row", gap: 8, paddingHorizontal: 14 },
+  searchInput: { flex: 1, fontSize: Type.title.fontSize, minHeight: 44, paddingVertical: 8 },
+  columns: { gap: 12 },
+  tile: { flex: 1, paddingBottom: 18 },
+  picture: { aspectRatio: 4 / 3, borderRadius: Radius.large, overflow: "hidden", padding: 8 },
+  name: { ...Type.body, fontWeight: "500", marginTop: 8 },
+  small: { ...Type.meta },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  note: { ...Type.meta, textAlign: "center" },
+  body: { ...Type.body },
 });

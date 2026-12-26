@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import Svg, { Path } from 'react-native-svg';
 
 import { AgentAvatar, type AgentPresence } from './agent-avatar';
-import { MonoFont, Radius } from '@/constants/theme';
+import { Radius, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { providerLabel } from '@/lib/session-presentation';
 import { teamGraphLayout } from '@/lib/team-graph';
@@ -123,7 +123,6 @@ function OrgNode({ agent, lead, reporting, left, top, width, height, selected, d
         backgroundColor: pressed ? theme.surfaceMuted : theme.ticket,
         borderColor: focused || selected ? theme.accent : theme.ticketBorder,
         borderWidth: focused || selected ? 1.5 : 1,
-        boxShadow: theme.elevationRest,
         opacity: disabled ? 0.6 : 1,
       }]}>
       <AgentAvatar provider={agent?.provider} presence={presence} ring={theme.ticket} />
@@ -144,17 +143,17 @@ function OrgNode({ agent, lead, reporting, left, top, width, height, selected, d
 }
 
 const styles = StyleSheet.create({
-  canvas: { borderRadius: Radius.medium, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  hint: { fontSize: 12, lineHeight: 16, paddingBottom: 10, textAlign: 'center' },
+  canvas: { borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  hint: { ...Type.meta, paddingBottom: 10, textAlign: 'center' },
   node: {
-    alignItems: 'center', borderRadius: Radius.medium, flexDirection: 'row', gap: 12,
+    alignItems: 'center', borderRadius: Radius.large, flexDirection: 'row', gap: 12,
     paddingHorizontal: 14, paddingVertical: 12, position: 'absolute',
   },
   copy: { flex: 1, gap: 2, minWidth: 0 },
   nameRow: { alignItems: 'center', flexDirection: 'row', gap: 6 },
-  name: { flexShrink: 1, fontSize: 14, fontWeight: '600', lineHeight: 19 },
+  name: { flexShrink: 1, ...Type.body, fontWeight: '600' },
   lead: { borderRadius: Radius.pill, justifyContent: 'center', minHeight: 18, paddingHorizontal: 7 },
-  leadLabel: { fontSize: 11, fontWeight: '700', lineHeight: 14 },
-  role: { fontSize: 12, lineHeight: 16 },
-  adapter: { fontFamily: MonoFont, fontSize: 11, lineHeight: 15 },
+  leadLabel: { ...Type.meta, fontWeight: '600' },
+  role: { ...Type.meta },
+  adapter: { ...Type.meta },
 });

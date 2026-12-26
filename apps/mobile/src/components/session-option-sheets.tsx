@@ -21,7 +21,7 @@ import Animated, {
 import { AppSymbol } from './app-symbol';
 import { ProviderIcon } from './provider-icon';
 import { Sheet, SheetRow } from './sheet';
-import { NativeTint, Radius } from '@/constants/theme';
+import { NativeTint, Radius, Type } from '@/constants/theme';
 import { useAllProviderModels, useProviderModels } from '@/hooks/use-daemon-data';
 import { useModelSheetListHeight } from '@/hooks/use-model-sheet-list-height';
 import { useTheme } from '@/hooks/use-theme';
@@ -508,7 +508,7 @@ function optionDescription(description: string | null | undefined, isDefault: bo
 
 const styles = StyleSheet.create({
   loading: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40 },
-  note: { fontSize: 13, lineHeight: 18, paddingHorizontal: 12, paddingVertical: 10 },
+  note: { ...Type.body, paddingHorizontal: 12, paddingVertical: 10 },
   pagerClip: { overflow: 'hidden' },
   pagerTrack: { flexDirection: 'row', width: '200%' },
   page: { paddingTop: 4, width: '50%' },
@@ -519,10 +519,10 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: 10,
   },
-  backLabel: { fontSize: 15, fontWeight: '600' },
+  backLabel: { fontSize: Type.title.fontSize, fontWeight: '600' },
   searchField: {
     alignItems: 'center',
-    borderRadius: Radius.medium,
+    borderRadius: Radius.large,
     flexDirection: 'row',
     gap: 7,
     marginBottom: 8,
@@ -530,9 +530,9 @@ const styles = StyleSheet.create({
     minHeight: 38,
     paddingHorizontal: 10,
   },
-  searchInput: { flex: 1, fontSize: 15, paddingVertical: 7 },
+  searchInput: { flex: 1, fontSize: Type.title.fontSize, paddingVertical: 7 },
   sectionTitle: {
-    fontSize: 12,
+    fontSize: Type.meta.fontSize,
     fontWeight: '600',
     letterSpacing: 0.4,
     marginBottom: 6,

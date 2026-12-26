@@ -9,7 +9,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { AgentAvatar, type AgentPresence } from './agent-avatar';
 import { AppSymbol } from './app-symbol';
 import { agentAdapterLabel } from './team-graph';
-import { MonoFont, Radius } from '@/constants/theme';
+import { Radius, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { ORG_NODE, orgChartLayout, type OrgCluster, type OrgNode } from '@/lib/org-chart';
@@ -233,7 +233,7 @@ function ClusterChip({ cluster, onTeamAction, onNewTeam }: {
   return (
     <View accessibilityLabel={`${name}, ${count}`} style={[styles.chip, {
       left: cluster.chip.left, top: cluster.chip.top, width: cluster.chip.width, minHeight: cluster.chip.height,
-      backgroundColor: theme.ticket, borderColor: theme.ticketBorder, boxShadow: theme.elevationRest,
+      backgroundColor: theme.ticket, borderColor: theme.ticketBorder,
     }]}>
       <View style={styles.chipHead}>
         <View style={[styles.chipTile, { backgroundColor: team ? theme.accentSoft : theme.surfaceMuted }]}>
@@ -290,7 +290,6 @@ function AgentCard({ node, agent, width, height, presence, onOpen, onMenu }: {
         left: node.left, top: node.top, width, height,
         backgroundColor: pressed ? theme.surfaceMuted : theme.ticket,
         borderColor: node.lead ? theme.primary : theme.ticketBorder,
-        boxShadow: theme.elevationRest,
       }]}>
       <AgentAvatar provider={agent?.provider} presence={presence} ring={theme.ticket} />
       <View style={styles.cardCopy}>
@@ -308,7 +307,7 @@ function AgentCard({ node, agent, width, height, presence, onOpen, onMenu }: {
       onPress={onMenu} style={[styles.plusTarget, { left: node.left + width / 2 - 24, top: node.top + height - 24 }]}>
       {({ pressed }) => (
         <View collapsable={false} style={[styles.plus, {
-          backgroundColor: pressed ? theme.primary : theme.ticket, borderColor: pressed ? theme.primary : theme.borderStrong, boxShadow: theme.elevationRest,
+          backgroundColor: pressed ? theme.primary : theme.ticket, borderColor: pressed ? theme.primary : theme.borderStrong,
         }]}>
           <AppSymbol name={{ ios: 'plus', android: 'add', web: 'add' }} size={16} tintColor={pressed ? theme.onPrimary : theme.textSecondary} />
         </View>
@@ -321,7 +320,7 @@ const styles = StyleSheet.create({
   viewport: { borderTopWidth: StyleSheet.hairlineWidth, flex: 1, overflow: 'hidden' },
   content: { left: 0, position: 'absolute', top: 0, transformOrigin: 'left top' },
   segment: { position: 'absolute' },
-  problem: { fontSize: 13, lineHeight: 18, position: 'absolute', textAlign: 'center' },
+  problem: { ...Type.body, position: 'absolute', textAlign: 'center' },
   frame: { flex: 1 },
   footer: {
     alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: 12,
@@ -331,33 +330,33 @@ const styles = StyleSheet.create({
   control: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
   controlDivider: { height: 24, width: StyleSheet.hairlineWidth },
   zoomLabel: { minWidth: 40, textAlign: 'center' },
-  mono: { fontFamily: MonoFont, fontSize: 12, fontVariant: ['tabular-nums'], lineHeight: 16 },
+  mono: { ...Type.meta, fontVariant: ['tabular-nums'] },
   legend: { alignItems: 'center', columnGap: 12, flex: 1, flexDirection: 'row', flexWrap: 'wrap', rowGap: 2 },
   legendItem: { alignItems: 'center', flexDirection: 'row', gap: 6 },
-  legendText: { fontSize: 12, lineHeight: 16 },
-  legendDot: { borderRadius: 4, height: 8, width: 8 },
-  chip: { borderRadius: 14, borderWidth: 1, gap: 2, paddingBottom: 8, paddingHorizontal: 12, paddingTop: 10, position: 'absolute' },
+  legendText: { ...Type.meta },
+  legendDot: { borderRadius: Radius.pill, height: 8, width: 8 },
+  chip: { borderRadius: Radius.large, borderWidth: 1, gap: 2, paddingBottom: 8, paddingHorizontal: 12, paddingTop: 10, position: 'absolute' },
   chipHead: { alignItems: 'center', flexDirection: 'row', gap: 10 },
-  chipTile: { alignItems: 'center', borderRadius: 10, height: 36, justifyContent: 'center', width: 36 },
+  chipTile: { alignItems: 'center', borderRadius: Radius.medium, height: 36, justifyContent: 'center', width: 36 },
   chipCopy: { flex: 1, gap: 1, minWidth: 0 },
-  chipName: { fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  chipName: { ...Type.title, fontWeight: '600' },
   chipActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chipAction: { justifyContent: 'center', minHeight: 48 },
   chipActionPill: {
     alignItems: 'center', borderRadius: Radius.pill, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: 4,
     minHeight: 32, paddingHorizontal: 10,
   },
-  chipActionLabel: { fontSize: 12.5, fontWeight: '500', lineHeight: 16 },
+  chipActionLabel: { ...Type.meta, fontWeight: '500' },
   card: {
-    alignItems: 'center', borderRadius: Radius.medium, borderWidth: 1, flexDirection: 'row', gap: 12,
+    alignItems: 'center', borderRadius: Radius.large, borderWidth: 1, flexDirection: 'row', gap: 12,
     paddingHorizontal: 14, paddingVertical: 12, position: 'absolute',
   },
   cardCopy: { flex: 1, gap: 2, minWidth: 0 },
-  cardName: { fontSize: 14, fontWeight: '600', lineHeight: 19 },
-  cardRole: { fontSize: 12, lineHeight: 16 },
-  cardAdapter: { fontFamily: MonoFont, fontSize: 11, lineHeight: 15 },
+  cardName: { ...Type.body, fontWeight: '600' },
+  cardRole: { ...Type.meta },
+  cardAdapter: { ...Type.meta },
   lead: { borderRadius: Radius.pill, justifyContent: 'center', minHeight: 18, paddingHorizontal: 8, position: 'absolute', right: 12, top: -10 },
-  leadLabel: { fontSize: 11, fontWeight: '700', lineHeight: 14 },
+  leadLabel: { ...Type.meta, fontWeight: '600' },
   plusTarget: { alignItems: 'center', height: 48, justifyContent: 'center', position: 'absolute', width: 48 },
-  plus: { alignItems: 'center', borderRadius: 14, borderWidth: 1, height: 28, justifyContent: 'center', width: 28 },
+  plus: { alignItems: 'center', borderRadius: Radius.pill, borderWidth: 1, height: 28, justifyContent: 'center', width: 28 },
 });

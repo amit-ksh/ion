@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { WakuRpcError, type Command, type ControlSnapshot, type ResponsePayload } from '@waku/client';
-import { cloneDefinition, definitionDraftKey, definitionForSave, newDefinition, newStage, persistDefinitionDraft, readDefinitionDraft, rebaseDefinitionDraft, removeWorkflowStage, sameDefinition, saveDefinitionDraft, type AutomationDefinition, type DefinitionDraft } from './automation-editor';
+import { appendWorkflowStage, assignStage, setStageLoop, stageAssignee, stageLoop, cloneDefinition, definitionDraftKey, definitionForSave, newDefinition, newStage, persistDefinitionDraft, readDefinitionDraft, rebaseDefinitionDraft, removeWorkflowStage, sameDefinition, saveDefinitionDraft, type AutomationDefinition, type DefinitionDraft } from './automation-editor';
 import type { SubmissionStorage } from './automation-api';
 const ID = '00000000-0000-4000-8000-000000000001';
 const PROJECT = '00000000-0000-4000-8000-000000000002';
@@ -115,7 +115,7 @@ describe('workflow stage removal preserves authored routing', () => {
     const f = fixture(); if (f.record.kind !== 'workflow') throw new Error(); const record = f.record;
     expect(() => removeWorkflowStage(record, 0)).toThrow('at least one');
     record.stages.push(newStage(TEAM)); record.stages[0].transition = { type: 'goTo', target: { type: 'stage', index: 1 } };
-    expect(() => removeWorkflowStage(record, 1)).toThrow('routes here'); expect(f.record.stages).toHaveLength(2);
+    expect(() => removeWorkflowStage(record, 1)).toThrow('leads here'); expect(f.record.stages).toHaveLength(2);
   });
   test('owner default omission does not fabricate a conflict or discard explicit limits', () => {
     const f = fixture(); if (f.record.kind !== 'workflow') throw new Error();
@@ -136,5 +136,36 @@ test('editing on the phone keeps loop stages and remaps their routes', () => {
   const draft: DefinitionDraft = { version: 1, revision: 1, record, baseline: null };
   expect(readDefinitionDraft(JSON.stringify(draft)).record).toEqual(record);
   expect(removeWorkflowStage(record, 0).stages[1].transition).toMatchObject({ onFail: { type: 'stage', index: 0 } });
-  expect(() => removeWorkflowStage(record, 1)).toThrow('routes here');
+  expect(() => removeWorkflowStage(record, 1)).toThrow('leads here');
+});
+
+test('side-by-side steps are kept, and an unreadable draft rejects instead of throwing', async () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const record = newDefinition('workflow', id, id, null) as Extract<AutomationDefinition, { kind: 'workflow' }>;
+  record.stages = [{ ...newStage(), action: { type: 'together', branches: [{ agentId: id, instructions: 'API' }, { agentId: id, instructions: 'Page' }] } }];
+  const draft: DefinitionDraft = { version: 1, revision: 1, record, baseline: null };
+  expect(readDefinitionDraft(JSON.stringify(draft)).record).toEqual(record);
+  const storage = { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} };
+  let pending: Promise<void> | undefined;
+  expect(() => { pending = persistDefinitionDraft(storage as never, 'key', { ...draft, record: { ...record, id: 'not-an-id' } }); }).not.toThrow();
+  await expect(pending!).rejects.toThrow('incompatible');
+});
+
+test('a step can loop back until it passes, and the loop survives adding and removing steps', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const build = assignStage(newStage(id), `agent:${id}`);
+  expect(build).toMatchObject({ action: { type: 'agent', agentId: id }, teamId: null });
+  expect(stageAssignee(build)).toBe(`agent:${id}`);
+  const review = setStageLoop(build, 1, 2, 0);
+  expect(review).toMatchObject({ maxRounds: 3, transition: { type: 'onResult', onPass: { type: 'finish' }, onFail: { type: 'stage', index: 0 } } });
+  expect(stageLoop(review, 1)).toBe(0);
+  const flow = { id, projectId: id, name: 'Loop', prompt: '', limits: null, stages: [build, review] };
+  const longer = appendWorkflowStage(flow, build);
+  expect(longer.stages[1]!.transition).toMatchObject({ onPass: { type: 'stage', index: 2 } });
+  expect(removeWorkflowStage(longer, 2).stages[1]!.transition).toMatchObject({ onPass: { type: 'finish' }, onFail: { index: 0 } });
+  expect(() => removeWorkflowStage(longer, 0)).toThrow('leads here');
+  expect(setStageLoop(review, 1, 2, null)).not.toHaveProperty('maxRounds');
+  // A team cannot report pass or fail, so handing the step over ends the loop.
+  expect(assignStage(review, `team:${id}`)).toMatchObject({ action: { type: 'team' }, teamId: id, transition: { type: 'next' } });
+  expect(assignStage(review, `team:${id}`)).not.toHaveProperty('maxRounds');
 });

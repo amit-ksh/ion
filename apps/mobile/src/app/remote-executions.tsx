@@ -22,6 +22,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { useAutomationQuery } from "@/hooks/use-automation-query";
 import { useTaskState } from "@/hooks/use-daemon-data";
 import { readRemoteExecutions } from "@/lib/remote-executions";
+import { Type, Radius } from "@/constants/theme";
 const KINDS: [RemoteExecutionKind | null, string][] = [
   [null, "All types"],
   ["model", "Model calls"],
@@ -223,16 +224,16 @@ export default function RemoteExecutionsScreen() {
 }
 const styles = StyleSheet.create({
   header: { padding: 20, gap: 12 },
-  title: { fontSize: 22, fontWeight: "600" },
-  body: { fontSize: 14, lineHeight: 21 },
-  heading: { fontSize: 16, fontWeight: "600" },
+  title: { fontSize: Type.page.fontSize, fontWeight: "600" },
+  body: { ...Type.body },
+  heading: { fontSize: Type.title.fontSize, fontWeight: "600" },
   row: { padding: 20, gap: 10, borderBottomWidth: 1 },
   filters: { padding: 8, flexDirection: "row", flexWrap: "wrap", gap: 8 },
   filter: {
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: Radius.medium,
   },
-  empty: { padding: 20, fontSize: 14 },
+  empty: { padding: 20, fontSize: Type.body.fontSize },
 });

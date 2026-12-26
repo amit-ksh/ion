@@ -5,6 +5,7 @@ import { WorkbenchButton } from './workbench';
 import { cloudAccount } from '@/lib/cloud-account';
 import type { CloudAccountStatus } from '@/lib/cloud-account.types';
 import { useTheme } from '@/hooks/use-theme';
+import { Type } from '@/constants/theme';
 
 /** The Ion account is optional: paired computers work without one. */
 export function CloudAccountSection() {
@@ -50,8 +51,8 @@ export function CloudAccountSection() {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <IonMarkTile size={40} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text accessibilityRole="header" style={{ color: theme.text, fontSize: 16, lineHeight: 22, fontWeight: '600' }}>Ion account</Text>
-        <Text style={{ color: theme.textSecondary, fontSize: 13, lineHeight: 18 }}>{detail}</Text>
+        <Text accessibilityRole="header" style={{ color: theme.text, ...Type.title, fontWeight: '600' }}>Ion account</Text>
+        <Text style={{ color: theme.textSecondary, ...Type.body }}>{detail}</Text>
       </View>
     </View>
     {status?.signedIn && <WorkbenchButton label={busy ? 'Signing out…' : 'Sign out'} disabled={busy} onPress={() => Alert.alert('Sign out?', 'Your paired computers and their tasks stay on this phone.',

@@ -18,7 +18,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppSymbol } from './app-symbol';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   browseDaemonDirectory,
@@ -50,7 +50,7 @@ export function RemoteProjectPicker({
   const directory = useQuery({
     queryKey: daemonKeys.directory(profileId, path),
     queryFn: () => {
-      if (!daemon.client) throw new Error('ion daemon is disconnected');
+      if (!daemon.client) throw new Error('Your computer is disconnected.');
       return browseDaemonDirectory(daemon.client, path);
     },
     enabled: visible && daemon.phase === 'connected' && Boolean(daemon.client),
@@ -78,7 +78,7 @@ export function RemoteProjectPicker({
   }
 
   async function saveProject(project: Project) {
-    if (!daemon.client) throw new Error('ion daemon is disconnected');
+    if (!daemon.client) throw new Error('Your computer is disconnected.');
     const saved = await persistProject(daemon.client, project);
     queryClient.setQueryData<TaskState>(daemonKeys.taskState(profileId), saved.taskState);
     onSelect(saved.project);
@@ -157,12 +157,12 @@ export function RemoteProjectPicker({
                 tintColor={theme.textTertiary}
               />
               <TextInput
-                accessibilityLabel="Path on daemon host"
+                accessibilityLabel="Path on your computer"
                 autoCapitalize="none"
                 autoCorrect={false}
                 onChangeText={setPathDraft}
                 onSubmitEditing={() => visit(pathDraft.trim() || null)}
-                placeholder="Path on daemon host"
+                placeholder="Path on your computer"
                 placeholderTextColor={theme.textTertiary}
                 returnKeyType="go"
                 selectTextOnFocus
@@ -227,7 +227,7 @@ export function RemoteProjectPicker({
 
           <View style={[styles.footer, { borderTopColor: theme.separator }]}>
             <Pressable
-              accessibilityHint="Creates a private workspace on the daemon host"
+              accessibilityHint="Creates a private workspace on your computer"
               accessibilityRole="button"
               disabled={Boolean(submitting)}
               onPress={() => void addEmptyWorkspace()}
@@ -329,27 +329,27 @@ const styles = StyleSheet.create({
   header: { alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', minHeight: 52, paddingHorizontal: 8 },
   headerButton: { justifyContent: 'center', minHeight: 44, minWidth: 64, paddingHorizontal: 8 },
   headerButtonTrailing: { alignItems: 'flex-end' },
-  headerButtonText: { fontSize: 16, fontWeight: '600' },
-  title: { flex: 1, fontSize: 17, fontWeight: '700', textAlign: 'center' },
+  headerButtonText: { fontSize: Type.title.fontSize, fontWeight: '600' },
+  title: { flex: 1, fontSize: Type.heading.fontSize, fontWeight: '600', textAlign: 'center' },
   pathArea: { gap: 9, paddingHorizontal: Spacing.three, paddingTop: 13 },
-  pathField: { alignItems: 'center', borderRadius: Radius.medium, flexDirection: 'row', minHeight: 45, paddingLeft: 12, paddingRight: 7 },
-  pathInput: { flex: 1, fontSize: 14, minHeight: 44, paddingHorizontal: 9, paddingVertical: 8 },
+  pathField: { alignItems: 'center', borderRadius: Radius.large, flexDirection: 'row', minHeight: 45, paddingLeft: 12, paddingRight: 7 },
+  pathInput: { flex: 1, fontSize: Type.body.fontSize, minHeight: 44, paddingHorizontal: 9, paddingVertical: 8 },
   goButton: { alignItems: 'center', height: 36, justifyContent: 'center', width: 36 },
   locations: { flexDirection: 'row', gap: 7 },
   locationButton: { alignItems: 'center', borderRadius: Radius.pill, flexDirection: 'row', gap: 5, minHeight: 32, paddingHorizontal: 10 },
-  locationText: { fontSize: 11.5, fontWeight: '600' },
-  error: { borderRadius: Radius.medium, marginHorizontal: Spacing.three, marginTop: 11, padding: 10 },
-  errorText: { fontSize: 12.5, fontWeight: '600', lineHeight: 17 },
+  locationText: { fontSize: Type.meta.fontSize, fontWeight: '600' },
+  error: { borderRadius: Radius.large, marginHorizontal: Spacing.three, marginTop: 11, padding: 10 },
+  errorText: { ...Type.meta, fontWeight: '600' },
   list: { gap: 7, padding: Spacing.three, paddingBottom: 28 },
   emptyList: { flexGrow: 1 },
-  folderRow: { alignItems: 'center', borderRadius: Radius.medium, flexDirection: 'row', gap: 10, minHeight: 54, paddingHorizontal: 11 },
-  folderIcon: { alignItems: 'center', borderRadius: Radius.small, height: 34, justifyContent: 'center', width: 34 },
-  folderName: { flex: 1, fontSize: 14.5, fontWeight: '600' },
+  folderRow: { alignItems: 'center', borderRadius: Radius.large, flexDirection: 'row', gap: 10, minHeight: 54, paddingHorizontal: 11 },
+  folderIcon: { alignItems: 'center', borderRadius: Radius.medium, height: 34, justifyContent: 'center', width: 34 },
+  folderName: { flex: 1, fontSize: Type.body.fontSize, fontWeight: '600' },
   empty: { alignItems: 'center', flex: 1, justifyContent: 'center', minHeight: 220 },
-  emptyIcon: { alignItems: 'center', borderRadius: 18, height: 58, justifyContent: 'center', width: 58 },
-  emptyTitle: { fontSize: 14, fontWeight: '600', marginTop: 12 },
+  emptyIcon: { alignItems: 'center', borderRadius: Radius.panel, height: 58, justifyContent: 'center', width: 58 },
+  emptyTitle: { fontSize: Type.body.fontSize, fontWeight: '600', marginTop: 12 },
   footer: { alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: 12, minHeight: 58, paddingHorizontal: Spacing.three },
   emptyWorkspaceButton: { alignItems: 'center', flexDirection: 'row', gap: 6, minHeight: 42 },
-  emptyWorkspaceText: { fontSize: 12.5, fontWeight: '600' },
-  footerPath: { flex: 1, fontSize: 10.5, textAlign: 'right' },
+  emptyWorkspaceText: { fontSize: Type.meta.fontSize, fontWeight: '600' },
+  footerPath: { flex: 1, fontSize: Type.meta.fontSize, textAlign: 'right' },
 });

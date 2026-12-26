@@ -14,7 +14,7 @@ import {
 
 import { AppSymbol } from "./app-symbol";
 import { GlassSurface } from "./glass-surface";
-import { Radius } from "@/constants/theme";
+import { Radius, Type } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
 /** Pop when there is history; otherwise land on the task list. A screen
@@ -129,7 +129,7 @@ export function nativeHeaderButtons(
  * button items, like the reference's [compose | …]. */
 export function HeaderActionGroup({ children }: { children: ReactNode }) {
   return (
-    <GlassSurface interactive style={styles.actionGroup}>
+    <GlassSurface interactive fallbackColor="transparent" style={styles.actionGroup}>
       {children}
     </GlassSurface>
   );
@@ -145,7 +145,7 @@ export function HeaderAction({ icon, label, onPress }: HeaderActionSpec) {
       onPress={onPress}
       style={({ pressed }) => [styles.action, { opacity: pressed ? 0.5 : 1 }]}
     >
-      <AppSymbol name={icon} size={17} tintColor={theme.text} />
+      <AppSymbol name={icon} size={22} tintColor={theme.text} />
     </Pressable>
   );
 }
@@ -165,7 +165,7 @@ export function HeaderMenuTrigger({
       accessibilityRole="button"
       style={styles.action}
     >
-      <AppSymbol name={icon} size={17} tintColor={theme.text} />
+      <AppSymbol name={icon} size={22} tintColor={theme.text} />
     </View>
   );
 }
@@ -187,19 +187,18 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   title: {
-    fontSize: 17,
-    fontWeight: "700",
-    letterSpacing: -0.3,
+    fontSize: Type.heading.fontSize,
+    fontWeight: "600",
     textAlign: "left",
   },
   subtitle: {
-    fontSize: 12.5,
+    fontSize: Type.meta.fontSize,
     marginTop: 1,
     textAlign: "left",
   },
   actionGroup: {
     alignItems: "center",
-    borderRadius: Radius.medium,
+    borderRadius: Radius.large,
     flexDirection: "row",
     minHeight: 48,
     paddingHorizontal: 4,

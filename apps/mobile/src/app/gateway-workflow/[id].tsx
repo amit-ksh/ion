@@ -10,6 +10,7 @@ import {
 import { useGatewayPortfolio } from "@/hooks/use-gateway-portfolio";
 import { useTheme } from "@/hooks/use-theme";
 import { automationStatus, routineTime } from "@/lib/automation-api";
+import { Type } from "@/constants/theme";
 export default function GatewayWorkflowRunScreen() {
   const params = useLocalSearchParams<{ id: string; owner: string }>(),
     theme = useTheme(),
@@ -183,8 +184,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { padding: 20, gap: 12 },
   row: { padding: 20, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  title: { fontSize: 22, lineHeight: 30, fontWeight: "600" },
-  heading: { fontSize: 17, lineHeight: 24, fontWeight: "600" },
-  body: { fontSize: 14, lineHeight: 21 },
-  empty: { padding: 24, fontSize: 15, lineHeight: 22 },
+  title: { ...Type.page, fontWeight: "600" },
+  heading: { ...Type.heading, fontWeight: "600" },
+  body: { ...Type.body },
+  empty: { padding: 24, ...Type.title },
 });

@@ -5,11 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppSymbol } from './app-symbol';
 import { useTheme } from '@/hooks/use-theme';
 import { useDaemon } from '@/lib/daemon-context';
+import { Type, Radius } from '@/constants/theme';
 
 const destinations = [
-  { path: '/', label: 'Chat', symbol: 'chat_bubble_outline' },
-  { path: '/work', label: 'Work', symbol: 'work_outline' },
-  { path: '/artifacts', label: 'Artifacts', symbol: 'description' },
+  { path: '/', label: 'Home', symbol: 'home' },
+  { path: '/work', label: 'Work', symbol: 'checklist' },
+  { path: '/artifacts', label: 'Assets', symbol: 'image' },
   { path: '/settings', label: 'Settings', symbol: 'settings' },
 ] as const;
 
@@ -26,10 +27,10 @@ export function WorkbenchNavigation({ rail = false }: { rail?: boolean }) {
     const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(false));
     return () => { show.remove(); hide.remove(); };
   }, []);
-  if (Platform.OS !== 'android' || keyboard && !rail || !daemon.profiles.length
+  if (Platform.OS === 'ios' || keyboard && !rail || !daemon.profiles.length
     || !['/', '/new-task', '/work', '/artifacts', '/settings'].includes(pathname)) return null;
   return <View accessibilityRole="tablist" style={[styles.bar, rail && styles.rail, {
-    backgroundColor: theme.surface, borderTopColor: theme.border,
+    backgroundColor: theme.background, borderTopColor: theme.border,
     paddingBottom: Math.max(insets.bottom, 8), paddingHorizontal: 8,
     ...(rail ? { paddingTop: insets.top + 12, borderRightColor: theme.border } : {}),
   }]}>{destinations.map(item => {
@@ -43,7 +44,7 @@ export function WorkbenchNavigation({ rail = false }: { rail?: boolean }) {
         <View collapsable={false} style={[styles.indicator, { backgroundColor: selected ? theme.accentSoft : pressed ? theme.overlayStrong : 'transparent' }]}>
           <AppSymbol name={{ android: item.symbol, web: item.symbol }} size={22} tintColor={selected ? theme.accent : theme.textSecondary} />
         </View>
-        <Text numberOfLines={1} style={[styles.label, { color: selected ? theme.text : theme.textSecondary, fontWeight: selected ? '700' : '500' }]}>{item.label}</Text>
+        <Text numberOfLines={1} style={[styles.label, { color: selected ? theme.text : theme.textSecondary, fontWeight: selected ? '600' : '400' }]}>{item.label}</Text>
       </>}
     </Pressable>;
   })}</View>;
@@ -52,7 +53,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6 },
   rail: { width: 96, flexDirection: 'column', borderTopWidth: 0, borderRightWidth: StyleSheet.hairlineWidth, gap: 12 },
   railItem: { flex: 0, minHeight: 72 },
-  item: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 2, borderRadius: 12 },
-  indicator: { minWidth: 64, minHeight: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 12.5, lineHeight: 18 },
+  item: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2, borderWidth: 2, borderRadius: Radius.large },
+  indicator: { minWidth: 56, minHeight: 28, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center' },
+  label: { ...Type.meta },
 });

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Radius } from '@/constants/theme';
+import { Radius, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Compact context-window meter for the composer chip row. */
@@ -28,5 +28,5 @@ const styles = StyleSheet.create({
   container: { alignItems: 'center', flexDirection: 'row', gap: 5 },
   track: { borderRadius: Radius.pill, height: 4, overflow: 'hidden', width: 30 },
   fill: { borderRadius: Radius.pill, height: 4 },
-  label: { fontSize: 10.5, fontVariant: ['tabular-nums'], fontWeight: '600' },
+  label: { fontSize: Type.meta.fontSize, fontVariant: ['tabular-nums'], fontWeight: '600' },
 });

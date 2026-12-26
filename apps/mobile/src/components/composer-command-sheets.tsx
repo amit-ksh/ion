@@ -21,7 +21,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { Sheet, SheetRow } from './sheet';
-import { NativeTint, Radius } from '@/constants/theme';
+import { NativeTint, Radius, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
   createProject,
@@ -280,8 +280,8 @@ function GoalCommandSheet({ goal, prefill, replace, onRun, onDismiss }: {
 }
 
 const styles = StyleSheet.create({
-  input: { borderRadius: Radius.medium, fontSize: 15, minHeight: 44, paddingHorizontal: 12, paddingVertical: 10, marginHorizontal: 6, marginBottom: 8 },
+  input: { borderRadius: Radius.large, fontSize: Type.title.fontSize, minHeight: 44, paddingHorizontal: 12, paddingVertical: 10, marginHorizontal: 6, marginBottom: 8 },
   objective: { minHeight: 88, maxHeight: 180, textAlignVertical: 'top' },
-  note: { fontSize: 13, lineHeight: 18, paddingHorizontal: 12, paddingVertical: 8 },
+  note: { ...Type.body, paddingHorizontal: 12, paddingVertical: 8 },
   loading: { paddingVertical: 20 },
 });

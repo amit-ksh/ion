@@ -1,16 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Radius } from '@/constants/theme';
+import { Radius, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Pill track of tabs; the selected one lifts onto a white ticket segment. */
-export function SegmentedTabs<T extends string>({ tabs, value, onChange, counts }: {
+/** A row of quiet words; the selected one sits on the same lime wash as the desktop sidebar. */
+export function SegmentedTabs<T extends string>({ tabs, value, onChange, counts, secondary = false }: {
   tabs: readonly T[];
   value: T;
   onChange: (tab: T) => void;
   /** Optional tabular badge per tab (e.g. waiting decisions). */
   counts?: Partial<Record<T, number>>;
+  /** A second row under the page's own tabs: the same shape without the lime. */
+  secondary?: boolean;
 }) {
   const theme = useTheme();
   const scroller = useRef<ScrollView>(null);
@@ -28,7 +30,7 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange, counts 
   return (
     <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scroll}
       onLayout={event => { viewport.current = event.nativeEvent.layout.width; reveal(value); }}>
-      <View accessibilityRole="tablist" style={[styles.track, { backgroundColor: theme.overlay, borderColor: theme.border }]}>
+      <View accessibilityRole="tablist" style={styles.track}>
         {tabs.map(tab => {
           const selected = value === tab;
           const count = counts?.[tab] ?? 0;
@@ -43,8 +45,8 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange, counts 
               }}>
               {({ pressed }) => (
                 <View collapsable={false} style={[styles.segment, selected
-                  ? { backgroundColor: theme.ticket, boxShadow: theme.elevationRest }
-                  : { backgroundColor: pressed ? theme.overlayStrong : 'transparent' }]}>
+                  ? { backgroundColor: secondary ? theme.overlayStrong : theme.accentSoft }
+                  : { backgroundColor: pressed ? theme.overlay : 'transparent' }]}>
                   <Text style={[styles.label, { color: selected ? theme.text : theme.textSecondary, fontWeight: selected ? '600' : '500' }]}>{tab}</Text>
                   {count > 0 && (
                     <View style={[styles.badge, { backgroundColor: theme.primary }]}>
@@ -63,10 +65,10 @@ export function SegmentedTabs<T extends string>({ tabs, value, onChange, counts 
 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 1 },
-  track: { borderRadius: Radius.pill, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', flexGrow: 1, paddingHorizontal: 4 },
-  tab: { flexGrow: 1, justifyContent: 'center', minHeight: 48 },
-  segment: { alignItems: 'center', borderRadius: Radius.pill, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 38, paddingHorizontal: 14 },
-  label: { fontSize: 14 },
+  track: { flexDirection: 'row', gap: 2 },
+  tab: { justifyContent: 'center', minHeight: 48 },
+  segment: { alignItems: 'center', borderRadius: Radius.pill, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 34, paddingHorizontal: 13 },
+  label: { ...Type.body },
   badge: { alignItems: 'center', borderRadius: Radius.pill, justifyContent: 'center', minHeight: 18, minWidth: 18, paddingHorizontal: 5 },
-  badgeLabel: { fontSize: 11, fontVariant: ['tabular-nums'], fontWeight: '700', lineHeight: 14 },
+  badgeLabel: { ...Type.meta, fontVariant: ['tabular-nums'], fontWeight: '600' },
 });

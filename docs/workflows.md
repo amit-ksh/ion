@@ -57,6 +57,14 @@ Use this when the parts touch different files, such as an API and its page.
 - The stage has no pass or fail route. Follow it with a check or a review.
 - Joining needs Git 2.38 or newer.
 
+## On the phone
+
+Work → Workflows & routines lists your workflows, routines and their runs. Press
+play to start one, and open a run to follow its steps or answer its questions.
+**+** offers the same ready-made loops, or an empty workflow. You can change a
+step's agent or team, its instructions, and whether it repeats until it passes.
+Commands and agents side by side are set up on the computer.
+
 ## Rules
 
 - **Every loop has a limit.** At the limit the run waits: allow one more round,

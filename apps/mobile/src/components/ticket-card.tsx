@@ -1,10 +1,7 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Line } from 'react-native-svg';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AppSymbol } from './app-symbol';
-import { PressableScale } from './press-scale';
-import { MonoFont, Radius } from '@/constants/theme';
+import { Radius, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { TICKET_LABELS, type TicketState } from '@/lib/ticket';
 
@@ -13,7 +10,7 @@ export type PillTone = 'accent' | 'neutral' | 'success' | 'danger' | 'warning';
 export type TicketStatus = { label: string; icon: SymbolName; tone: PillTone };
 
 const STATE_ICONS: Record<TicketState, SymbolName> = {
-  needsYou: { android: 'error', web: 'error' },
+  needsYou: { android: 'warning', web: 'warning' },
   working: { android: 'progress_activity', web: 'progress_activity' },
   background: { android: 'hourglass_empty', web: 'hourglass_empty' },
   failed: { android: 'close', web: 'close' },
@@ -21,7 +18,7 @@ const STATE_ICONS: Record<TicketState, SymbolName> = {
   ready: { android: 'check', web: 'check' },
 };
 const STATE_TONES: Record<TicketState, PillTone> = {
-  needsYou: 'accent', working: 'accent', background: 'neutral', failed: 'danger', stopped: 'neutral', ready: 'success',
+  needsYou: 'warning', working: 'accent', background: 'neutral', failed: 'danger', stopped: 'neutral', ready: 'success',
 };
 
 export function ticketStatus(state: TicketState): TicketStatus {
@@ -46,125 +43,22 @@ export function StatusPill({ label, icon, tone }: TicketStatus) {
   );
 }
 
-/** The tear line between a ticket's stub and its body. */
-export function Perforation() {
-  const theme = useTheme();
-  return (
-    <View style={styles.perforation}>
-      <Svg height={1} width="100%">
-        <Line x1="0" y1="0.5" x2="100%" y2="0.5" stroke={theme.borderStrong} strokeWidth={1} strokeDasharray="3 3" />
-      </Svg>
-    </View>
-  );
+/** Just the icon, in the state's color: the leading mark of a row. */
+export function StatusMark({ icon, tone, size = 20 }: Pick<TicketStatus, 'icon' | 'tone'> & { size?: number }) {
+  return <AppSymbol name={icon} size={size} tintColor={useToneColor(tone)} />;
 }
 
-/**
- * A record on the rail: a stub with its mono order number and time, a tear
- * line, then the title, its station (mark + place) and a status pill. Work
- * waiting on the user holds a lime edge and stub. Interactive children (team
- * graphs, actions) sit below the pressable body so each stays reachable.
- */
-export function TicketCard({
-  number,
-  time,
-  title,
-  mark,
-  station,
-  status,
-  needsYou = false,
-  selected = false,
-  onPress,
-  onLongPress,
-  accessibilityLabel,
-  accessibilityHint,
-  titleLines = 2,
-  children,
-}: {
-  number: string;
-  time?: string | null;
-  title: string;
-  mark?: ReactNode;
-  station?: string | null;
-  status?: TicketStatus | null;
-  needsYou?: boolean;
-  selected?: boolean;
-  onPress?: () => void;
-  onLongPress?: () => void;
-  accessibilityLabel?: string;
-  accessibilityHint?: string;
-  titleLines?: number;
-  children?: ReactNode;
-}) {
+/** Just the word, for the trailing edge of a row. The hue only echoes it. */
+export function StatusText({ label, tone }: Pick<TicketStatus, 'label' | 'tone'>) {
+  return <Text numberOfLines={1} style={[styles.word, { color: useToneColor(tone) }]}>{label}</Text>;
+}
+
+function useToneColor(tone: PillTone): string {
   const theme = useTheme();
-  const edge = needsYou ? theme.primary : selected ? theme.accent : theme.ticketBorder;
-  const content = (pressed: boolean) => (
-    <>
-      <View collapsable={false} style={[styles.stub, needsYou && { backgroundColor: theme.accentSoft }, pressed && { backgroundColor: theme.overlay }]}>
-        <Text style={[styles.mono, { color: needsYou ? theme.accent : theme.textTertiary }]}>{number}</Text>
-        <View style={styles.grow} />
-        {time ? <Text style={[styles.mono, { color: theme.textTertiary }]}>{time}</Text> : null}
-      </View>
-      <Perforation />
-      <View collapsable={false} style={[styles.body, pressed && { backgroundColor: theme.overlay }]}>
-        <Text numberOfLines={titleLines} style={[styles.title, { color: theme.text }]}>{title}</Text>
-        {(mark || station || status) && (
-          <View style={styles.meta}>
-            {mark}
-            <Text numberOfLines={1} style={[styles.station, { color: theme.textSecondary }]}>{station ?? ''}</Text>
-            {status && <StatusPill {...status} />}
-          </View>
-        )}
-      </View>
-    </>
-  );
-  const label = accessibilityLabel ?? [title, station, status?.label, time].filter(Boolean).join(', ');
-  const card = [styles.card, { backgroundColor: theme.ticket, borderColor: edge, boxShadow: theme.elevationRest }];
-  if (!onPress) return <View accessible={!children} accessibilityLabel={label} style={card}>{content(false)}{children ? <View style={styles.extra}>{children}</View> : null}</View>;
-  if (children) {
-    return (
-      <View style={card}>
-        <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={accessibilityHint}
-          accessibilityState={{ selected }} onPress={onPress} onLongPress={onLongPress}>
-          {({ pressed }) => content(pressed)}
-        </Pressable>
-        <View style={styles.extra}>{children}</View>
-      </View>
-    );
-  }
-  return (
-    <PressableScale accessibilityRole="button" accessibilityLabel={label} accessibilityHint={accessibilityHint}
-      accessibilityState={{ selected }} onPress={onPress} onLongPress={onLongPress} style={card}>
-      {content(false)}
-    </PressableScale>
-  );
+  return { accent: theme.accent, neutral: theme.textTertiary, success: theme.success, danger: theme.danger, warning: theme.warning }[tone];
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: Radius.medium, borderWidth: 1 },
-  stub: {
-    alignItems: 'center',
-    borderTopLeftRadius: Radius.medium - 1,
-    borderTopRightRadius: Radius.medium - 1,
-    flexDirection: 'row',
-    gap: 8,
-    minHeight: 34,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  mono: { fontFamily: MonoFont, fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
-  grow: { flex: 1 },
-  perforation: { height: 1, marginHorizontal: 14 },
-  body: {
-    borderBottomLeftRadius: Radius.medium - 1,
-    borderBottomRightRadius: Radius.medium - 1,
-    gap: 10,
-    paddingBottom: 14,
-    paddingHorizontal: 14,
-    paddingTop: 10,
-  },
-  title: { fontSize: 15.5, fontWeight: '500', lineHeight: 21 },
-  meta: { alignItems: 'center', flexDirection: 'row', gap: 8, minHeight: 24 },
-  station: { flex: 1, fontSize: 13, lineHeight: 18 },
   pill: {
     alignItems: 'center',
     borderRadius: Radius.pill,
@@ -175,6 +69,6 @@ const styles = StyleSheet.create({
     minHeight: 24,
     paddingHorizontal: 9,
   },
-  pillLabel: { fontSize: 12, fontWeight: '600', lineHeight: 16 },
-  extra: { gap: 10, paddingBottom: 14, paddingHorizontal: 14 },
+  pillLabel: { ...Type.meta, fontWeight: '600' },
+  word: { ...Type.meta, flexShrink: 0, fontWeight: '500', maxWidth: 140, paddingRight: 8 },
 });

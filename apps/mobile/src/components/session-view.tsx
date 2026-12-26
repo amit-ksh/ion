@@ -51,6 +51,7 @@ import { useDaemon } from '@/lib/daemon-context';
 import { sessionBusy } from '@/lib/mobile-runtime';
 import { useRuntime } from '@/lib/runtime-context';
 import { displaySessionTitle } from '@/lib/session-presentation';
+import { Type, Radius } from '@/constants/theme';
 
 const SURFACE_MENU_COMMANDS = [
   { id: 'terminal', title: 'Terminal', symbol: 'terminal' },
@@ -535,10 +536,10 @@ const styles = StyleSheet.create({
   linkBanner: { left: 12, position: 'absolute', right: 12, zIndex: 10 },
   devBadge: {
     backgroundColor: 'rgba(0,0,0,0.75)',
-    borderRadius: 6,
+    borderRadius: Radius.small,
     left: 12,
     padding: 6,
     position: 'absolute',
   },
-  devBadgeText: { color: '#fff', fontSize: 11 },
+  devBadgeText: { color: '#fff', fontSize: Type.meta.fontSize },
 });

@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 
 import { AppSymbol } from '@/components/app-symbol';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { useDaemon } from '@/lib/daemon-context';
@@ -44,7 +44,7 @@ export type ConnectionNotice =
  */
 export function useConnectionNotice(): ConnectionNotice | null {
   const daemon = useDaemon();
-  const name = daemon.activeProfile?.name ?? 'the daemon';
+  const name = daemon.activeProfile?.name ?? 'your computer';
   const outage = daemon.phase === 'reconnecting' ? daemon.outage : null;
   const [restoredUntil, setRestoredUntil] = useState<number | null>(null);
   const shown = useRef(false);
@@ -199,20 +199,20 @@ function NoticeCard({
             <BannerAction
               disabled={notice.attempting}
               label="Retry now"
-              accessibilityLabel="Retry daemon connection now"
+              accessibilityLabel="Retry connection now"
               onPress={() => void daemon.reconnect()}
             />
           ) : (
             <BannerAction
               label="Retry"
-              accessibilityLabel="Retry daemon connection"
+              accessibilityLabel="Retry connection"
               onPress={() => void daemon.reconnect()}
             />
           )}
           {daemon.activeProfile && (
             <BannerAction
               label="Edit"
-              accessibilityLabel="Edit daemon connection"
+              accessibilityLabel="Edit connection"
               onPress={() => router.push({
                 pathname: '/daemon-editor',
                 params: { id: daemon.activeProfile!.id },
@@ -265,7 +265,7 @@ function BannerAction({
 const styles = StyleSheet.create({
   card: {
     alignItems: 'center',
-    borderRadius: Radius.large,
+    borderRadius: Radius.panel,
     flexDirection: 'row',
     gap: 10,
     paddingHorizontal: 14,
@@ -281,9 +281,9 @@ const styles = StyleSheet.create({
   icon: { alignItems: 'center', justifyContent: 'center', width: 18 },
   spinner: { height: 18, transform: [{ scale: 0.8 }], width: 18 },
   copy: { flex: 1 },
-  title: { fontSize: 14, fontWeight: '700' },
-  body: { fontSize: 12, lineHeight: 17, marginTop: 2 },
+  title: { fontSize: Type.body.fontSize, fontWeight: '600' },
+  body: { ...Type.meta, marginTop: 2 },
   actions: { alignItems: 'center', flexDirection: 'row', gap: 12 },
   action: { justifyContent: 'center', minHeight: 32, paddingHorizontal: 4 },
-  actionText: { fontSize: 13, fontWeight: '700' },
+  actionText: { fontSize: Type.body.fontSize, fontWeight: '600' },
 });

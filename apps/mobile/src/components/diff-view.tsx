@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { MonoFont, Radius } from '@/constants/theme';
+import { MonoFont, Radius, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { parseUnifiedDiff, type DiffLine } from '@/lib/diff-presentation';
 
@@ -162,17 +162,17 @@ function DiffRow({ line }: { line: DiffLine }) {
 
 const styles = StyleSheet.create({
   well: {
-    borderRadius: Radius.small,
+    borderRadius: Radius.medium,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
     paddingVertical: 6,
   },
   lines: { minWidth: '100%', paddingHorizontal: 8 },
-  row: { borderRadius: 3, flexDirection: 'row', paddingRight: 10 },
-  marker: { fontFamily: MonoFont, fontSize: 11, lineHeight: 16.5, width: 12 },
-  line: { fontFamily: MonoFont, fontSize: 11, lineHeight: 16.5 },
-  hunk: { fontFamily: MonoFont, fontSize: 10.5, lineHeight: 18, marginVertical: 2 },
-  truncated: { fontSize: 10.5, marginTop: 4 },
+  row: { borderRadius: Radius.mark, flexDirection: 'row', paddingRight: 10 },
+  marker: { fontFamily: MonoFont, ...Type.code, width: 12 },
+  line: { fontFamily: MonoFont, ...Type.code },
+  hunk: { fontFamily: MonoFont, ...Type.code, marginVertical: 2 },
+  truncated: { fontSize: Type.meta.fontSize, marginTop: 4 },
   reviewLines: { minWidth: '100%', overflow: 'hidden' },
   reviewRow: {
     alignItems: 'stretch',
@@ -190,28 +190,25 @@ const styles = StyleSheet.create({
   },
   reviewLineNumber: {
     fontFamily: MonoFont,
-    fontSize: 10.5,
-    lineHeight: 17,
+    ...Type.meta,
   },
   reviewCode: {
     flex: 1,
     fontFamily: MonoFont,
-    fontSize: 11,
-    lineHeight: 17,
+    ...Type.meta,
     paddingHorizontal: 10,
     paddingVertical: 2,
   },
   reviewMeta: {
     flex: 1,
     fontFamily: MonoFont,
-    fontSize: 10.5,
-    lineHeight: 17,
+    ...Type.meta,
     paddingHorizontal: 10,
     paddingVertical: 2,
   },
   reviewTruncated: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    fontSize: 10.5,
+    fontSize: Type.meta.fontSize,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },

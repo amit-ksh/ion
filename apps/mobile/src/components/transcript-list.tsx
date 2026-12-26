@@ -601,7 +601,7 @@ const styles = StyleSheet.create({
   },
   jumpButtonInner: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   unseenDot: {
-    borderRadius: 5,
+    borderRadius: Radius.pill,
     borderWidth: 1.5,
     height: 10,
     position: 'absolute',

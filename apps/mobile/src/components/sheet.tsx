@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppSymbol } from '@/components/app-symbol';
 import { SheetSystemBars } from '@/components/sheet-system-bars';
 import { liquidGlass } from '@/components/glass-surface';
-import { NativeTint, Radius, Spacing } from '@/constants/theme';
+import { NativeTint, Radius, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -134,7 +134,7 @@ export function SelectedCheck() {
   const theme = useTheme();
   return (
     <View style={[styles.check, { backgroundColor: theme.primary }]}>
-      <AppSymbol name={{ ios: 'checkmark', android: 'check', web: 'check' }} size={15} tintColor={theme.onPrimary} />
+      <AppSymbol name={{ ios: 'checkmark', android: 'check', web: 'check' }} size={14} tintColor={theme.onPrimary} />
     </View>
   );
 }
@@ -145,24 +145,23 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   title: {
-    fontSize: 17,
+    ...Type.heading,
     fontWeight: '600',
-    lineHeight: 24,
     marginBottom: 8,
     marginHorizontal: 12,
     marginTop: 2,
   },
   row: {
     alignItems: 'center',
-    borderRadius: Radius.medium,
+    borderRadius: Radius.large,
     flexDirection: 'row',
     gap: 12,
-    minHeight: 56,
+    minHeight: 52,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   rowCopy: { flex: 1, minWidth: 0 },
-  rowLabel: { fontSize: 16, fontWeight: '500', lineHeight: 22 },
-  rowDescription: { fontSize: 13, lineHeight: 18, marginTop: 2 },
-  check: { alignItems: 'center', borderRadius: 12, height: 24, justifyContent: 'center', width: 24 },
+  rowLabel: { ...Type.title, fontWeight: '500' },
+  rowDescription: { ...Type.body, marginTop: 2 },
+  check: { alignItems: 'center', borderRadius: Radius.pill, height: 22, justifyContent: 'center', width: 22 },
 });

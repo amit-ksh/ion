@@ -23,22 +23,22 @@ export default function DaemonsScreen() {
     finally { setBusy(null); }
   }
   return <View style={[styles.screen, { backgroundColor: theme.background }]}>
-    <Stack.Screen options={{ title: 'Paired desktops', headerLargeTitle: false, headerRight: () => <HeaderAction
-      label="Pair desktop" icon={{ ios: 'plus', android: 'add', web: 'add' }} onPress={() => router.push('/daemon-editor')} /> }} />
+    <Stack.Screen options={{ title: 'Computers', headerLargeTitle: false, headerRight: () => <HeaderAction
+      label="Pair a computer" icon={{ ios: 'plus', android: 'add', web: 'add' }} onPress={() => router.push('/daemon-editor')} /> }} />
     <ScrollView contentContainerStyle={{ padding: 16, paddingTop: header + 16, gap: 16 }}>
       <ConnectionBanner />
       {error && <Text accessibilityRole="alert" style={{ color: theme.danger }}>{error}</Text>}
       {daemon.profiles.length ? <DaemonList selectingId={busy} onSelect={profile => void select(profile)} onEdit={setSelected} />
-        : <WorkbenchState title="Pair your desktop"><WorkbenchButton label="Pair desktop" primary onPress={() => router.push('/daemon-editor')} /></WorkbenchState>}
+        : <WorkbenchState title="Pair a computer"><WorkbenchButton label="Pair a computer" primary onPress={() => router.push('/daemon-editor')} /></WorkbenchState>}
     </ScrollView>
     <Sheet visible={Boolean(selected)} onDismiss={() => setSelected(null)} title={selected?.name}>
       <SheetRow label="Edit connection" onPress={() => { const id = selected!.id; setSelected(null); router.push({ pathname: '/daemon-editor', params: { id } }); }} />
       {selected?.id === daemon.activeProfile?.id && <SheetRow label="Reconnect" onPress={() => { setSelected(null); void daemon.reconnect(); }} />}
       {selected?.id === daemon.activeProfile?.id && <SheetRow label="Disconnect" onPress={() => { setSelected(null); daemon.disconnect(); }} />}
-      <SheetRow label="Remove desktop" destructive onPress={() => {
+      <SheetRow label="Remove computer" destructive onPress={() => {
         const profile = selected!; setSelected(null);
         Alert.alert(`Remove ${profile.name}?`, 'You can pair it again later.', [{ text: 'Cancel', style: 'cancel' },
-          { text: 'Remove', style: 'destructive', onPress: () => { void daemon.removeProfile(profile.id).catch(() => setError('Could not remove desktop. Try again.')); } }]);
+          { text: 'Remove', style: 'destructive', onPress: () => { void daemon.removeProfile(profile.id).catch(() => setError('Could not remove it. Try again.')); } }]);
       }} />
     </Sheet>
   </View>;

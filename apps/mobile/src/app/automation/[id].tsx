@@ -5,16 +5,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppSymbol } from '@/components/app-symbol';
 import { AutomationRefresh } from '@/components/automation-controls';
 import { EntityRow, rowPosition } from '@/components/entity-row';
-import { RunStatusIcon, StageProgress, runStatus } from '@/components/run-row';
+import { StageProgress, runStatus } from '@/components/run-row';
 import { StatusPill } from '@/components/ticket-card';
 import { WorkbenchButton, WorkbenchState } from '@/components/workbench';
-import { MonoFont } from '@/constants/theme';
+import { MonoFont, Radius, Type } from '@/constants/theme';
 import { ConnectionBanner } from '@/components/connection-banner';
 import { useScreenHeaderInset } from '@/components/screen-header';
 import { useAutomationQuery } from '@/hooks/use-automation-query';
 import { useTheme } from '@/hooks/use-theme';
 import { gateAnswers, stageWorker, triggerLabel, workflowTarget, workflowTransition, runResponse } from '@/lib/automation-api';
-import { ticketNumber } from '@/lib/ticket';
 import { localTimeLabel, relativeTimeLabel } from '@/lib/time-labels';
 
 export default function AutomationScreen() {
@@ -54,7 +53,6 @@ export default function AutomationScreen() {
       }
     } finally { locked.current = false; setBusy(false); }
   }
-  const done = run?.stages.filter((s) => s.completed).length ?? 0;
   return <View style={[styles.screen, { backgroundColor: theme.background }]}>
     <FlatList data={run?.stages ?? []} keyExtractor={(stage) => stage.teamRunId}
       contentContainerStyle={[styles.content, { paddingTop: headerInset + 8, paddingBottom: insets.bottom + 24 }]}
@@ -62,17 +60,16 @@ export default function AutomationScreen() {
       ListHeaderComponent={<View style={styles.header}>
         <ConnectionBanner />
         {!run && <AutomationRefresh refreshing={query.isFetching || daemon.phase !== 'connected'} onRefresh={() => void query.refetch()} />}
-        {run && <View style={[styles.summary, { backgroundColor: theme.ticket, borderColor: theme.ticketBorder, boxShadow: theme.elevationRest }]}>
+        {run && <View style={[styles.summary, { backgroundColor: theme.ticket, borderColor: theme.ticketBorder }]}>
           <View style={styles.summaryHead}>
-            <RunStatusIcon status={run.status} />
             <View style={styles.summaryCopy}>
-              <Text style={[styles.mono, { color: theme.textTertiary }]}>{ticketNumber(run.id)} · {relativeTimeLabel(run.createdAt)}</Text>
+              <Text style={[styles.small, { color: theme.textTertiary }]}>Started {relativeTimeLabel(run.createdAt)}</Text>
               <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{run.name}</Text>
             </View>
             <StatusPill {...runStatus(run.status)} />
           </View>
           <StageProgress run={run} />
-          <Text style={[styles.body, { color: theme.textSecondary }]}>{done} of {run.stages.length} {run.stages.length === 1 ? 'stage' : 'stages'} · Deadline {localTimeLabel(run.deadline)}</Text>
+          <Text style={[styles.small, { color: theme.textTertiary }]}>Deadline: {localTimeLabel(run.deadline)}</Text>
           {run.trigger && <Text style={[styles.body, { color: theme.textSecondary }]}>{triggerLabel(run.trigger)}</Text>}
           {run.reason && <Text style={[styles.body, { color: theme.text }]}>{run.reason}</Text>}
           <View style={styles.actions}>
@@ -85,27 +82,27 @@ export default function AutomationScreen() {
         {!fresh && run && <Text style={[styles.body, { color: theme.textSecondary }]}>Saved status · refresh to use controls</Text>}
         {(message || query.error) && <Text accessibilityRole="alert" style={[styles.body, { color: theme.danger }]}>{message ?? query.error?.message}</Text>}
         {busy && <ActivityIndicator color={theme.accent} accessibilityLabel="Updating run" />}
-        {run && run.stages.length > 0 && <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>Stages</Text>}
+        {run && run.stages.length > 0 && <Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>Steps</Text>}
       </View>}
       ListEmptyComponent={!query.error ? (query.isFetching ? <ActivityIndicator accessibilityLabel="Loading run" color={theme.accent} style={styles.loading} />
         : <WorkbenchState icon={{ android: 'link_off', web: 'link_off' }} title="Run unavailable" detail="Connect and refresh to view this run." />) : null}
       renderItem={({ item: stage, index }) => {
         const deciding = run?.status === 'waitingDecision' && index === run.currentStage;
-        const state = stage.skipped ? 'Skipped by workflow route' : stage.completed ? 'Completed' : deciding ? 'Awaiting your decision' : stage.started ? (stage.action?.type === 'check' ? 'Running commands' : 'Started · open task for progress') : 'Not started';
+        const state = stage.skipped ? 'Skipped' : stage.completed ? 'Completed' : deciding ? 'Waiting for you' : stage.started ? (stage.action?.type === 'check' ? 'Running commands' : 'Working') : 'Not started';
         const worker = stageWorker(stage.action); const answers = gateAnswers(stage.gate);
         const icon = stage.completed ? { android: 'check', web: 'check' } as const : stage.skipped ? { android: 'skip_next', web: 'skip_next' } as const
-          : deciding ? { android: 'error', web: 'error' } as const : stage.started ? { android: 'progress_activity', web: 'progress_activity' } as const : { android: 'radio_button_unchecked', web: 'radio_button_unchecked' } as const;
-        const tint = stage.completed ? theme.success : deciding || stage.started ? theme.accent : theme.textTertiary;
+          : deciding ? { android: 'warning', web: 'warning' } as const : stage.started ? { android: 'progress_activity', web: 'progress_activity' } as const : { android: 'radio_button_unchecked', web: 'radio_button_unchecked' } as const;
+        const tint = stage.completed ? theme.success : deciding ? theme.warning : stage.started ? theme.accent : theme.textTertiary;
         return <EntityRow position={rowPosition(index, run?.stages.length ?? 0)}
-          leading={<View style={[styles.stageIcon, { backgroundColor: theme.surfaceMuted }]}><AppSymbol name={icon} size={16} tintColor={tint} /></View>}
-          identifier={`${index + 1}`} title={stage.title} subtitle={state}
+          leading={<AppSymbol name={icon} size={20} tintColor={tint} />}
+          title={`${index + 1}. ${stage.title}`} subtitle={state}
           footer={<>
             {!!stage.instructions && <Text selectable style={[styles.body, { color: theme.text }]}>{stage.instructions}</Text>}
             {worker && <Text selectable style={[styles.small, { color: theme.textSecondary }]}>{worker}</Text>}
             {stage.outcome && <Text selectable style={[styles.body, { color: stage.outcome.passed ? theme.text : theme.danger }]}>{stage.outcome.passed ? 'Passed' : 'Failed'}{'\n'}{stage.outcome.summary}</Text>}
             {stage.maxRounds !== undefined && stage.rounds > 0 && <Text style={[styles.small, { color: theme.textSecondary }]}>Sent back {stage.rounds} of {stage.maxRounds} times</Text>}
-            <Text style={[styles.small, { color: theme.textSecondary }]}>{workflowTransition(stage.transition)}</Text>
-            {!worker && <Text style={[styles.small, { color: theme.textSecondary }]}>{stage.retry ? `Retry before effects: up to ${stage.retry.maxAttempts - 1} · ${stage.retry.delaySeconds}s delay` : 'Retries: off'}</Text>}
+            {stage.transition && stage.transition.type !== 'next' && <Text style={[styles.small, { color: theme.textSecondary }]}>{workflowTransition(stage.transition)}</Text>}
+            {!worker && stage.retry && <Text style={[styles.small, { color: theme.textSecondary }]}>Retry before effects: up to {stage.retry.maxAttempts - 1} · {stage.retry.delaySeconds}s delay</Text>}
             {stage.inheritWorkspace && <Text style={[styles.small, { color: theme.textSecondary }]}>{stage.workspaceFrom && run?.stages.some(s => s.teamRunId === stage.workspaceFrom) ? `Code from stage ${run.stages.findIndex(s => s.teamRunId === stage.workspaceFrom) + 1}` : 'Inherit code: on'}</Text>}
             {stage.route && <Text style={[styles.small, { color: theme.textSecondary }]}>Chosen: {workflowTarget(stage.route.target)}{stage.route.matched == null ? '' : stage.route.matched ? ' (matched)' : ' (did not match)'}</Text>}
             {stage.route?.artifactId && <Text selectable style={[styles.small, styles.mono, { color: theme.textSecondary }]}>Document {stage.route.artifactId} · SHA-256 {stage.route.sha256}</Text>}
@@ -124,12 +121,11 @@ export default function AutomationScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 }, content: { width: '100%', maxWidth: 1000, alignSelf: 'center', paddingHorizontal: 16 },
   header: { gap: 12, paddingBottom: 12 },
-  summary: { borderRadius: 16, borderWidth: 1, gap: 12, padding: 16 },
+  summary: { borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, gap: 12, padding: 16 },
   summaryHead: { alignItems: 'flex-start', flexDirection: 'row', gap: 12 },
   summaryCopy: { flex: 1, gap: 2, minWidth: 0 },
-  title: { fontSize: 19, fontWeight: '600', lineHeight: 26 }, body: { fontSize: 14, lineHeight: 21 }, small: { fontSize: 12.5, lineHeight: 18 },
-  mono: { fontFamily: MonoFont, fontSize: 12, fontVariant: ['tabular-nums'], lineHeight: 17 },
-  section: { fontSize: 15, fontWeight: '600', lineHeight: 21, paddingHorizontal: 4, paddingTop: 8 },
-  stageIcon: { alignItems: 'center', borderRadius: 16, height: 32, justifyContent: 'center', width: 32 },
+  title: { ...Type.heading, fontWeight: '600' }, body: { ...Type.body }, small: { ...Type.meta },
+  mono: { fontFamily: MonoFont, ...Type.meta, fontVariant: ['tabular-nums'] },
+  section: { ...Type.body, fontWeight: '600', paddingHorizontal: 4, paddingTop: 8 },
   actions: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, grow: { flexGrow: 1 }, loading: { padding: 32 },
 });

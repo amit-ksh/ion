@@ -14,6 +14,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { AutomationButton } from "./automation-controls";
 import { Chip } from "./chip";
 import { SelectedCheck } from "./sheet";
+import { Type, Radius } from "@/constants/theme";
 export function ArtifactFilter({
   label,
   value,
@@ -155,17 +156,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  title: { fontSize: 20, fontWeight: "600" },
+  title: { fontSize: Type.page.fontSize, fontWeight: "600" },
   search: {
     marginHorizontal: 20,
     marginBottom: 16,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: Radius.large,
     padding: 12,
     minHeight: 48,
-    fontSize: 16,
+    fontSize: Type.title.fontSize,
   },
-  row: { marginHorizontal: 8, paddingHorizontal: 12, paddingVertical: 12, minHeight: 56, borderRadius: 12, flexDirection: "row", alignItems: "center", gap: 12 },
-  rowLabel: { flex: 1, fontSize: 16, lineHeight: 22 },
-  empty: { padding: 20, fontSize: 15 },
+  row: { marginHorizontal: 8, paddingHorizontal: 12, paddingVertical: 12, minHeight: 56, borderRadius: Radius.large, flexDirection: "row", alignItems: "center", gap: 12 },
+  rowLabel: { flex: 1, ...Type.title },
+  empty: { padding: 20, fontSize: Type.title.fontSize },
 });

@@ -12,6 +12,7 @@ import {
 import { AppSymbol } from './app-symbol';
 import { usePhoneDictation } from '@/hooks/use-phone-dictation';
 import { useTheme } from '@/hooks/use-theme';
+import { Type } from '@/constants/theme';
 
 export function PhoneDictationControl({
   client,
@@ -166,7 +167,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  state: { fontSize: 10, fontWeight: '600' },
+  state: { fontSize: Type.meta.fontSize, fontWeight: '600' },
   discard: {
     minWidth: 48,
     minHeight: 48,

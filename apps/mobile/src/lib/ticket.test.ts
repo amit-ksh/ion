@@ -1,7 +1,7 @@
 import type { AgentSession } from '@waku/client';
 import { expect, test } from 'bun:test';
 
-import { railSessions, sessionTicketState, ticketNumber, ticketState } from './ticket';
+import { railSessions, sessionTicketState, ticketState } from './ticket';
 
 function session(id: string, status: AgentSession['status'], at: number, started = true) {
   return { id, status, created_at: at, last_reply_at: at, turns: [], messages: started ? [{}] : [], provider_cursor: null } as unknown as AgentSession;
@@ -19,9 +19,7 @@ test('rail leads with work that needs the user, then most recent', () => {
   expect(railSessions([ready, older, working, waiting], 2)).toHaveLength(2);
 });
 
-test('ticket numbers are stable short ids and states carry desktop meaning', () => {
-  expect(ticketNumber('abcdef01-0000-4000-8000-000000000000')).toBe('#ABCD');
-  expect(ticketNumber('8ce6')).toBe('#8CE6');
+test('states carry the desktop meaning', () => {
   expect(ticketState('waiting')).toBe('needsYou');
   expect(ticketState('connecting')).toBe('working');
   expect(ticketState('idle')).toBe('ready');

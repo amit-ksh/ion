@@ -39,11 +39,6 @@ export function sessionTicketState(session: Pick<AgentSession, 'status' | 'turns
     : state;
 }
 
-/** A ticket's short order number: the first four hex digits of its id. */
-export function ticketNumber(id: string): string {
-  return `#${id.replace(/[^0-9a-f]/gi, '').slice(0, 4).toUpperCase()}`;
-}
-
 /** Started sessions in rail order: state first, then most recent activity. */
 export function railSessions(
   sessions: readonly AgentSession[],

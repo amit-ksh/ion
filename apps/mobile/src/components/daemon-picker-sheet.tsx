@@ -19,7 +19,7 @@ import { AppSymbol } from '@/components/app-symbol';
 import { PairingScanButton } from '@/components/pairing-scanner';
 import { DaemonList } from '@/components/daemon-list';
 import { Sheet, SheetRow } from '@/components/sheet';
-import { NativeTint, Radius } from '@/constants/theme';
+import { NativeTint, Radius, Type } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { useDaemon } from '@/lib/daemon-context';
@@ -146,14 +146,14 @@ export function DaemonPickerSheet({
             importantForAccessibility={editorTarget === undefined ? 'auto' : 'no-hide-descendants'}
             pointerEvents={editorTarget === undefined ? 'auto' : 'none'}
             style={{ width: pageWidth }}>
-            <SheetPageHeader title="Paired desktops" />
+            <SheetPageHeader title="Computers" />
             <DaemonList
               onEdit={(item) => pushEditor(item.id)}
               onSelect={select}
             />
             <SheetRow
-              description="Connect another host"
-              label="Pair desktop"
+              description="Connect another one"
+              label="Pair a computer"
               leading={(
                 <AppSymbol
                   name={{ ios: 'plus.circle', android: 'add_circle', web: 'add_circle' }}
@@ -266,7 +266,7 @@ function DaemonEditor({
     if (!profile || saving || removing) return;
     Alert.alert(
       `Remove ${profile.name}?`,
-      'This removes the saved address and token from this device. Tasks remain on the daemon host.',
+      'This removes the saved address and token from this device. Tasks remain on your computer.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Remove', style: 'destructive', onPress: () => void remove() },
@@ -278,7 +278,7 @@ function DaemonEditor({
     <View style={styles.editor}>
       <SheetPageHeader
         backDisabled={saving || removing}
-        title={profile ? 'Edit desktop' : 'Pair desktop'}
+        title={profile ? 'Edit computer' : 'Pair a computer'}
         onBack={onBack}
       />
       {!profile && <PairingScanButton disabled={saving || removing} onScan={(input) => {
@@ -292,7 +292,7 @@ function DaemonEditor({
         <View style={styles.formRow}>
           <Text style={[styles.fieldLabel, { color: theme.text }]}>Name</Text>
           <TextInput
-            accessibilityLabel="Daemon name"
+            accessibilityLabel="Computer name"
             autoCapitalize="words"
             autoCorrect={false}
             editable={!saving && !removing}
@@ -314,7 +314,7 @@ function DaemonEditor({
           <Text style={[styles.fieldLabel, { color: theme.text }]}>Address</Text>
           <TextInput
             ref={addressInput}
-            accessibilityLabel="Daemon WebSocket address"
+            accessibilityLabel="Address"
             autoCapitalize="none"
             autoCorrect={false}
             clearButtonMode="while-editing"
@@ -340,7 +340,7 @@ function DaemonEditor({
           <Text style={[styles.fieldLabel, { color: theme.text }]}>Token</Text>
           <TextInput
             ref={tokenInput}
-            accessibilityLabel="Daemon token"
+            accessibilityLabel="Token"
             autoCapitalize="none"
             autoComplete="off"
             autoCorrect={false}
@@ -415,7 +415,7 @@ function DaemonEditor({
           style={({ pressed }) => [styles.removeButton, { opacity: pressed ? 0.5 : 1 }]}>
           {removing && <ActivityIndicator color={theme.danger} size="small" />}
           <Text style={[styles.removeText, { color: theme.danger }]}>
-            {removing ? 'Removing…' : 'Remove Daemon'}
+            {removing ? 'Removing…' : 'Remove computer'}
           </Text>
         </Pressable>
       )}
@@ -480,7 +480,7 @@ function ConnectionFootnote({
   };
   let message = editing
     ? 'Leave the token blank to keep the saved credential.'
-    : 'Copy the address and token from ion Desktop → Settings → Daemon.';
+    : 'Copy the address and token from Ion on your computer, under Settings → Daemon.';
 
   if (security === 'invalid') {
     color = theme.danger;
@@ -521,9 +521,9 @@ const styles = StyleSheet.create({
   },
   headerSide: { width: 44 },
   backButton: { alignItems: 'center', height: 44, justifyContent: 'center', width: 44 },
-  pageTitle: { flex: 1, fontSize: 17, fontWeight: '600', textAlign: 'center' },
+  pageTitle: { flex: 1, fontSize: Type.heading.fontSize, fontWeight: '600', textAlign: 'center' },
   editor: { paddingBottom: 4 },
-  formGroup: { borderRadius: Radius.medium, overflow: 'hidden' },
+  formGroup: { borderRadius: Radius.large, overflow: 'hidden' },
   formRow: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -531,10 +531,10 @@ const styles = StyleSheet.create({
     paddingLeft: 12,
     paddingRight: 4,
   },
-  fieldLabel: { fontSize: 15.5, width: 74 },
+  fieldLabel: { fontSize: Type.title.fontSize, width: 74 },
   rowInput: {
     flex: 1,
-    fontSize: 15.5,
+    fontSize: Type.title.fontSize,
     minHeight: 53,
     paddingHorizontal: 8,
     paddingVertical: 11,
@@ -550,11 +550,11 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
     marginTop: 8,
   },
-  messageText: { flex: 1, fontSize: 12.5, lineHeight: 17 },
+  messageText: { flex: 1, ...Type.meta },
   editorButtons: { flexDirection: 'row', gap: 8, marginTop: 16 },
   editorButton: {
     alignItems: 'center',
-    borderRadius: Radius.medium,
+    borderRadius: Radius.large,
     flex: 1,
     flexDirection: 'row',
     gap: 7,
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: 14,
   },
-  editorButtonText: { fontSize: 16, fontWeight: '600' },
+  editorButtonText: { fontSize: Type.title.fontSize, fontWeight: '600' },
   removeButton: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -571,5 +571,5 @@ const styles = StyleSheet.create({
     minHeight: 46,
     marginTop: 4,
   },
-  removeText: { fontSize: 15.5 },
+  removeText: { fontSize: Type.title.fontSize },
 });

@@ -16,7 +16,7 @@ import {
 } from '@/components/md-block-row';
 import { StatusPill, ticketStatus } from '@/components/ticket-card';
 import { useRowAnchor } from '@/components/transcript-anchor';
-import { MonoFont, Radius } from '@/constants/theme';
+import { MonoFont, Radius, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { TranscriptRow } from '@/lib/session-presentation';
 import type { MarkdownStyles } from '@/md/render';
@@ -170,7 +170,7 @@ function UserBubbleInner({ message }: { message: Message }) {
           accessibilityHint="Long press to copy"
           delayLongPress={350}
           onLongPress={() => void copy()}
-          style={[styles.userBubble, { backgroundColor: theme.ticket, borderColor: theme.ticketBorder, boxShadow: theme.elevationRest }]}>
+          style={[styles.userBubble, { backgroundColor: theme.overlayStrong }]}>
           <Text selectable style={[styles.userText, { color: theme.text }]}>{content}</Text>
         </Pressable>
       ) : null}
@@ -183,7 +183,7 @@ function ChangedFilesCard({ checkpoint }: { checkpoint: Checkpoint }) {
   const keepTop = useRowAnchor();
   const [open, setOpen] = useState(false);
   return (
-    <View style={[styles.changedCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+    <View style={[styles.changedCard, { backgroundColor: theme.ticket, borderColor: theme.ticketBorder }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -327,20 +327,18 @@ const styles = StyleSheet.create({
   earlier: { alignItems: 'center', paddingVertical: 10 },
   userFrame: { alignItems: 'flex-end', gap: 6 },
   userBubble: {
-    borderRadius: Radius.large,
-    borderBottomRightRadius: 6,
-    borderWidth: 1,
+    borderRadius: Radius.panel,
+    borderBottomRightRadius: Radius.mark,
     maxWidth: '88%',
-    paddingHorizontal: 16,
-    paddingVertical: 11,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
-  userText: { fontSize: 15, lineHeight: 22 },
-  messageFooter: { fontSize: 10.5, marginTop: 10 },
+  userText: { ...Type.reading },
+  messageFooter: { fontSize: Type.meta.fontSize, marginTop: 10 },
   systemFrame: { alignItems: 'center' },
   systemMessage: {
     borderRadius: Radius.pill,
-    fontSize: 11.5,
-    lineHeight: 16,
+    ...Type.meta,
     overflow: 'hidden',
     paddingHorizontal: 11,
     paddingVertical: 5,
@@ -354,9 +352,9 @@ const styles = StyleSheet.create({
     minHeight: 28,
   },
   foldLine: { flex: 1, height: StyleSheet.hairlineWidth },
-  foldLabel: { flexShrink: 1, fontSize: 12, fontWeight: '500' },
+  foldLabel: { flexShrink: 1, fontSize: Type.meta.fontSize, fontWeight: '500' },
   changedCard: {
-    borderRadius: Radius.medium,
+    borderRadius: Radius.large,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
@@ -367,8 +365,8 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: 11,
   },
-  changedTitle: { flex: 1, fontSize: 12.5, fontWeight: '600' },
-  changedStats: { fontSize: 11.5, fontVariant: ['tabular-nums'], fontWeight: '600' },
+  changedTitle: { flex: 1, fontSize: Type.meta.fontSize, fontWeight: '600' },
+  changedStats: { fontSize: Type.meta.fontSize, fontVariant: ['tabular-nums'], fontWeight: '600' },
   changedFiles: {
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: 6,
@@ -376,7 +374,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   changedFileRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  changedFilePath: { flex: 1, fontFamily: MonoFont, fontSize: 11 },
+  changedFilePath: { flex: 1, fontFamily: MonoFont, fontSize: Type.meta.fontSize },
   workingStrip: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -384,9 +382,9 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     paddingTop: 14,
   },
-  workingText: { fontSize: 12.5, fontWeight: '500' },
-  workingElapsed: { fontSize: 12, fontVariant: ['tabular-nums'] },
+  workingText: { fontSize: Type.meta.fontSize, fontWeight: '500' },
+  workingElapsed: { fontSize: Type.meta.fontSize, fontVariant: ['tabular-nums'] },
   empty: { alignItems: 'center', paddingHorizontal: 32 },
-  emptyTitle: { fontSize: 17, fontWeight: '700', textAlign: 'center' },
-  emptyBody: { fontSize: 13.5, lineHeight: 19, marginTop: 8, textAlign: 'center' },
+  emptyTitle: { fontSize: Type.heading.fontSize, fontWeight: '600', textAlign: 'center' },
+  emptyBody: { ...Type.body, marginTop: 8, textAlign: 'center' },
 });

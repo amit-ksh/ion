@@ -38,7 +38,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppSymbol } from "@/components/app-symbol";
 import { DiffView } from "@/components/diff-view";
 import { liquidGlass } from "@/components/glass-surface";
-import { MonoFont, Radius } from "@/constants/theme";
+import { MonoFont, Radius, Type } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import {
   collectWorkspaceDiff,
@@ -825,19 +825,19 @@ const styles = StyleSheet.create({
   },
   headerIcon: {
     alignItems: "center",
-    borderRadius: Radius.small,
+    borderRadius: Radius.medium,
     height: 30,
     justifyContent: "center",
     width: 30,
   },
   headerCopy: { flex: 1, minWidth: 0 },
-  headerTitle: { fontSize: 15, fontWeight: "600" },
-  headerSubtitle: { fontSize: 11.5, marginTop: 1 },
+  headerTitle: { fontSize: Type.title.fontSize, fontWeight: "600" },
+  headerSubtitle: { fontSize: Type.meta.fontSize, marginTop: 1 },
   textButton: { justifyContent: "center", minHeight: 36, paddingHorizontal: 4 },
-  textButtonLabel: { fontSize: 14, fontWeight: "500" },
+  textButtonLabel: { fontSize: Type.body.fontSize, fontWeight: "500" },
   terminalBody: { flex: 1, minHeight: 0, position: "relative" },
   terminalStatus: {
-    borderRadius: Radius.small,
+    borderRadius: Radius.medium,
     bottom: 10,
     maxWidth: "80%",
     paddingHorizontal: 9,
@@ -845,7 +845,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 10,
   },
-  terminalStatusText: { fontSize: 11 },
+  terminalStatusText: { fontSize: Type.meta.fontSize },
   backRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -853,10 +853,10 @@ const styles = StyleSheet.create({
     minHeight: 38,
     paddingHorizontal: 15,
   },
-  backLabel: { fontSize: 14.5, fontWeight: "500" },
+  backLabel: { fontSize: Type.body.fontSize, fontWeight: "500" },
   fileContent: { paddingHorizontal: 14, paddingTop: 4 },
-  fileText: { fontFamily: MonoFont, fontSize: 11.5, lineHeight: 17 },
-  truncated: { fontSize: 11, marginTop: 14 },
+  fileText: { fontFamily: MonoFont, ...Type.code },
+  truncated: { fontSize: Type.meta.fontSize, marginTop: 14 },
   fileRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -864,7 +864,7 @@ const styles = StyleSheet.create({
     minHeight: 39,
     paddingRight: 14,
   },
-  fileRowLabel: { flex: 1, fontSize: 13.5 },
+  fileRowLabel: { flex: 1, fontSize: Type.body.fontSize },
   reviewControls: {
     alignItems: "center",
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -875,18 +875,18 @@ const styles = StyleSheet.create({
   },
   sourceButton: {
     alignItems: "center",
-    borderRadius: Radius.small,
+    borderRadius: Radius.medium,
     flexDirection: "row",
     gap: 8,
     minHeight: 32,
     paddingHorizontal: 10,
   },
-  sourceLabel: { fontSize: 13, fontWeight: "500" },
-  reviewStats: { fontSize: 11.5 },
+  sourceLabel: { fontSize: Type.body.fontSize, fontWeight: "500" },
+  reviewStats: { fontSize: Type.meta.fontSize },
   reviewList: { paddingTop: 0 },
   contextNote: {
-    borderRadius: Radius.small,
-    fontSize: 11.5,
+    borderRadius: Radius.medium,
+    fontSize: Type.meta.fontSize,
     margin: 12,
     padding: 9,
   },
@@ -902,7 +902,7 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: 12,
   },
-  diffPath: { flex: 1, fontSize: 12.5, fontWeight: "500" },
+  diffPath: { flex: 1, fontSize: Type.meta.fontSize, fontWeight: "500" },
   loading: {
     alignItems: "center",
     flex: 1,
@@ -910,17 +910,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
   },
-  loadingText: { fontSize: 12.5 },
+  loadingText: { fontSize: Type.meta.fontSize },
   message: {
     alignItems: "center",
     flex: 1,
     justifyContent: "center",
     padding: 28,
   },
-  messageTitle: { fontSize: 15, fontWeight: "600", textAlign: "center" },
+  messageTitle: { fontSize: Type.title.fontSize, fontWeight: "600", textAlign: "center" },
   messageDetail: {
-    fontSize: 12.5,
-    lineHeight: 18,
+    ...Type.meta,
     marginTop: 5,
     textAlign: "center",
   },

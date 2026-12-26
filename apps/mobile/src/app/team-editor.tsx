@@ -1,6 +1,6 @@
 import type { AgentProfile, ControlSnapshot, Team, TeamMember } from '@waku/client';
 import * as Crypto from 'expo-crypto';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { AutomationChoice, AutomationField, AutomationToggle } from '@/components/automation-form-controls';
@@ -12,6 +12,7 @@ import { useWorkspaceDefinition } from '@/hooks/use-workspace-definition';
 import { useTheme } from '@/hooks/use-theme';
 import { teamDraftProblem } from '@/lib/team-draft';
 import { addTeamMember, removeTeamMember, reparentTeamMember, teamParentAllowed } from '@/lib/team-graph';
+import { Type } from '@/constants/theme';
 
 export default function TeamEditor() {
   const { id, agent: initialAgent } = useLocalSearchParams<{ id?: string; agent?: string }>();
@@ -51,10 +52,10 @@ export default function TeamEditor() {
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.background }}><FlatList data={agents} keyExtractor={agent => agent.id} keyboardShouldPersistTaps="handled" style={{ backgroundColor: theme.background }} contentContainerStyle={[styles.content, { paddingTop: header + 16 }]}
     ListHeaderComponent={<View style={styles.group}>
     <ConnectionBanner />
-    <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{id ? 'Edit team' : 'New team'}</Text>
+    <Stack.Screen options={{ title: id ? 'Edit team' : 'New team' }} />
     <WorkbenchCard><AutomationField label="Name" value={name} onChangeText={setName} maxLength={160} editable={!state.busy} />
-      <AutomationField label="Objective" value={objective} onChangeText={setObjective} multiline editable={!state.busy} /></WorkbenchCard>
-    <View style={styles.sectionHeader}><Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>Agents & hierarchy</Text>
+      <AutomationField label="What is this team for?" value={objective} onChangeText={setObjective} multiline editable={!state.busy} /></WorkbenchCard>
+    <View style={styles.sectionHeader}><Text accessibilityRole="header" style={[styles.section, { color: theme.text }]}>Agents</Text>
       <WorkbenchButton label="New agent" onPress={() => router.push('/agent-editor')} disabled={state.busy} /></View>
     <TeamGraph members={members} agents={agents} selectedId={selectedAgent} onSelect={setSelectedAgent} disabled={state.busy || !state.fresh} />
     {selectedAgent && members.some(m => m.agentId === selectedAgent) && <WorkbenchCard>
@@ -73,7 +74,7 @@ export default function TeamEditor() {
     ListEmptyComponent={<WorkbenchState title="Create an agent first" detail="Then choose a lead and add agents to this team." />}
     renderItem={({ item: agent }) => {
       const member = members.find(item => item.agentId === agent.id);
-      return <WorkbenchCard key={agent.id}>
+      return <WorkbenchCard key={agent.id} dense>
         <AutomationToggle label={agent.name} value={Boolean(member)} disabled={state.busy || !state.fresh || !member && members.length >= 32}
           onChange={selected => setMembers(current => selected ? addTeamMember(current, agent.id, selectedAgent) : removeTeamMember(current, agent.id))} />
         {member && <AutomationChoice label={`${agent.name} reports to`} value={member.parentId ?? ''} disabled={state.busy || !state.fresh}
@@ -90,10 +91,10 @@ export default function TeamEditor() {
     </WorkbenchCard>}
     {problem && members.length > 0 && <Text accessibilityLiveRegion="polite" style={{ color: theme.warning }}>{problem}</Text>}
     {state.error && <Text accessibilityLiveRegion="polite" style={{ color: theme.danger }}>{state.error}</Text>}
-    {state.conflict && <Text accessibilityLiveRegion="polite" style={{ color: theme.warning }}>Workspace changed. Reload from desktop to review it. Your draft is kept until you reload.</Text>}
-    {state.conflict && <WorkbenchButton label="Reload from desktop" disabled={state.busy || state.query.isFetching} onPress={() => void state.reloadDraft(hydrateDraft)} />}
+    {state.conflict && <Text accessibilityLiveRegion="polite" style={{ color: theme.warning }}>Workspace changed. Reload the saved version to review it. Your draft is kept until you reload.</Text>}
+    {state.conflict && <WorkbenchButton label="Reload the saved version" disabled={state.busy || state.query.isFetching} onPress={() => void state.reloadDraft(hydrateDraft)} />}
     </View>} />
     <EditorFooter busy={state.busy} disabled={Boolean(problem) || !name.trim() || !objective.trim() || !state.fresh || state.busy || state.conflict} onSave={() => void save()} onClose={() => router.back()} />
     </KeyboardAvoidingView>;
 }
-const styles = StyleSheet.create({ content: { width: '100%', maxWidth: 800, alignSelf: 'center', padding: 16, gap: 16, paddingBottom: 32 }, group: { gap: 16 }, title: { fontSize: 26, fontWeight: '600' }, section: { fontSize: 17, fontWeight: '600' }, sectionHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } });
+const styles = StyleSheet.create({ content: { width: '100%', maxWidth: 800, alignSelf: 'center', padding: 16, gap: 10, paddingBottom: 32 }, group: { gap: 16 }, section: { fontSize: Type.heading.fontSize, fontWeight: '600' }, sectionHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } });

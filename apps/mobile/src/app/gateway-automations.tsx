@@ -34,6 +34,7 @@ import {
   type GatewayPairing,
 } from "@/lib/gateway-client";
 import { readGatewayPairing } from "@/lib/gateway-storage";
+import { Type, Radius } from "@/constants/theme";
 
 type Owner = AutomationOwner & { name: string };
 type Row =
@@ -707,10 +708,10 @@ const styles = StyleSheet.create({
   },
   header: { gap: 16 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  title: { fontSize: 24, lineHeight: 32, fontWeight: "600", flex: 1 },
-  heading: { fontSize: 17, lineHeight: 25, fontWeight: "600" },
-  meta: { fontSize: 14, lineHeight: 22 },
-  card: { padding: 16, borderWidth: 1, borderRadius: 12, gap: 10 },
+  title: { ...Type.page, fontWeight: "600", flex: 1 },
+  heading: { ...Type.heading, fontWeight: "600" },
+  meta: { ...Type.body },
+  card: { padding: 16, borderWidth: 1, borderRadius: Radius.large, gap: 10 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   receipt: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, gap: 6 },
 });

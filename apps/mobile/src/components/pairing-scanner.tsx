@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { parseDaemonPairingCode } from '@/lib/daemon-pairing';
 import type { DaemonProfileInput } from '@/lib/daemon-profile';
+import { Type, Radius } from '@/constants/theme';
 
 export function PairingScanButton({
   disabled,
@@ -219,7 +220,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  title: { fontSize: 24, fontWeight: '700', flexShrink: 1 },
+  title: { fontSize: Type.page.fontSize, fontWeight: '600', flexShrink: 1 },
   action: {
     minHeight: 48,
     minWidth: 48,
@@ -227,15 +228,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
-  buttonText: { fontSize: 16, fontWeight: '600' },
-  description: { fontSize: 15, lineHeight: 23, marginVertical: 16 },
+  buttonText: { fontSize: Type.title.fontSize, fontWeight: '600' },
+  description: { ...Type.title, marginVertical: 16 },
   scanButton: {
     flexDirection: 'row',
     gap: 10,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 52,
-    borderRadius: 14,
+    borderRadius: Radius.large,
     marginHorizontal: 16,
     marginBottom: 20,
     padding: 12,
@@ -244,7 +245,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 180,
     maxHeight: 480,
-    borderRadius: 24,
+    borderRadius: Radius.panel,
     overflow: 'hidden',
     backgroundColor: '#101411',
     alignItems: 'center',
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
     maxHeight: 280,
     borderWidth: 2,
     borderColor: '#c2ef68',
-    borderRadius: 20,
+    borderRadius: Radius.panel,
   },
   permission: {
     flex: 1,
@@ -268,7 +269,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: 24,
     justifyContent: 'center',
-    borderRadius: 14,
+    borderRadius: Radius.large,
   },
   feedback: { paddingHorizontal: 8 },
 });

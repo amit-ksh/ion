@@ -10,6 +10,7 @@ import { useAutomationQuery } from '@/hooks/use-automation-query';
 import { useTaskState } from '@/hooks/use-daemon-data';
 import { useTheme } from '@/hooks/use-theme';
 import { routineTime } from '@/lib/automation-api';
+import { Type, Radius } from '@/constants/theme';
 
 const VIEWS: [InboxHistoryView, string][] = [['inbox', 'Inbox'], ['unread', 'Unread'], ['acknowledged', 'Acknowledged'], ['archived', 'Archived'], ['all', 'All notifications']];
 const KINDS: [InboxKind | null, string][] = [[null, 'All types'], ['proposal', 'Proposed tasks'], ['decision', 'Decisions'], ['approval', 'Approvals'], ['question', 'Questions'], ['issue', 'Issues'], ['completed', 'Completed work'], ['artifact', 'Documents'], ['update', 'Updates']];
@@ -64,7 +65,7 @@ export default function InboxScreen() {
     if (entry.source === 'teamDecision' || entry.source === 'workspaceAction') router.push({ pathname: '/inbox-source', params: { source: entry.source, id: entry.sourceId, run: entry.runId ?? '', owner: daemon.activeProfile!.id } });
     else if (entry.source === 'automation') router.push({ pathname: '/automation/[id]', params: { id: entry.sourceId } });
     else if (entry.taskId) router.push({ pathname: '/session/[id]', params: { id: entry.taskId } });
-    else setMessage('This source is available in the desktop workspace.');
+    else setMessage('This source is available on your computer.');
   }
   function choices<T extends string | null>(values: readonly [T, string][], selected: T, change: (value: T) => void, label: string) {
     return <FlatList horizontal accessibilityLabel={label} data={values} keyExtractor={([value]) => value ?? 'all'} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}
@@ -109,8 +110,8 @@ export default function InboxScreen() {
 }
 const styles = StyleSheet.create({
   screen: { flex: 1 }, header: { paddingHorizontal: 20, gap: 12, paddingBottom: 20 },
-  filters: { gap: 6 }, filter: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 10, borderRadius: 8 },
-  title: { fontSize: 17, fontWeight: '600', lineHeight: 24 }, body: { fontSize: 14, lineHeight: 21 },
+  filters: { gap: 6 }, filter: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 10, borderRadius: Radius.medium },
+  title: { ...Type.heading, fontWeight: '600' }, body: { ...Type.body },
   row: { paddingHorizontal: 20, paddingVertical: 20, gap: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 0 }, empty: { padding: 24, fontSize: 15, lineHeight: 22 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 0 }, empty: { padding: 24, ...Type.title },
 });

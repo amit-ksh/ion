@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { MonoFont, Radius } from '@/constants/theme';
+import { Radius, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type RowPosition = 'only' | 'first' | 'middle' | 'last';
@@ -14,17 +14,17 @@ export function rowPosition(index: number, count: number): RowPosition {
 }
 
 /**
- * A dense record row (Paperclip EntityRow). Rows of one group share a single
+ * One record in a list. Rows of one group share a single
  * bordered, rounded container: each row draws its own slice of that border so
  * a virtualized list keeps one continuous frame with hairline dividers.
  */
 export function EntityRow({
   position = 'only',
   leading,
-  identifier,
   title,
   titleAccessory,
   subtitle,
+  subtitleMark,
   meta,
   trailing,
   footer,
@@ -37,11 +37,12 @@ export function EntityRow({
 }: {
   position?: RowPosition;
   leading?: ReactNode;
-  identifier?: string | null;
   title: string;
   titleAccessory?: ReactNode;
   subtitle?: string | null;
-  /** Mono metadata line under the subtitle (model, adapter, run id). */
+  /** A small brand mark before the subtitle. */
+  subtitleMark?: ReactNode;
+  /** Metadata line under the subtitle (model, adapter, run id). */
   meta?: string | null;
   trailing?: ReactNode;
   /** Full-width content under the main line (instructions, progress). */
@@ -62,33 +63,35 @@ export function EntityRow({
     {
       backgroundColor: theme.ticket,
       borderColor: theme.ticketBorder,
-      borderTopWidth: top ? 1 : 0,
-      borderBottomWidth: bottom ? 1 : 0,
-      borderTopLeftRadius: top ? Radius.medium : 0,
-      borderTopRightRadius: top ? Radius.medium : 0,
-      borderBottomLeftRadius: bottom ? Radius.medium : 0,
-      borderBottomRightRadius: bottom ? Radius.medium : 0,
-      marginBottom: bottom ? 12 : 0,
+      borderTopWidth: top ? StyleSheet.hairlineWidth : 0,
+      borderBottomWidth: bottom ? StyleSheet.hairlineWidth : 0,
+      borderTopLeftRadius: top ? Radius.large : 0,
+      borderTopRightRadius: top ? Radius.large : 0,
+      borderBottomLeftRadius: bottom ? Radius.large : 0,
+      borderBottomRightRadius: bottom ? Radius.large : 0,
+      marginBottom: bottom ? 16 : 0,
     },
   ];
-  const label = accessibilityLabel ?? [title, identifier, subtitle, meta].filter(Boolean).join(', ');
+  const label = accessibilityLabel ?? [title, subtitle, meta].filter(Boolean).join(', ');
   const main = (
     <View style={styles.main}>
       {leading ? <View style={styles.leading}>{leading}</View> : null}
       <View style={styles.copy}>
         <View style={styles.titleRow}>
-          {identifier ? <Text style={[styles.identifier, { color: theme.textTertiary }]}>{identifier}</Text> : null}
           <Text numberOfLines={1} style={[styles.title, { color: theme.text }]}>{title}</Text>
           {titleAccessory}
         </View>
-        {subtitle ? <Text numberOfLines={subtitleLines} style={[styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text> : null}
+        {subtitle ? <View style={styles.subtitleRow}>
+          {subtitleMark}
+          <Text numberOfLines={subtitleLines} style={[styles.subtitle, { color: theme.textTertiary }]}>{subtitle}</Text>
+        </View> : null}
         {meta ? <Text numberOfLines={1} style={[styles.meta, { color: theme.textTertiary }]}>{meta}</Text> : null}
       </View>
     </View>
   );
   return (
     <View style={frame}>
-      {!top && <View style={[styles.divider, { backgroundColor: theme.border }]} />}
+      {!top && <View style={[styles.divider, { backgroundColor: theme.border, marginLeft: leading ? 46 : 14 }]} />}
       <View collapsable={false} style={[styles.row, selected && { backgroundColor: theme.accentSoft }]}>
         {onPress ? (
           <Pressable
@@ -112,18 +115,19 @@ export function EntityRow({
 }
 
 const styles = StyleSheet.create({
-  frame: { borderLeftWidth: 1, borderRightWidth: 1, overflow: 'hidden' },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: 14 },
-  row: { alignItems: 'center', flexDirection: 'row', minHeight: 60, paddingRight: 4 },
-  press: { alignSelf: 'stretch', flex: 1, justifyContent: 'center', minHeight: 60, minWidth: 0, paddingLeft: 14, paddingRight: 8, paddingVertical: 10 },
+  frame: { borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  // Starts under the title, past the leading mark.
+  divider: { height: StyleSheet.hairlineWidth },
+  row: { alignItems: 'center', flexDirection: 'row', minHeight: 60 },
+  press: { alignSelf: 'stretch', flex: 1, justifyContent: 'center', minHeight: 60, minWidth: 0, paddingHorizontal: 14, paddingVertical: 11 },
   main: { alignItems: 'center', flexDirection: 'row', gap: 12 },
-  leading: { alignItems: 'center', flexShrink: 0, justifyContent: 'center' },
+  leading: { alignItems: 'center', flexShrink: 0, justifyContent: 'center', minWidth: 20 },
   copy: { flex: 1, gap: 2, minWidth: 0 },
   titleRow: { alignItems: 'center', flexDirection: 'row', gap: 8, minWidth: 0 },
-  identifier: { flexShrink: 0, fontFamily: MonoFont, fontSize: 12, fontVariant: ['tabular-nums'], lineHeight: 17 },
-  title: { flexShrink: 1, fontSize: 15, fontWeight: '500', lineHeight: 20 },
-  subtitle: { fontSize: 13, lineHeight: 18 },
-  meta: { fontFamily: MonoFont, fontSize: 11.5, lineHeight: 16 },
-  trailing: { alignItems: 'center', flexDirection: 'row', flexShrink: 0, gap: 4 },
+  title: { flexShrink: 1, ...Type.title },
+  subtitleRow: { alignItems: 'center', flexDirection: 'row', gap: 6, minWidth: 0 },
+  subtitle: { flexShrink: 1, ...Type.body },
+  meta: { ...Type.meta },
+  trailing: { alignItems: 'center', flexDirection: 'row', flexShrink: 0, gap: 2, paddingRight: 6 },
   footer: { gap: 10, paddingBottom: 14, paddingHorizontal: 14 },
 });

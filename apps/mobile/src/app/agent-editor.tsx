@@ -1,6 +1,6 @@
 import type { AgentAccess, AgentProfile, ControlSnapshot, ProviderKind, Team } from '@waku/client';
 import * as Crypto from 'expo-crypto';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 import { AutomationChoice, AutomationField, AutomationToggle } from '@/components/automation-form-controls';
@@ -13,6 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { providerLabel } from '@/lib/session-presentation';
 import { MOBILE_HARNESSES, mobileHarness } from '@/lib/mobile-capabilities';
 import { teamWithReport } from '@/lib/org-chart';
+import { Type } from '@/constants/theme';
 
 const initialAccess: AgentAccess = { workspaceRead: true, workspaceWrite: false, shell: false, network: false, appActions: [] };
 const harnesses = MOBILE_HARNESSES;
@@ -70,7 +71,7 @@ export default function AgentEditor() {
     const client = state.daemon.client;
     const where = team ? managerTeam?.name ?? 'its team' : `${lead.name}'s team`;
     try {
-      if (!client) throw new Error('Reconnect to your desktop.');
+      if (!client) throw new Error('Reconnect to your computer.');
       const response = await client.request({ type: 'loadWorkspaceControl' });
       if (response.type !== 'workspaceControl') throw new Error('Could not load the workspace.');
       const current = team ? response.snapshot.records.find((record): record is Team & { kind: 'team' } => record.kind === 'team' && record.id === team) : null;
@@ -88,45 +89,43 @@ export default function AgentEditor() {
   if (id && !original) return <WorkbenchState title="Agent unavailable" detail="It may have been removed on another device." />;
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.background }}><ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={[styles.content, { paddingTop: header + 16 }]}>
     <ConnectionBanner />
-    <View style={styles.heading}>
-      <Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{id ? 'Edit agent' : manager ? 'New subagent' : 'New agent'}</Text>
-      {manager && <Text style={[styles.note, { color: theme.textSecondary }]}>
+    <Stack.Screen options={{ title: id ? 'Edit agent' : manager ? 'New subagent' : 'New agent' }} />
+    {manager && <Text style={[styles.note, { color: theme.textSecondary }]}>
         Reports to {manager.name} in {managerTeam ? managerTeam.name : team ? 'its team' : `a new team, ${manager.name}'s team`}
-      </Text>}
-    </View>
+    </Text>}
     <WorkbenchCard>
       <AutomationField label="Name" value={name} onChangeText={setName} maxLength={160} editable={!state.busy} />
       <AutomationField label="Expertise" value={expertise} onChangeText={setExpertise} editable={!state.busy} />
-      <AutomationField label="Instructions (required)" value={instructions} onChangeText={setInstructions} multiline editable={!state.busy} />
+      <AutomationField label="What should it do?" value={instructions} onChangeText={setInstructions} multiline editable={!state.busy} />
       <AutomationField label="Expected output" value={output} onChangeText={setOutput} editable={!state.busy} />
     </WorkbenchCard>
     <WorkbenchCard>
-      <Text style={[styles.section, { color: theme.text }]}>Execution</Text>
+      <Text style={[styles.section, { color: theme.text }]}>Runs with</Text>
       <AutomationChoice label="Harness" value={provider ?? ''} disabled={state.busy}
         options={[{ value: '', label: 'Choose harness' }, ...harnesses.map(value => ({ value, label: providerLabel(value) }))]}
         onChange={value => { setProvider(value as ProviderKind || null); setModel(null); }} />
       <WorkbenchButton label={`Model: ${model ?? 'Harness default'}`} onPress={() => setPicker(true)} disabled={!mobileHarness(provider) || !state.fresh || state.busy} />
       <AutomationChoice label="Environment" value={environment} onChange={value => setEnvironment(value as typeof environment)} disabled={state.busy}
-        options={[{ value: 'local', label: 'Paired desktop' },
+        options={[{ value: 'local', label: 'Your computer' },
           ...(original?.execution.environment === 'nebiusSandbox' ? [{ value: 'nebiusSandbox', label: 'Nebius sandbox' }] : [])]} />
-      {environment !== 'local' && <Text style={{ color: theme.textSecondary }}>Runs in a Nebius sandbox. Sandbox targets are chosen on desktop.</Text>}
+      {environment !== 'local' && <Text style={{ color: theme.textSecondary }}>Runs in a Nebius sandbox. Sandbox targets are chosen on your computer.</Text>}
       <AutomationField label="Parallel tasks (1–16)" value={parallel} onChangeText={setParallel} keyboardType="number-pad" editable={!state.busy} />
     </WorkbenchCard>
     <WorkbenchCard>
-      <Text style={[styles.section, { color: theme.text }]}>Access</Text>
+      <Text style={[styles.section, { color: theme.text }]}>May</Text>
       {(['workspaceRead', 'workspaceWrite', 'shell', 'network'] as const).map(key => <AutomationToggle key={key}
-        label={{ workspaceRead: 'Read workspace', workspaceWrite: 'Write workspace', shell: 'Run shell commands', network: 'Network access' }[key]}
+        label={{ workspaceRead: 'Read files', workspaceWrite: 'Change files', shell: 'Run commands', network: 'Use the network' }[key]}
         value={access[key]} disabled={state.busy} onChange={value => setAccess({ ...access, [key]: value })} />)}
       {access.workspaceWrite && !access.workspaceRead && <Text style={{ color: theme.warning }}>Write access also requires read access.</Text>}
-      {access.appActions.length > 0 && <Text style={{ color: theme.textSecondary }}>Existing app action grants are retained. Manage individual grants on your desktop.</Text>}
+      {access.appActions.length > 0 && <Text style={{ color: theme.textSecondary }}>Existing app action grants are retained. Manage individual grants on your computer.</Text>}
     </WorkbenchCard>
     {state.error && <Text accessibilityLiveRegion="polite" style={{ color: theme.danger }}>{state.error}</Text>}
-    {state.conflict && <Text accessibilityLiveRegion="polite" style={{ color: theme.warning }}>Workspace changed. Reload from desktop to review it. Your draft is kept until you reload.</Text>}
-    {state.conflict && <WorkbenchButton label="Reload from desktop" disabled={state.busy || state.query.isFetching} onPress={() => void state.reloadDraft(hydrateDraft)} />}
+    {state.conflict && <Text accessibilityLiveRegion="polite" style={{ color: theme.warning }}>Workspace changed. Reload the saved version to review it. Your draft is kept until you reload.</Text>}
+    {state.conflict && <WorkbenchButton label="Reload the saved version" disabled={state.busy || state.query.isFetching} onPress={() => void state.reloadDraft(hydrateDraft)} />}
   </ScrollView>
     <EditorFooter busy={state.busy} disabled={!valid || !state.fresh || state.busy || state.conflict} onSave={() => void save()} onClose={() => router.back()} />
     <ModelPickerSheet visible={picker} onDismiss={() => setPicker(false)} provider={provider} model={model} providers={harnesses}
       onApply={selection => { setProvider(selection.provider); setModel(selection.model); setPicker(false); }} />
   </KeyboardAvoidingView>;
 }
-const styles = StyleSheet.create({ content: { width: '100%', maxWidth: 800, alignSelf: 'center', padding: 16, gap: 20, paddingBottom: 32 }, heading: { gap: 6 }, title: { fontSize: 26, fontWeight: '600' }, note: { fontSize: 15, lineHeight: 22 }, section: { fontSize: 17, fontWeight: '600' }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } });
+const styles = StyleSheet.create({ content: { width: '100%', maxWidth: 800, alignSelf: 'center', padding: 16, gap: 20, paddingBottom: 32 }, note: { ...Type.title }, section: { fontSize: Type.heading.fontSize, fontWeight: '600' }, actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } });

@@ -36,7 +36,7 @@ export function useAutomationQuery<T>(key: readonly unknown[], load: (client: Wa
     queryKey: ['daemon', daemon.activeProfile?.id ?? 'disconnected', 'automations', daemon.activeProfile?.address, daemon.connections, ...key],
     queryFn: async () => {
       const client = daemon.client;
-      if (!client) throw new Error('Connect to the owner daemon to refresh.');
+      if (!client) throw new Error('Connect to your computer to refresh.');
       const startedGeneration = generation.current;
       const value = await load(client);
       return { value, client, generation: startedGeneration };

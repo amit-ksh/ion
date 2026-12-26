@@ -19,7 +19,7 @@ import {
 
 import { AppSymbol } from "@/components/app-symbol";
 import { PairingScanButton } from "@/components/pairing-scanner";
-import { Radius } from "@/constants/theme";
+import { Radius, Type } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useDaemon } from "@/lib/daemon-context";
 import {
@@ -105,7 +105,7 @@ export default function DaemonEditorScreen() {
     if (!profile || removing || saving) return;
     Alert.alert(
       `Remove ${profile.name}?`,
-      "This removes the saved address and token from this device. Tasks remain on the daemon host.",
+      "This removes the saved address and token from this device. Tasks remain on that computer.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -121,7 +121,7 @@ export default function DaemonEditorScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Stack.Screen
         options={{
-          title: profile ? "Edit desktop" : "Pair desktop",
+          title: profile ? "Edit computer" : "Pair a computer",
           contentStyle: { backgroundColor: colors.background },
           headerBackVisible: false,
           headerStyle: { backgroundColor: colors.background },
@@ -183,7 +183,7 @@ export default function DaemonEditorScreen() {
           setLocalError(null);
         }} />}
         <Text style={[styles.sectionLabel, { color: colors.secondaryText }]}>
-          CONNECTION
+          Connection
         </Text>
         <View style={[styles.formGroup, { backgroundColor: colors.surface }]}>
           <View style={styles.formRow}>
@@ -191,7 +191,7 @@ export default function DaemonEditorScreen() {
               Name
             </Text>
             <TextInput
-              accessibilityLabel="Daemon name"
+              accessibilityLabel="Computer name"
               autoCapitalize="words"
               autoCorrect={false}
               editable={!saving && !removing}
@@ -218,7 +218,7 @@ export default function DaemonEditorScreen() {
             </Text>
             <TextInput
               ref={addressInput}
-              accessibilityLabel="Daemon WebSocket address"
+              accessibilityLabel="Address"
               autoCapitalize="none"
               autoCorrect={false}
               clearButtonMode="while-editing"
@@ -249,7 +249,7 @@ export default function DaemonEditorScreen() {
             </Text>
             <TextInput
               ref={tokenInput}
-              accessibilityLabel="Daemon token"
+              accessibilityLabel="Token"
               autoCapitalize="none"
               autoComplete="off"
               autoCorrect={false}
@@ -328,7 +328,7 @@ export default function DaemonEditorScreen() {
                 { color: colors.secondaryText },
               ]}
             >
-              ACTIONS
+              Actions
             </Text>
             <View
               style={[styles.formGroup, { backgroundColor: colors.surface }]}
@@ -346,15 +346,15 @@ export default function DaemonEditorScreen() {
                   <ActivityIndicator color={colors.danger} size="small" />
                 )}
                 <Text style={[styles.removeText, { color: colors.danger }]}>
-                  {removing ? "Removing…" : "Remove Daemon"}
+                  {removing ? "Removing…" : "Remove computer"}
                 </Text>
               </Pressable>
             </View>
             <Text
               style={[styles.actionFootnote, { color: colors.secondaryText }]}
             >
-              Removes the saved address and token from this device. Tasks remain
-              on the daemon host.
+              Removes the saved address and token from this phone. Your tasks stay
+              on that computer.
             </Text>
           </>
         )}
@@ -381,7 +381,7 @@ function ConnectionFootnote({
   };
   let text = profile
     ? "Leave the token blank to keep the saved credential."
-    : "Copy the address and token from ion Desktop → Settings → Daemon.";
+    : "Copy the address and token from Ion on your computer, under Settings → Daemon.";
 
   if (security === "invalid") {
     color = colors.danger;
@@ -496,7 +496,7 @@ function useNativeFormColors(): NativeFormColors {
     secondaryText: theme.textSecondary,
     separator: theme.separator,
     success: theme.success,
-    surface: theme.surface,
+    surface: theme.ticket,
     text: theme.text,
     warning: theme.warning,
   };
@@ -506,15 +506,13 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingBottom: 44, paddingTop: 24 },
   sectionLabel: {
-    fontSize: 13,
-    fontWeight: "500",
-    letterSpacing: 0.1,
+    fontSize: Type.body.fontSize,
     marginBottom: 7,
     marginHorizontal: 20,
   },
   actionsLabel: { marginTop: 28 },
   formGroup: {
-    borderRadius: Platform.select({ ios: 12, default: Radius.medium }),
+    borderRadius: Radius.large,
     marginHorizontal: 16,
     overflow: "hidden",
   },
@@ -525,10 +523,10 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
     paddingRight: 8,
   },
-  fieldLabel: { fontSize: 16, width: 82 },
+  fieldLabel: { fontSize: Type.title.fontSize, width: 82 },
   rowInput: {
     flex: 1,
-    fontSize: 16,
+    fontSize: Type.title.fontSize,
     minHeight: 55,
     paddingHorizontal: 8,
     paddingVertical: 12,
@@ -549,7 +547,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginTop: 8,
   },
-  messageText: { flex: 1, fontSize: 13, lineHeight: 18 },
+  messageText: { flex: 1, ...Type.body },
   removeRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -558,14 +556,13 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: 16,
   },
-  removeText: { fontSize: 16 },
+  removeText: { fontSize: Type.title.fontSize },
   actionFootnote: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Type.body,
     marginHorizontal: 20,
     marginTop: 8,
   },
   headerButton: { justifyContent: "center", minHeight: 44, minWidth: 44 },
-  headerButtonText: { fontSize: 16 },
-  headerButtonEmphasized: { fontWeight: "700" },
+  headerButtonText: { fontSize: Type.title.fontSize },
+  headerButtonEmphasized: { fontWeight: "600" },
 });
