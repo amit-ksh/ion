@@ -167,6 +167,7 @@ struct Two {
     there: Arc<TeamRuntime>,
     makers: Arc<Makers>,
     address: String,
+    token: String,
     shutdown: Arc<AtomicBool>,
     server: Option<JoinHandle<()>>,
     project: Uuid,
@@ -243,6 +244,7 @@ impl Two {
             there,
             makers,
             address,
+            token: "secret".into(),
             shutdown,
             server: Some(server),
             project,
@@ -261,12 +263,12 @@ impl Two {
     }
     fn home_with(&self, executor: Arc<dyn Executor>) -> Arc<TeamRuntime> {
         let mut home = runtime(&self.folder.join("home"), executor);
-        let address = self.address.clone();
+        let (address, token) = (self.address.clone(), self.token.clone());
         Arc::get_mut(&mut home).unwrap().elsewhere =
             Arc::new(Elsewhere::with(Box::new(move |_| {
                 Ok(Reached {
                     name: "Server".into(),
-                    supervisor: DaemonSupervisor::connect(&address, "secret".into())?,
+                    supervisor: DaemonSupervisor::connect(&address, token.clone())?,
                     _link: None,
                 })
             })));
@@ -601,4 +603,98 @@ fn a_real_crew_delivers_from_another_computer() {
     assert!(worked_there);
     stop(home);
     let _ = std::fs::remove_dir_all(scratch);
+}
+
+/// The same with a daemon of another operating system. Start one there with a
+/// model server under `ION_TEST_MODEL_URL` that writes `from-linux.txt`, and
+/// give its address and key.
+#[test]
+#[ignore = "Uses the daemon named in ION_TEST_DAEMON"]
+fn a_daemon_on_another_system_works_for_this_one() {
+    let setting = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("Set {name}"));
+    let (address, token) = (setting("ION_TEST_DAEMON"), setting("ION_TEST_DAEMON_TOKEN"));
+    let mut two = Two::new();
+    let there = DaemonSupervisor::connect(&address, token.clone()).unwrap();
+    let server = Uuid::new_v4();
+    let saved = there.client().request(
+        Uuid::nil(),
+        Uuid::nil(),
+        serde_json::from_value(serde_json::json!({"type":"saveModelServer","server":{
+            "id":server,"name":"Stand-in","baseUrl":setting("ION_TEST_MODEL_URL"),"hasKey":false,
+            "models":["stand-in"],"contextTokens":32768},"key":null}))
+        .unwrap(),
+    );
+    assert!(
+        matches!(saved, Ok(ResponsePayload::ModelServers { .. })),
+        "{saved:?}"
+    );
+    two.address = address;
+    two.token = token;
+    let home = two.home();
+    // Nested folders and scripts must survive the way there and back.
+    let project = two.folder.join("home/project");
+    std::fs::create_dir_all(project.join("src/ünï code")).unwrap();
+    std::fs::write(project.join("src/ünï code/a.ts"), "export {}\r\n").unwrap();
+    for arguments in [
+        &["add", "-A"][..],
+        &[
+            "-c",
+            "user.name=Ion",
+            "-c",
+            "user.email=ion@localhost",
+            "commit",
+            "-q",
+            "-m",
+            "More",
+        ],
+    ] {
+        let done = crate::command_env::plain_command("git")
+            .args(arguments)
+            .current_dir(&project)
+            .output()
+            .unwrap();
+        assert!(done.status.success(), "{done:?}");
+    }
+    let records = home.control.load().unwrap();
+    let mut agent = records
+        .records
+        .iter()
+        .find_map(|record| match record {
+            ControlRecord::Agent(agent) => Some(agent.clone()),
+            _ => None,
+        })
+        .unwrap();
+    agent.provider = ProviderKind::Nebius;
+    agent.account_id = None;
+    agent.model = Some(crate::model_servers::model_id(server, "stand-in"));
+    agent.access.workspace_write = true;
+    home.control
+        .save(records.revision, ControlRecord::Agent(agent))
+        .unwrap();
+    // Twice, so that the second time sends only what is new.
+    for round in 0..2 {
+        let id = two.add(&home);
+        two.until("it is ready to review", || {
+            let task = task(&home, id);
+            assert_ne!(task.state, BoardState::Blocked, "{task:?}");
+            task.state == BoardState::Review
+        });
+        let thread = task(&home, id).thread.unwrap();
+        let work = work_folder(&home, thread);
+        let line = std::fs::read_to_string(work.join("from-linux.txt")).unwrap();
+        println!("Round {round}, written on: {}", line.trim());
+        assert_eq!(said(&home, thread).trim(), "Written on Linux.");
+        assert!(work.join("src/ünï code/a.ts").is_file());
+        let changed = crate::command_env::plain_command("git")
+            .args(["status", "--short"])
+            .current_dir(&work)
+            .output()
+            .unwrap();
+        assert_eq!(
+            String::from_utf8_lossy(&changed.stdout).trim(),
+            "A  from-linux.txt",
+            "nothing else may differ, such as line endings"
+        );
+    }
+    stop(home);
 }

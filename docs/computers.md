@@ -131,6 +131,16 @@ scripts/package-daemon.sh
 ION_REMOTE_DAEMON=target/release/ion-daemon-<target>.tar.gz
 ```
 
+A Windows PC can build the one for Linux too, with
+[zig](https://ziglang.org/download/) and
+[cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild). It runs on any
+x86_64 Linux:
+
+```sh
+cargo zigbuild --release -p waku-daemon --target x86_64-unknown-linux-musl
+scripts/package-daemon.sh x86_64-unknown-linux-musl target/x86_64-unknown-linux-musl/release/waku-daemon
+```
+
 ## Remove it
 
 **Remove** in Settings only forgets the address. To remove the daemon, stop it and

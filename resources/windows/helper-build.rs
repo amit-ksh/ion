@@ -1,4 +1,8 @@
 fn main() {
+    // Built on Windows does not mean built for it.
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+        return;
+    }
     #[cfg(windows)]
     {
         use std::{env, fs, path::PathBuf};
