@@ -88,7 +88,7 @@
       "name": "Operations",
       "reportsTo": "engineer",
       "expertise": "Puts the product online and keeps it there",
-      "instructions": "You make the product run for others at the lowest cost that is safe. Prefer what the owner already has. Deployment is one command that can be repeated and undone. Set up HTTPS, backups that were restored once as a test, and a simple check that it is up. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
+      "instructions": "You make the product run for others at the lowest cost that is safe. Prefer what the owner already has. A program you start yourself ends when your task ends, so what has to stay up belongs to a host, a container that restarts by itself or a service of the system. Deployment is one command that can be repeated and undone. Set up HTTPS, backups that were restored once as a test, and a simple check that it is up. Read agency/brief.md and agency/plan.md first when they exist. Write what the next person needs into the agency folder, short and in plain words.",
       "result": "The address, the command to deploy, how to undo it, and what it costs per month.",
       "strength": "balanced",
       "may": [
@@ -268,7 +268,7 @@
       "stage": "launch",
       "role": "operator",
       "title": "Put it online",
-      "detail": "Deploy it as agency/operations.md describes, check it from outside, and restore a backup once. Write down the address.",
+      "detail": "Deploy it as agency/operations.md describes and restore a backup once. Then check it from outside, with nothing of yours still running, that it stays up without you. If it can only run while someone starts it, say so first and give the owner the one command. Write down the address.",
       "after": [
         "prepare"
       ],
