@@ -176,7 +176,9 @@ fn asks(agency: &Agency, board: &[BoardTask]) -> Vec<Ask> {
     for entry in &agency.tasks {
         if let Some((BoardState::Review, owner)) = state(entry) {
             let lead = owner.and_then(|owner| agency.lead_of(owner));
-            if entry.careful || agency.autonomy == Autonomy::EveryTask || lead.is_none() {
+            // The head's own work passes by itself when only careful steps ask.
+            let unled = lead.is_none() && agency.autonomy != Autonomy::OnlyCareful;
+            if entry.careful || agency.autonomy == Autonomy::EveryTask || unled {
                 asks.push(Ask::Accept(entry.task_id));
             }
         }

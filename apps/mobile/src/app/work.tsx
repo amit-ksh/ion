@@ -294,7 +294,7 @@ export default function WorkScreen() {
     <SegmentedTabs tabs={sections} value={section} counts={{ Decisions: waiting }}
       onChange={item => { setSection(item); setAfter(null); setPrevious([]); setFeedback(null); }} />
     {section === 'Teams' && <SegmentedTabs secondary tabs={teamViews} value={teamView} onChange={view => { setTeamView(view); if (view !== 'Runs') setRunTeam(null); }} />}
-    {section === 'Tasks' && <WorkbenchCard flush><WorkbenchRow label="Workflows & routines" icon={{ android: 'account_tree', web: 'account_tree' }} onPress={() => router.push('/automations')} /></WorkbenchCard>}
+    {section === 'Tasks' && <WorkbenchCard flush><WorkbenchRow label="Agency" icon={{ android: 'groups', web: 'groups' }} onPress={() => router.push('/agency')} /><WorkbenchRow label="Workflows & routines" icon={{ android: 'account_tree', web: 'account_tree' }} onPress={() => router.push('/automations')} /></WorkbenchCard>}
     {section === 'Teams' && teamView === 'Runs' && runTeam && <View style={styles.actions}>
       <Chip label={teams.find(t => t.id === runTeam)?.name ?? 'Team'} active chevron={false} icon={{ ios: 'xmark', android: 'close', web: 'close' }}
         accessibilityLabel="Show runs of every team" onPress={() => setRunTeam(null)} />

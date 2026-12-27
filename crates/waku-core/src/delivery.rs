@@ -110,10 +110,50 @@ pub(crate) fn deliver(project: &Path, work: &Path, title: &str) -> Result<Delive
     Ok(Delivery::Conflict { files })
 }
 
+pub(crate) fn head(folder: &Path) -> Result<String> {
+    text(folder, &["rev-parse", "HEAD"])
+}
+/// Files that arrived in the project since `before`.
+pub(crate) fn changed_since(project: &Path, before: &str) -> Vec<std::path::PathBuf> {
+    text(
+        project,
+        &[
+            "diff",
+            "--name-only",
+            "--relative",
+            "--diff-filter=AM",
+            before,
+            "HEAD",
+        ],
+    )
+    .unwrap_or_default()
+    .lines()
+    .map(|file| project.join(file))
+    .collect()
+}
+
+/// Free the space accepted work took: installed packages and build output in
+/// its own copy. The files themselves stay, so its conversation can go on.
+pub(crate) fn tidy(work: &Path) {
+    let cleaned = git(
+        work,
+        &["clean", "-fdXq", "-e", "!.env", "-e", "!.env.*", "--", "."],
+    );
+    if let Err(error) = cleaned {
+        eprintln!("Tidying {}: {error:#}", work.display());
+    }
+}
+
 /// Give a folder version history, which every agent needs to work safely.
 /// True when it had none.
 pub(crate) fn ensure_history(folder: &Path) -> Result<bool> {
-    if !crate::checkpoint::is_git_repository(folder) {
+    // Inside another repository, such as a home folder with its settings in
+    // Git, that history says nothing about files it does not record.
+    let recorded = || {
+        text(folder, &["rev-parse", "--show-prefix"]).is_ok_and(|prefix| prefix.is_empty())
+            || text(folder, &["ls-files", "--", "."]).is_ok_and(|files| !files.is_empty())
+    };
+    if !crate::checkpoint::is_git_repository(folder) || !recorded() {
         text(folder, &["init", "-b", "main"])?;
     }
     if git(folder, &["rev-parse", "--verify", "HEAD"])?
@@ -187,6 +227,12 @@ mod tests {
             !project.join(".env").exists(),
             "secrets stay out of history"
         );
+        // What was only installed or built there goes; settings stay.
+        fs::create_dir_all(work.join("node_modules/a")).unwrap();
+        fs::write(work.join("node_modules/a/index.js"), "1").unwrap();
+        tidy(&work);
+        assert!(!work.join("node_modules").exists());
+        assert!(work.join(".env").is_file() && work.join("map.ts").is_file());
         let count = || text(&project, &["rev-list", "--count", "HEAD"]).unwrap();
         let before = count();
         assert_eq!(
@@ -227,6 +273,23 @@ mod tests {
         fs::write(folder.0.join("index.html"), "<p>Hi</p>").unwrap();
         assert!(ensure_history(&folder.0).unwrap());
         assert!(!ensure_history(&folder.0).unwrap());
+        // A folder the outer repository ignores or does not know gets its own.
+        for name in ["build/product", "new"] {
+            let inner = folder.0.join(name);
+            fs::create_dir_all(&inner).unwrap();
+            fs::write(inner.join("app.js"), "1").unwrap();
+            assert!(ensure_history(&inner).unwrap(), "{name}");
+            assert!(inner.join(".git").exists());
+            assert_eq!(text(&inner, &["ls-files"]).unwrap(), ".gitignore\napp.js");
+        }
+        // One it records keeps the shared history.
+        let part = folder.0.join("part");
+        fs::create_dir_all(&part).unwrap();
+        fs::write(part.join("app.js"), "1").unwrap();
+        text(&folder.0, &["add", "part"]).unwrap();
+        commit_all(&part, "Part").unwrap();
+        assert!(!ensure_history(&part).unwrap());
+        assert!(!part.join(".git").exists());
         assert!(create_project(&folder.0, "Other").is_err());
     }
 }

@@ -300,12 +300,18 @@ impl TeamRuntime {
                 branch: None,
             });
         }
+        // Accepted agency work arrives on the branch that is open, so the next
+        // task has to start there. Other tasks are merged by a person.
+        let base = self
+            .control
+            .agency_of_task(claimed.task.id)?
+            .map(|_| "HEAD");
         let created = self.executor.create_worktree(
             &project,
             claimed.task.project_id,
             claimed.task.id,
             &claimed.task.title,
-            None,
+            base,
         )?;
         Ok(WorkFolder {
             path: created.path,

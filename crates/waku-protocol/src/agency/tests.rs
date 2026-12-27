@@ -163,6 +163,14 @@ fn people_who_want_to_check_everything_do_and_careful_tasks_always_ask() {
     every.board[0].state = BoardState::Review;
     assert!(every.moves(1).is_empty());
 
+    // Nobody is above the head. A person looks, unless they wanted otherwise.
+    let mut head = case(Autonomy::EveryStage);
+    head.board[0].owner = Some(head.lead);
+    head.board[0].state = BoardState::Review;
+    assert!(head.moves(1).is_empty());
+    head.agency.autonomy = Autonomy::OnlyCareful;
+    assert_eq!(head.moves(1), [Move::Review(head.id(0))]);
+
     let mut careful = case(Autonomy::OnlyCareful);
     careful.agency.tasks[0].careful = true;
     assert!(careful.moves(1).is_empty());

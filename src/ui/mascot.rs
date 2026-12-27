@@ -28,6 +28,7 @@ pub enum Mood {
     Asleep,
 }
 impl Mood {
+    #[cfg(any(test, debug_assertions))]
     pub const ALL: [Self; 6] = [
         Self::Resting,
         Self::Working,

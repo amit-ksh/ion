@@ -158,7 +158,8 @@ export function usePhoneDictation(
 
   useEffect(() => {
     mounted.current = true;
-    const status = stream.addListener(
+    // A browser has no microphone stream; there the control stays hidden.
+    const status = stream?.addListener(
       "audioStreamStatus",
       ({ isStreaming }) => {
         if (
@@ -180,7 +181,7 @@ export function usePhoneDictation(
     return () => {
       mounted.current = false;
       discard();
-      status.remove();
+      status?.remove();
       app.remove();
     };
   }, [stream]);
@@ -198,7 +199,7 @@ export function usePhoneDictation(
       return;
     if (microphoneOwner !== null)
       throw new Error("Another dictation is already using the microphone");
-    if (stream.isStreaming)
+    if (stream?.isStreaming)
       throw new Error(
         "Microphone is still active. Close and reopen this screen before recording again.",
       );

@@ -239,9 +239,20 @@ fn a_careful_task_waits_for_a_yes_every_time_it_comes_back() {
     let publish = f.task("Publish");
     assert_eq!(publish.state, BoardState::Backlog);
     assert_eq!(f.agency().asks(&f.tasks()), [publish.id]);
+    f.store
+        .connect()
+        .unwrap()
+        .execute(
+            "UPDATE ion_board_tasks SET thread=? WHERE id=?",
+            [Uuid::new_v4().to_string(), publish.id.to_string()],
+        )
+        .unwrap();
     f.store.accept_agency_task(publish.id, "", 100).unwrap();
+    assert!(f.task("Publish").thread.is_some(), "done work can be read");
     f.store.advance_agencies(4, 100 + 8 * 24 * 60 * 60).unwrap();
     assert_eq!(f.task("Publish").state, BoardState::Backlog);
+    // Last week's copy and conversation know an older project.
+    assert_eq!(f.task("Publish").thread, None);
     // The weekly work without a public side starts by itself.
     assert_eq!(f.task("Read what users say").state, BoardState::Ready);
 }

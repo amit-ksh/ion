@@ -14,11 +14,12 @@ Write release notes for the final product users receive, not the development
 history. When a feature is still unreleased, fold its fixes and refinements into
 the original feature bullet instead of adding separate entries for them.
 
-## [unreleased]
+## [0.2.0]
 
 ### Added
 
 - An agency: describe an idea, and a crew of agents researches it, designs, builds, tests and launches it, then looks after it. See who works on what, answer their questions in place, and decide how often they ask you.
+- Follow the agency from the phone: how far each product is, who works on what, and what waits for your answer.
 - Let agents work on another PC or a server. Ion sends the files, shows their words as they come and brings the changes back for you to review. The work goes on while this computer sleeps.
 - Follow a launched product: whether it is up, what it earns, what people say about it, and the posts that wait for your yes.
 - Pick up where you left off: Home lists what needs you first, with what was asked, answered and changed. **Next up** jumps to the next task that needs you, and **Focus** hides everything but the chat.

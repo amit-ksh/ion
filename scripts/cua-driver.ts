@@ -8,6 +8,13 @@ import { dirname, join, resolve } from "node:path";
 import { writeCuaSkill } from "./cua-api";
 import { prepareCuaHost } from "./cua-host";
 
+/** Windows brings its own `tar`. The one that comes with Git takes `D:` for
+ *  the name of another computer. */
+export const tar =
+  process.platform === "win32"
+    ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
+    : "tar";
+
 export const cuaVersion = "0.28.0";
 const root = resolve(import.meta.dir, "..");
 const artifacts = {
@@ -77,7 +84,7 @@ export async function prepareCuaSdk(platform = cuaPlatform()): Promise<string> {
       throw new Error("Cua SDK checksum mismatch");
     await writeFile(archive, data);
     // bsdtar ships with macOS and Windows; GNU tar handles the Linux archives.
-    await $`tar -xf ${archive} -C ${staging}`.quiet();
+    await $`${tar} -xf ${archive} -C ${staging}`.quiet();
     const unpacked = join(staging, name);
     for (const file of [library, "cua_driver_abi.h", support]) {
       if (!existsSync(join(unpacked, file)))

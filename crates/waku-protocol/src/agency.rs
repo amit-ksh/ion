@@ -369,7 +369,12 @@ impl Agency {
                     if self.autonomy != Autonomy::EveryTask
                         && !task.careful
                         && task.review.is_none()
-                        && saved.owner.and_then(|owner| self.lead_of(owner)).is_some() =>
+                        // Nobody is above the head of the agency. It has the
+                        // last word only when the owner wanted it that way.
+                        && saved.owner.is_some_and(|owner| {
+                            self.lead_of(owner).is_some()
+                                || self.autonomy == Autonomy::OnlyCareful
+                        }) =>
                 {
                     moves.push(Move::Review(saved.id));
                 }
@@ -407,7 +412,7 @@ pub struct PlannedTask {
     pub after: Vec<String>,
 }
 /// How an agent is told to list tasks, so [`planned`] can read them.
-pub const PLAN_FORMAT: &str = "End with the tasks as one block that starts with ```ion-tasks and holds a JSON list. Each has `title`, `role` (one of: ROLES), `detail` (what to do and how to tell it is done) and `after` (titles of tasks in this list that must be finished first). At most 12, each small enough to finish in one sitting.";
+pub const PLAN_FORMAT: &str = "End your answer itself, not a file, with the tasks as one block that starts with ```ion-tasks and holds a JSON list. Each has `title`, `role` (one of: ROLES), `detail` (what to do and how to tell it is done) and `after` (titles of tasks in this list that must be finished first). At most 12, as few as the work needs, each small enough to finish in one sitting. List only what has to be made. Others already have these tasks, so leave them out: OTHERS. Leave out anything that needs other people.";
 
 /// The tasks in an answer; `None` when it has no list that can be read.
 pub fn planned(answer: &str, roles: &[&str]) -> Option<Vec<PlannedTask>> {

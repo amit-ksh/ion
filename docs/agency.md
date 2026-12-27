@@ -36,6 +36,9 @@ Director
 └── Analyst
 ```
 
+On the phone, **Work → Agency** shows the same: how far the product is, what waits
+for you, and who does what.
+
 Everyone hands their work to the one they report to. A lead looks at the files,
 not only at the report, and accepts the work or sends it back with what to
 change. After two rounds you decide.
@@ -58,6 +61,10 @@ These are Claude's model families. Other agents start with the model Ion would
 choose for a new chat with your account.
 
 ## How work moves
+
+You decide how often Ion asks: at every stage, for every result, or only before it
+matters. With the last one, even the Director's plan goes ahead by itself, and
+Ion stops only at steps that are public, paid or hard to undo.
 
 | Stage | Is over when |
 | --- | --- |

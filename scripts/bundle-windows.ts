@@ -11,9 +11,12 @@
 //   CARGO_TARGET_DIR              cargo target directory (default: target)
 //   WINDOWS_CERTIFICATE           base64 Authenticode .pfx (optional)
 //   WINDOWS_CERTIFICATE_PASSWORD  password for it
+//   ION_TEST_INSTALLER            leave out the experimental computer-use helper
+//                                 and the Linux sandbox worker, for a PC that
+//                                 cannot build them. Never for a release
 //   NEMO_SPEECH_PREFIX          verified NeMo-Speech.cpp CPU install prefix
 import { $ } from "bun";
-import { bundleComputerUse } from "./cua-driver";
+import { bundleComputerUse, tar } from "./cua-driver";
 import { bundleSandboxWorker } from "./sandbox-worker";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { copyFile, cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -163,11 +166,16 @@ try {
   // itself, so the layout is what makes an extracted zip runnable in place.
   const packageDirectory = join(staging, packageDirectoryName);
   await mkdir(packageDirectory, { recursive: true });
-  await bundleComputerUse(
-    packageDirectory,
-    join(packageDirectory, "resources"),
-    "release",
-  );
+  const complete = !process.env.ION_TEST_INSTALLER;
+  if (complete) {
+    await bundleComputerUse(
+      packageDirectory,
+      join(packageDirectory, "resources"),
+      "release",
+    );
+  } else {
+    console.log("Test installer: no computer-use helper and no sandbox worker.");
+  }
   const executables = [
     ["waku.exe", "ion.exe"],
     ["waku-daemon.exe", "waku-daemon.exe"],
@@ -178,7 +186,7 @@ try {
   await bundleSpeech(packageDirectory, architecture);
   // Uploaded into the user's own Token Factory project to build its sandbox
   // image. A Linux executable, so it is not Authenticode-signed.
-  await bundleSandboxWorker(packageDirectory);
+  if (complete) await bundleSandboxWorker(packageDirectory);
   await copyFile(
     join(projectRoot, "LICENSE"),
     join(packageDirectory, "LICENSE"),
@@ -198,10 +206,10 @@ try {
     await sign(signtool, certificate, certificatePassword, [
       join(packageDirectory, "ion.exe"),
       join(packageDirectory, "waku-daemon.exe"),
-      join(packageDirectory, "waku_js_repl.exe"),
-      join(packageDirectory, "waku_computer_use.exe"),
-      join(packageDirectory, "cua_driver_sdk.dll"),
-      join(packageDirectory, "cua-driver-uia.exe"),
+      ...(complete
+        ? ["waku_js_repl.exe", "waku_computer_use.exe", "cua_driver_sdk.dll", "cua-driver-uia.exe"]
+        : []
+      ).map((name) => join(packageDirectory, name)),
     ]);
   } else {
     console.log("No WINDOWS_CERTIFICATE set; packaging unsigned binaries.");
@@ -212,7 +220,7 @@ try {
   // Windows 10 1803 and later ship bsdtar, which writes a zip when the output
   // name says so — no PowerShell, and the same one-versioned-directory layout
   // the Linux tarball uses.
-  await $`tar -a -c -f ${archive} -C ${staging} ${packageDirectoryName}`;
+  await $`${tar} -a -c -f ${archive} -C ${staging} ${packageDirectoryName}`;
   console.log(`Created ${archive}`);
 
   // The same signed daemon alone, for Windows PCs that Ion reaches over SSH.
@@ -222,7 +230,7 @@ try {
       releaseDirectory,
       "ion-daemon-x86_64-pc-windows-msvc.tar.gz",
     );
-    await $`tar -c -z -f ${daemon} -C ${packageDirectory} waku-daemon.exe`;
+    await $`${tar} -c -z -f ${daemon} -C ${packageDirectory} waku-daemon.exe`;
     const hash = new Bun.CryptoHasher("sha256")
       .update(await Bun.file(daemon).arrayBuffer())
       .digest("hex");

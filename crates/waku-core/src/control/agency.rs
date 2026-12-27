@@ -110,7 +110,8 @@ fn stage_detail(idea: &str, stage: Stage) -> String {
 #[derive(Clone, Debug)]
 pub(crate) struct ReviewJob {
     pub task: BoardTask,
-    pub lead: Uuid,
+    /// `None` for the head of the agency, whose work passes by itself.
+    pub lead: Option<Uuid>,
     pub thread: Uuid,
 }
 pub(crate) enum Verdict<'a> {
@@ -247,7 +248,18 @@ impl ControlStore {
             let mut detail = task.detail.clone();
             if task.plans.is_some() {
                 let roles: Vec<_> = plan.roles.iter().map(|role| role.role.as_str()).collect();
-                detail += &format!(" {}", PLAN_FORMAT.replace("ROLES", &roles.join(", ")));
+                let others: Vec<_> = plan
+                    .tasks
+                    .iter()
+                    .filter(|other| other.key != task.key && Some(other.stage) != task.plans)
+                    .map(|other| other.title.as_str())
+                    .collect();
+                detail += &format!(
+                    " {}",
+                    PLAN_FORMAT
+                        .replace("ROLES", &roles.join(", "))
+                        .replace("OTHERS", &others.join("; "))
+                );
             }
             add_task(
                 &tx,
@@ -361,8 +373,10 @@ impl ControlStore {
                     Move::Start(id) => set_state(&tx, id, BoardState::Ready, now)?,
                     Move::Repeat(id) => {
                         let careful = agency.task(id).is_some_and(|task| task.careful);
+                        // A new conversation in a new copy: the old one ends
+                        // where the project was back then.
                         tx.execute(
-                            "UPDATE ion_board_tasks SET feedback='It is time to do this again. Look at what changed since the last time first, and keep earlier results.',note=NULL WHERE id=?",
+                            "UPDATE ion_board_tasks SET thread=NULL,feedback='It is time to do this again. Look at what changed since the last time first, and keep earlier results.',note=NULL WHERE id=?",
                             [id.to_string()],
                         )?;
                         let state = if careful {
@@ -376,10 +390,10 @@ impl ControlStore {
                         let Some(task) = board.iter().find(|task| task.id == id).cloned() else {
                             continue;
                         };
-                        let Some(lead) = task.owner.and_then(|owner| agency.lead_of(owner)) else {
-                            continue;
-                        };
-                        if !agent_exists(&tx, lead)? {
+                        let lead = task.owner.and_then(|owner| agency.lead_of(owner));
+                        if let Some(lead) = lead
+                            && !agent_exists(&tx, lead)?
+                        {
                             block(
                                 &tx,
                                 id,
