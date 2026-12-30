@@ -1,4 +1,4 @@
-import type { AgentProfile, TeamMember } from '@waku/client';
+import type { AgentProfile, TeamMember } from '@ion/client';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';

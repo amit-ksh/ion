@@ -1,4 +1,4 @@
-import type { AgentProfile, ControlSnapshot, Team, TeamMember } from '@waku/client';
+import type { AgentProfile, ControlSnapshot, Team, TeamMember } from '@ion/client';
 import * as Crypto from 'expo-crypto';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';

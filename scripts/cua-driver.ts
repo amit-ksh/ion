@@ -1,5 +1,5 @@
 // Pinned SDK artifacts, shared by every packager and the dev watcher.
-// Only libraries/support files are bundled; Waku never runs cua-driver serve.
+// Only libraries/support files are bundled; Ion never runs cua-driver serve.
 import { $ } from "bun";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -7,6 +7,13 @@ import { cp, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { writeCuaSkill } from "./cua-api";
 import { prepareCuaHost } from "./cua-host";
+
+/** Windows brings its own `tar`. The one that comes with Git takes `D:` for
+ *  the name of another computer. */
+export const tar =
+  process.platform === "win32"
+    ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
+    : "tar";
 
 export const cuaVersion = "0.28.0";
 const root = resolve(import.meta.dir, "..");
@@ -51,7 +58,7 @@ export function cuaPlatform(
 
 export async function prepareCuaSdk(platform = cuaPlatform()): Promise<string> {
   const [checksum, library] = artifacts[platform];
-  const cacheRoot = join(root, ".waku-cache", "cua-driver", cuaVersion);
+  const cacheRoot = join(root, ".ion-cache", "cua-driver", cuaVersion);
   const destination = join(cacheRoot, platform);
   const support = platform.startsWith("windows")
     ? "cua-driver-uia.exe"
@@ -77,7 +84,7 @@ export async function prepareCuaSdk(platform = cuaPlatform()): Promise<string> {
       throw new Error("Cua SDK checksum mismatch");
     await writeFile(archive, data);
     // bsdtar ships with macOS and Windows; GNU tar handles the Linux archives.
-    await $`tar -xf ${archive} -C ${staging}`.quiet();
+    await $`${tar} -xf ${archive} -C ${staging}`.quiet();
     const unpacked = join(staging, name);
     for (const file of [library, "cua_driver_abi.h", support]) {
       if (!existsSync(join(unpacked, file)))
@@ -106,7 +113,7 @@ export async function bundleComputerUse(
   const suffix = process.platform === "win32" ? ".exe" : "";
   await mkdir(binDirectory, { recursive: true });
   await mkdir(resourcesDirectory, { recursive: true });
-  for (const file of [`waku_js_repl${suffix}`, `waku_computer_use${suffix}`]) {
+  for (const file of [`ion_js_repl${suffix}`, `ion_computer_use${suffix}`]) {
     const destination = join(binDirectory, file);
     if (resolve(target, file) !== resolve(destination))
       await cp(join(target, file), destination);
@@ -136,8 +143,8 @@ export async function bundleComputerUse(
     await cp(join(root, source!), destination);
   }
   await writeCuaSkill(
-    join(binDirectory, `waku_computer_use${suffix}`),
-    join(resourcesDirectory, "skills/waku-computer-use/SKILL.md"),
+    join(binDirectory, `ion_computer_use${suffix}`),
+    join(resourcesDirectory, "skills/ion-computer-use/SKILL.md"),
   );
 }
 

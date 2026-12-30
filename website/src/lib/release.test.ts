@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'bun:test'
 import { downloadUrl, formatSize, releases } from './release'
 
-test('unpublished, unsafe and inherited URLs stay unavailable', () => {
-  for (const value of [null, '', 'not a URL', 'D:/builds/ion.exe', '/ion.apk', 'javascript:alert(1)', 'http://example.com/ion.exe', 'https://user:token@example.com/ion.apk', 'https://releases.waku.sh/Ion.exe', 'https://waku.sh/ion.apk', 'https://localhost/ion.exe']) {
+test('unpublished and unsafe URLs stay unavailable', () => {
+  for (const value of [null, '', 'not a URL', 'D:/builds/ion.exe', '/ion.apk', 'javascript:alert(1)', 'http://example.com/ion.exe', 'https://user:token@example.com/ion.apk', 'https://localhost/ion.exe']) {
     assert.equal(downloadUrl(value), null, String(value))
   }
 })

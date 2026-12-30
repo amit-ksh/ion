@@ -1,5 +1,5 @@
 import { Directory, FileMode, type FileHandle } from "expo-file-system";
-import type { WorkflowDocument } from "@waku/client";
+import type { WorkflowDocument } from "@ion/client";
 import {
   workflowExportName,
   workflowDocumentMime,

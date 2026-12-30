@@ -61,7 +61,7 @@ impl Graph {
     }
 }
 
-impl Waku {
+impl Ion {
     pub(super) fn refresh_team_graph(&mut self) {
         let profiles = self
             .control_ui

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { WakuRpcError, type Command, type ControlSnapshot, type ResponsePayload } from '@waku/client';
+import { IonRpcError, type Command, type ControlSnapshot, type ResponsePayload } from '@ion/client';
 import { appendWorkflowStage, assignStage, setStageLoop, stageAssignee, stageLoop, cloneDefinition, definitionDraftKey, definitionForSave, newDefinition, newStage, persistDefinitionDraft, readDefinitionDraft, rebaseDefinitionDraft, removeWorkflowStage, sameDefinition, saveDefinitionDraft, type AutomationDefinition, type DefinitionDraft } from './automation-editor';
 import type { SubmissionStorage } from './automation-api';
 const ID = '00000000-0000-4000-8000-000000000001';
@@ -38,7 +38,7 @@ describe('phone definition persistence and save recovery', () => {
   });
   test('unconfirmed or conflicting response retains the same local draft and pinned revision', async () => {
     const f = fixture(); const conflicting = cloneDefinition(f.record); conflicting.name = 'Edited on desktop';
-    f.answer(async (command) => { if (command.type === 'saveWorkspaceRecord') throw new WakuRpcError('Workspace changed');
+    f.answer(async (command) => { if (command.type === 'saveWorkspaceRecord') throw new IonRpcError('Workspace changed');
       return { type: 'workspaceControl', snapshot: f.snapshot(conflicting) }; });
     await expect(f.save()).rejects.toThrow('Workspace changed'); expect(f.calls).toHaveLength(2);
     const saved = readDefinitionDraft(f.values.get(f.key)!); expect(saved.revision).toBe(7); expect(saved.record.id).toBe(ID);
@@ -55,7 +55,7 @@ describe('phone definition persistence and save recovery', () => {
     const f = fixture(); const remove = f.storage.removeItem; f.storage.removeItem = async () => { throw new Error('Phone storage failed'); };
     await expect(f.save()).rejects.toThrow('was saved'); expect(f.values.size).toBe(1);
     f.storage.removeItem = remove;
-    f.answer(async (command) => { if (command.type === 'saveWorkspaceRecord') throw new WakuRpcError('Workspace changed');
+    f.answer(async (command) => { if (command.type === 'saveWorkspaceRecord') throw new IonRpcError('Workspace changed');
       return { type: 'workspaceControl', snapshot: f.snapshot() }; });
     await f.save(); expect(f.values.size).toBe(0);
   });

@@ -1,4 +1,4 @@
-import type { ArtifactLibraryItem, WakuClient } from "@waku/client";
+import type { ArtifactLibraryItem, IonClient } from "@ion/client";
 import * as Crypto from "expo-crypto";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -23,7 +23,7 @@ export function ArtifactPdfPreview({
   document,
   current,
 }: {
-  client: WakuClient;
+  client: IonClient;
   document: ArtifactLibraryItem;
   current: () => boolean;
 }) {

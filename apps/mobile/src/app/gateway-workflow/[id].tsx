@@ -1,4 +1,4 @@
-import { portfolioId, type PortfolioQuery } from "@waku/client";
+import { portfolioId, type PortfolioQuery } from "@ion/client";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";

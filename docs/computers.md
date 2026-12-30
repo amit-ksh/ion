@@ -102,7 +102,7 @@ because updating stops the work in progress on that computer.
 Pack a daemon yourself and point the app at it:
 
 ```sh
-cargo build --release -p waku-daemon
+cargo build --release -p ion-daemon
 scripts/package-daemon.sh
 ION_REMOTE_DAEMON=target/release/ion-daemon-<target>.tar.gz
 ```
@@ -111,5 +111,5 @@ ION_REMOTE_DAEMON=target/release/ion-daemon-<target>.tar.gz
 
 **Remove** in Settings only forgets the address. To remove the daemon, stop it and
 delete `~/.local/share/ion-remote` on that computer. Its tasks are in
-`~/.local/share/Waku`, in `~/Library/Application Support/Waku` on macOS, or in
-`%LOCALAPPDATA%\Waku` on Windows.
+`~/.local/share/Ion`, in `~/Library/Application Support/Ion` on macOS, or in
+`%LOCALAPPDATA%\Ion` on Windows.

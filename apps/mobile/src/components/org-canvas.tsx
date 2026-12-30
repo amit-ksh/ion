@@ -1,4 +1,4 @@
-import type { AgentProfile, Team } from '@waku/client';
+import type { AgentProfile, Team } from '@ion/client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';

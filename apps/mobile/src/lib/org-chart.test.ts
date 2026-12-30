@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { AgentProfile, Team } from '@waku/client';
+import type { AgentProfile, Team } from '@ion/client';
 import { ORG_CHIP, ORG_NODE, orgChartLayout, teamWithReport } from './org-chart';
 
 const agent = (id: string): AgentProfile => ({

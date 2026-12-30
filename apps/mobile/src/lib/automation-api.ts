@@ -1,6 +1,6 @@
 import { assertMobileProfiles, assertMobileTeam } from './mobile-capabilities';
 import { localTimeLabel } from './time-labels';
-import { WakuRpcError, type ControlSnapshot, type AutomationRun, type CalendarSchedule, type RoutineTrigger, type StageAction, type StageCommand, type StageGate, type WorkflowTarget, type WorkflowTransition, type Command, type ResponsePayload } from '@waku/client';
+import { IonRpcError, type ControlSnapshot, type AutomationRun, type CalendarSchedule, type RoutineTrigger, type StageAction, type StageCommand, type StageGate, type WorkflowTarget, type WorkflowTransition, type Command, type ResponsePayload } from '@ion/client';
 
 export interface AutomationTransport {
   request(command: Command): Promise<ResponsePayload>;
@@ -53,7 +53,7 @@ export async function startSavedAutomation(
       catch { /* Preserve the submitted ID if recovery is unavailable. */ }
       if (confirmed?.type === 'automationRun' && confirmed.run.id === submission.id) run = confirmed.run;
       else {
-        if (cause instanceof WakuRpcError && confirmed?.type === 'automationMissing' && confirmed.id === submission.id) await storage.removeItem(key);
+        if (cause instanceof IonRpcError && confirmed?.type === 'automationMissing' && confirmed.id === submission.id) await storage.removeItem(key);
         throw cause;
       }
     }

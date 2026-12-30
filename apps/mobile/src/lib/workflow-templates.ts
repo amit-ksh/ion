@@ -1,4 +1,4 @@
-import type { ProviderKind, WakuClient, Workflow } from '@waku/client';
+import type { ProviderKind, IonClient, Workflow } from '@ion/client';
 
 /** The ready-made loops that ship with Ion, in the desktop's order. The daemon
  * owns their steps; a test keeps these names in line with its files. */
@@ -15,7 +15,7 @@ export const WORKFLOW_TEMPLATES: readonly { name: string; about: string }[] = [
 
 /** Opens a ready-made loop as an unsaved workflow. The computer first saves the
  * agents it names that do not exist yet, on this harness. */
-export async function openWorkflowTemplate(client: Pick<WakuClient, 'request'>, projectId: string, name: string, provider: ProviderKind): Promise<{ workflow: Workflow; revision: number }> {
+export async function openWorkflowTemplate(client: Pick<IonClient, 'request'>, projectId: string, name: string, provider: ProviderKind): Promise<{ workflow: Workflow; revision: number }> {
   const response = await client.request({ type: 'openWorkflow', projectId, origin: { type: 'template', name }, provider, accountId: null, model: null });
   if (response.type !== 'workflowOpened') throw new Error('Could not open this workflow. Refresh to retry.');
   return { workflow: response.workflow, revision: response.snapshot.revision };

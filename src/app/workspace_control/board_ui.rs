@@ -1,7 +1,7 @@
 //! The board: goals, tasks, who owns them and what each agent may spend. The
 //! daemon owns every fact; this page keeps one snapshot and the open editor.
 use super::*;
-use waku_client::board::*;
+use ion_client::board::*;
 
 const COLUMNS: [BoardState; 6] = [
     BoardState::Backlog,
@@ -216,7 +216,7 @@ fn read_limit(text: &str) -> Result<Option<u64>, String> {
         .ok_or_else(|| "Enter a limit as a whole number, or leave it empty".to_owned())
 }
 
-impl Waku {
+impl Ion {
     fn board_agents(&self) -> Vec<(Uuid, String)> {
         self.control_ui
             .snapshot

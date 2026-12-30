@@ -1,8 +1,8 @@
 //! Process-only pairing uses the owner's same durable ascending history feed.
 use crate::credentials::{CredentialService, GatewayApi};
 use anyhow::{Result, bail};
+use ion_client::{Command, DaemonClient, ResponsePayload};
 use uuid::Uuid;
-use waku_client::{Command, DaemonClient, ResponsePayload};
 fn authorized(api: &GatewayApi) -> Result<bool> {
     let current = CredentialService::global().gateway_api()?;
     Ok(api.same_pairing(&current) && api.has_publish_grant()?)

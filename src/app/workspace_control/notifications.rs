@@ -1,7 +1,7 @@
 //! Which system notifications the user wants. The daemon keeps the choice, so
 //! every client on it agrees.
 use super::*;
-use waku_client::inbox::NotificationPolicy;
+use ion_client::inbox::NotificationPolicy;
 
 #[derive(Default)]
 pub(super) struct NotificationUi {
@@ -19,7 +19,7 @@ fn label(policy: NotificationPolicy) -> String {
     }
 }
 
-impl Waku {
+impl Ion {
     pub(super) fn refresh_notification_policy(&mut self, cx: &mut Context<Self>) {
         self.notification_request(Rpc::LoadInbox, cx);
     }

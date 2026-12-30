@@ -1,7 +1,7 @@
 //! Model servers for Ion Agent: a program on this computer, another machine on
 //! the network, or a paid service. The daemon keeps the list and any key.
-use waku_client::Command as Rpc;
-use waku_client::model_servers::{ModelServer, ModelServerStatus, SecretText};
+use ion_client::Command as Rpc;
+use ion_client::model_servers::{ModelServer, ModelServerStatus, SecretText};
 
 use super::*;
 
@@ -68,7 +68,7 @@ fn read_context(text: &str) -> Result<Option<u64>, String> {
         .map_err(|_| tr!("model_servers.context_invalid"))
 }
 
-impl Waku {
+impl Ion {
     pub(super) fn open_model_servers(&mut self, cx: &mut Context<Self>) {
         if !self.model_servers.loaded {
             self.model_server_request(Rpc::ListModelServers, cx);
@@ -91,7 +91,7 @@ impl Waku {
                 let ui = &mut this.model_servers;
                 ui.busy = false;
                 match result {
-                    Ok(waku_client::ResponsePayload::ModelServers { servers }) => {
+                    Ok(ion_client::ResponsePayload::ModelServers { servers }) => {
                         ui.servers = servers;
                         ui.loaded = true;
                         if change {

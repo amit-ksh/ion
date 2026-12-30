@@ -13,10 +13,10 @@ const targetDir = resolve(root, process.env.CARGO_TARGET_DIR || "target");
 const executableSuffix = process.platform === "win32" ? ".exe" : "";
 const appPath = isMacOS
   ? join(targetDir, "debug/ion Debug.app")
-  : join(targetDir, `debug/waku${executableSuffix}`);
+  : join(targetDir, `debug/ion${executableSuffix}`);
 const daemonPath = join(
   targetDir,
-  `debug/waku-debug-daemon${executableSuffix}`,
+  `debug/ion-debug-daemon${executableSuffix}`,
 );
 const watchedDirectories = [
   "src",
@@ -51,12 +51,12 @@ let daemonChangeRevision = 0;
 let rebuildTimer: ReturnType<typeof setTimeout> | undefined;
 const watchers: FSWatcher[] = [];
 const hyprlandRuleKeys = [
-  "waku_dev_workspace_rule",
-  "waku_dev_background_rule",
+  "ion_dev_workspace_rule",
+  "ion_dev_background_rule",
 ] as const;
-const hyprlandSubscriptionKey = "waku_dev_window_open_subscription";
-const hyprlandLaunchArmedKey = "waku_dev_launch_armed";
-const hyprlandOwnerKey = "waku_dev_owner";
+const hyprlandSubscriptionKey = "ion_dev_window_open_subscription";
+const hyprlandLaunchArmedKey = "ion_dev_launch_armed";
+const hyprlandOwnerKey = "ion_dev_owner";
 let hyprlandRulesInstalled = false;
 let hyprlandWarningShown = false;
 
@@ -171,15 +171,15 @@ async function prepareHyprlandLaunch(): Promise<void> {
 
     if _G[workspace_key] == nil then
       _G[workspace_key] = hl.window_rule({
-        name = "waku-dev-workspace",
-        match = { initial_class = "sh[.]waku[.]dev" },
+        name = "ion-dev-workspace",
+        match = { initial_class = "sh[.]ion[.]dev" },
         workspace = ${luaString(`${hyprlandWorkspace.selector} silent`)},
       })
     end
     if _G[background_key] == nil then
       _G[background_key] = hl.window_rule({
-        name = "waku-dev-background",
-        match = { initial_class = "sh[.]waku[.]dev" },
+        name = "ion-dev-background",
+        match = { initial_class = "sh[.]ion[.]dev" },
         no_initial_focus = true,
         suppress_event = "activate activatefocus",
       })
@@ -191,7 +191,7 @@ async function prepareHyprlandLaunch(): Promise<void> {
     if _G[subscription_key] == nil then
       local anchor_selector = ${luaString(anchorSelector)}
       _G[subscription_key] = hl.on("window.open", function(window)
-        if not _G[armed_key] or window.initial_class ~= "sh.waku.dev" then
+        if not _G[armed_key] or window.initial_class ~= "io.github.amitksh.ion.dev" then
           return
         end
         _G[armed_key] = false
@@ -319,7 +319,7 @@ async function build(target: BuildTarget): Promise<boolean> {
   }
   const result = isMacOS
     ? await $`${join(root, "scripts/bundle.sh")} debug`.nothrow()
-    : await $`cargo build --package waku --bin waku --bin waku_js_repl --package waku-computer-use --bin waku_computer_use`.nothrow();
+    : await $`cargo build --package ion --bin ion --bin ion_js_repl --package ion-computer-use --bin ion_computer_use`.nothrow();
   if (result.exitCode !== 0) {
     console.error("[ion-dev] Build failed; keeping the current app open.");
     return false;
@@ -342,7 +342,7 @@ async function build(target: BuildTarget): Promise<boolean> {
 async function buildDaemon(): Promise<boolean> {
   console.log("[ion-dev] Building daemon...");
   const result =
-    await $`cargo build --package waku-daemon --features dev-binary --bin waku-debug-daemon`.nothrow();
+    await $`cargo build --package ion-daemon --features dev-binary --bin ion-debug-daemon`.nothrow();
   if (result.exitCode !== 0) {
     console.error(
       "[ion-dev] Daemon build failed; keeping the current daemon running.",
@@ -370,7 +370,7 @@ function launchApp(): ReturnType<typeof Bun.spawn> {
   const command = isMacOS ? ["open", "-n", "-W", appPath] : [appPath];
   const launchedApp = Bun.spawn(command, {
     cwd: root,
-    env: { ...process.env, WAKU_DAEMON_PATH: daemonPath },
+    env: { ...process.env, ION_DAEMON_PATH: daemonPath },
     stdout: "inherit",
     stderr: "inherit",
   });
@@ -417,8 +417,8 @@ function targetForChange(
   if (directory !== "crates" || filename === null) return "app";
   const relativePath = filename.toString().replaceAll("\\", "/");
   if (
-    relativePath.startsWith("waku-daemon/") ||
-    relativePath.startsWith("waku-core/")
+    relativePath.startsWith("ion-daemon/") ||
+    relativePath.startsWith("ion-core/")
   ) {
     return "daemon";
   }

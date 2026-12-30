@@ -2,8 +2,8 @@ import type {
   ArtifactLibraryItem,
   ArtifactLibraryPage,
   ArtifactLibraryQuery,
-  WakuClient,
-} from "@waku/client";
+  IonClient,
+} from "@ion/client";
 import {
   isTextDocumentFormat,
   MAX_DOCUMENT_TEXT_BYTES,
@@ -106,7 +106,7 @@ export function validateArtifactQuery(query: ArtifactLibraryQuery): void {
     );
 }
 export async function loadArtifactLibrary(
-  client: Pick<WakuClient, "request">,
+  client: Pick<IonClient, "request">,
   query: ArtifactLibraryQuery,
 ): Promise<ArtifactLibraryPage> {
   validateArtifactQuery(query);
@@ -193,7 +193,7 @@ function same(
 }
 /** Fixed destination, exact metadata and complete bytes. Nothing is returned before SHA matches. */
 export async function readArtifactDocument(
-  client: Pick<WakuClient, "request">,
+  client: Pick<IonClient, "request">,
   expected: ArtifactLibraryItem,
   current: () => boolean,
   digest: (bytes: Uint8Array) => Promise<string>,

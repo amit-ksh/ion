@@ -61,7 +61,7 @@ Before real login:
    email login does not specify whether the owner wants password or passwordless.
 4. Register the desktop callback `http://127.0.0.1:43891/ion/callback` and mobile
    callback `ion://auth/callback` in their respective Native clients. The mobile
-   app also retains `waku` as a compatibility scheme. These source settings are
+   app also retains `ion` as a compatibility scheme. These source settings are
    not evidence of Auth0 dashboard registration. No browser logout URL is used.
 5. Configure rotating refresh tokens and an API access-token lifetime (proposed
    15 minutes). JWT verification alone cannot immediately revoke a valid account
@@ -77,7 +77,7 @@ then:
 
 ```powershell
 $env:ION_CLOUD_PUBLIC_ORIGIN = "https://YOUR-ACTUAL-CLOUD-HOSTNAME"
-$env:ION_CLOUD_STATE_DIRECTORY = "$PWD/.waku-cache/ion-cloud-state"
+$env:ION_CLOUD_STATE_DIRECTORY = "$PWD/.ion-cache/ion-cloud-state"
 $env:ION_CLOUD_PORT = "8790"
 bun run --cwd packages/ion-cloud start
 ```

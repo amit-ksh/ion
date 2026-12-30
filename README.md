@@ -65,18 +65,18 @@ tasks at no cost. Any OpenAI-compatible service works too, with your own key. Se
 
 ## Architecture
 
-The native desktop is an RPC client of the standalone `waku-daemon` process.
-Provider sessions run in [`waku-core`](crates/waku-core), behind the
+The native desktop is an RPC client of the standalone `ion-daemon` process.
+Provider sessions run in [`ion-core`](crates/ion-core), behind the
 authenticated, versioned WebSocket contract in
-[`waku-protocol`](crates/waku-protocol). ion Desktop depends on
-[`waku-client`](crates/waku-client), not on the daemon implementation. The
+[`ion-protocol`](crates/ion-protocol). ion Desktop depends on
+[`ion-client`](crates/ion-client), not on the daemon implementation. The
 daemon owns task SQLite data, uploaded attachments, provider-native session
 forks, and all workspace filesystem and Git operations; paths returned by it
 always refer to the daemon host. The desktop retains only presentation state
 and a disposable preview cache.
 
 The browser client lives at [`apps/web`](apps/web) and uses the generated
-browser transport in [`packages/waku-client`](packages/waku-client). Its
+browser transport in [`packages/ion-client`](packages/ion-client). Its
 checked-in types are generated directly from the Rust protocol, while its
 WebSocket client implements the same handshake, request IDs, subscriptions,
 sequence deduplication, and replay cursors as the Rust client. Run
@@ -84,12 +84,12 @@ sequence deduplication, and replay cursors as the Rust client. Run
 `bun run protocol:check` to verify that generated files are current.
 
 Projectless task workspaces live on the daemon host under
-`~/.waku/projects/<date>/<slug>`. The daemon moves workspaces created by the
-older `~/.waku/<date>/<slug>` layout on first load.
+`~/.ion/projects/<date>/<slug>`. Those made before the app was renamed stay in
+`~/.waku/projects` and keep working.
 
 Configuration ownership is separate too: the Release desktop writes
-`~/.waku/app.json`, while Debug stays isolated at `temp/app.json`. Daemon
-provider and Computer Use settings live in `~/.waku/settings.json`. The
+`~/.ion/app.json`, while Debug stays isolated at `temp/app.json`. Daemon
+provider and Computer Use settings live in `~/.ion/settings.json`. The
 desktop's Settings → Daemon page can explicitly
 expose the child daemon on a fixed port, configure exact browser origins, and
 copy its stable authentication token. It remains loopback-only by default.
@@ -100,8 +100,8 @@ are therefore unavailable until the protocol gains daemon-host picker and
 terminal-stream endpoints; files, diffs, Git, skills, usage, task state, and
 attachments already use daemon RPC.
 
-Release apps bundle and sign `waku-daemon`. Development keeps the daemon at
-`target/debug/waku-debug-daemon`, allowing provider-only edits to rebuild and
+Release apps bundle and sign `ion-daemon`. Development keeps the daemon at
+`target/debug/ion-debug-daemon`, allowing provider-only edits to rebuild and
 replace the daemon without relaunching ion Debug.
 
 Internal Cargo/package names, bundle IDs, protocol keys and existing data
@@ -136,6 +136,8 @@ tasks. See the [Milestone 7 setup](docs/ai-ide-plan/14-phone-asr-cloud-execution
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and checks.
 Release maintainers should also read [RELEASING.md](RELEASING.md).
 
-## License
+## License and credit
 
 ion is licensed under the [GNU General Public License v3.0 only](LICENSE).
+It began as a fork of [Waku](https://github.com/egoist/waku) by EGOIST and has
+been changed a lot since September 2026; see the [changelog](CHANGELOG.md).

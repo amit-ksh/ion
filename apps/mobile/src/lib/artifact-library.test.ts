@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import type {
   ArtifactLibraryItem,
   ArtifactLibraryQuery,
-  WakuClient,
-} from "@waku/client";
+  IonClient,
+} from "@ion/client";
 import {
   artifactRoute,
   artifactText,
@@ -45,7 +45,7 @@ function client(reply: unknown, onRequest = () => {}) {
       onRequest();
       return reply;
     },
-  } as Pick<WakuClient, "request">;
+  } as Pick<IonClient, "request">;
 }
 const document = (selected = item, payload = bytes) => ({
   type: "artifactDocument",

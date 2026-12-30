@@ -1,8 +1,8 @@
 const DAEMON_DISCONNECT_MESSAGES = new Set([
   // Existing saved errors retain the pre-ion text after an upgrade.
-  'Waku daemon disconnected',
-  'Waku daemon is disconnected',
-  'Waku client disconnected',
+  'Ion daemon disconnected',
+  'Ion daemon is disconnected',
+  'Ion client disconnected',
   'ion daemon disconnected',
   'ion daemon is disconnected',
   'ion client disconnected',

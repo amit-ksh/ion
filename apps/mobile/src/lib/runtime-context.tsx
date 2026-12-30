@@ -10,10 +10,10 @@ import type {
   QueuedMessage,
   SequencedEvent,
   UserInputAnswer,
-} from '@waku/client';
-import { queueComposerTeam } from '@waku/client/composer-autocomplete';
-import { adoptTeamFollowUp, reduceRuntimeEvent } from '@waku/client/event-reducer';
-import { writeProviderProbeCache } from '@waku/client/provider-probe-cache';
+} from '@ion/client';
+import { queueComposerTeam } from '@ion/client/composer-autocomplete';
+import { adoptTeamFollowUp, reduceRuntimeEvent } from '@ion/client/event-reducer';
+import { writeProviderProbeCache } from '@ion/client/provider-probe-cache';
 import { providerStartBinary } from '@/lib/provider-binary';
 import * as Crypto from 'expo-crypto';
 import {

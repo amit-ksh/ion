@@ -1,4 +1,4 @@
-import type { AgentSession, SessionStatus } from '@waku/client';
+import type { AgentSession, SessionStatus } from '@ion/client';
 
 import { sessionHasStarted, sessionTimestamp } from './session-presentation';
 

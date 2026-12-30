@@ -1,4 +1,4 @@
-import type { StepInsights, Workflow, WorkflowInsights } from '@waku/client';
+import type { StepInsights, Workflow, WorkflowInsights } from '@ion/client';
 import type { SubmissionStorage } from './automation-api';
 import { cloneDefinition, definitionDraftKey, persistDefinitionDraft, readDefinitionDraft } from './automation-editor';
 

@@ -1,6 +1,6 @@
 // Generated from assets/icons/provider-*.svg (bun script in repo root).
 // Monochrome marks use fill="#000", swapped for the theme color at render.
-import type { ProviderKind } from "@waku/client";
+import type { ProviderKind } from "@ion/client";
 
 export const PROVIDER_ICON_XML: Record<ProviderKind, string> = {
   antigravity: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#000" d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg>',

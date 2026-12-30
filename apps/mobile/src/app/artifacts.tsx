@@ -18,7 +18,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { ARTIFACT_FORMATS, loadArtifactLibrary } from "@/lib/artifact-library";
 import { loadTaskState } from "@/lib/daemon-api";
 import { localTimeLabel } from "@/lib/time-labels";
-import type { WakuClient } from "@waku/client";
+import type { IonClient } from "@ion/client";
 import { Radius, Type } from "@/constants/theme";
 // Typed against the format list so a new format cannot ship without a name;
 // a missing one used to crash the Formats filter.
@@ -51,7 +51,7 @@ function Documents({ top }: { top: ReactNode }) {
     [after, setAfter] = useState<string | null>(null),
     [previous, setPrevious] = useState<(string | null)[]>([]);
   const load = useCallback(
-    async (client: WakuClient) => {
+    async (client: IonClient) => {
       const [page, directory] = await Promise.all([
         loadArtifactLibrary(client, {
           projectId: project,

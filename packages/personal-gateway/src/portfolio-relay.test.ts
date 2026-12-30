@@ -12,7 +12,7 @@ import {
 import {
   validatePortfolioQuery,
   validatePortfolioResult,
-} from "../../waku-client/src/gateway-portfolio";
+} from "../../ion-client/src/gateway-portfolio";
 const dirs: string[] = [];
 afterEach(() => {
   for (const dir of dirs.splice(0))

@@ -4,7 +4,7 @@ import type {
   GatewayRemoteExecution,
   PortfolioJob,
   PortfolioSubmission,
-} from "@waku/client";
+} from "@ion/client";
 import {
   gatewayPairingIdentity,
   remoteTaskDestination,

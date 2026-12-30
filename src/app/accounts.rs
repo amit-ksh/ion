@@ -1,8 +1,8 @@
 //! Several sign-ins for one harness: the Settings list, the choice a new task
 //! makes, and the requests behind them. The daemon owns the accounts; frames
 //! read only the snapshot kept here.
-use waku_client::Command as Rpc;
-use waku_client::accounts::{ACCOUNT_PROVIDERS, HarnessAccountStatus, HarnessAccounts};
+use ion_client::Command as Rpc;
+use ion_client::accounts::{ACCOUNT_PROVIDERS, HarnessAccountStatus, HarnessAccounts};
 
 use super::*;
 
@@ -56,7 +56,7 @@ fn suggested_name(email: Option<&str>, directory: &std::path::Path) -> String {
         .collect()
 }
 
-impl Waku {
+impl Ion {
     /// Load the list once, without holding up anything that is waiting.
     pub(super) fn ensure_accounts(&mut self, cx: &mut Context<Self>) {
         if !self.accounts.loaded {
@@ -86,7 +86,7 @@ impl Waku {
             let _ = this.update(cx, |this, cx| {
                 this.accounts.busy = false;
                 match result {
-                    Ok(waku_client::ResponsePayload::HarnessAccounts { accounts }) => {
+                    Ok(ion_client::ResponsePayload::HarnessAccounts { accounts }) => {
                         this.accounts.loaded = true;
                         this.accounts.list = accounts;
                         this.drop_missing_accounts();

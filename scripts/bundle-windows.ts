@@ -2,7 +2,7 @@
 //
 // Build and package the Windows release: a portable zip and the Inno Setup
 // installer the in-app updater re-runs silently. Mirrors bundle-linux.sh for
-// the archive half and resources/windows/waku.iss for the installer half.
+// the archive half and resources/windows/ion.iss for the installer half.
 //
 // Usage:
 //   bun scripts/bundle-windows.ts
@@ -11,16 +11,21 @@
 //   CARGO_TARGET_DIR              cargo target directory (default: target)
 //   WINDOWS_CERTIFICATE           base64 Authenticode .pfx (optional)
 //   WINDOWS_CERTIFICATE_PASSWORD  password for it
+//   ION_TEST_INSTALLER            leave out the experimental computer-use helper
+//                                 and the Linux sandbox worker, for a PC that
+//                                 cannot build them. Never for a release
+//   ION_EDITION                   one word; packs a second app with its own name
+//                                 and data that sits beside the normal one
 //   NEMO_SPEECH_PREFIX          verified NeMo-Speech.cpp CPU install prefix
 import { $ } from "bun";
-import { bundleComputerUse } from "./cua-driver";
+import { bundleComputerUse, tar } from "./cua-driver";
 import { bundleSandboxWorker } from "./sandbox-worker";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { copyFile, cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
-const packageName = "waku";
+const packageName = "ion";
 const projectRoot = resolve(import.meta.dir, "..");
 
 /** The updater picks its feed by Rust arch name, so the installer carries
@@ -148,37 +153,40 @@ if (!targetTriple || !architecture) {
   throw new Error(`Unsupported Windows target ${targetTriple ?? "(unknown)"}`);
 }
 
-const packageDirectoryName = `ion-${version}-${targetTriple}`;
+const edition = process.env.ION_EDITION?.trim();
+const fileName = edition ? `ion-${edition}` : "ion";
+const packageDirectoryName = `${fileName}-${version}-${targetTriple}`;
 const archive = join(releaseDirectory, `${packageDirectoryName}.zip`);
 const installer = join(
   releaseDirectory,
-  `ion-${version}-${architecture}-Setup.exe`,
+  `${fileName}-${version}-${architecture}-Setup.exe`,
 );
 
-await $`cargo build --locked --release --package waku --bin waku --bin waku_js_repl --package waku-daemon --bin waku-daemon --package waku-computer-use --bin waku_computer_use`;
+await $`cargo build --locked --release --package ion --bin ion --bin ion_js_repl --package ion-daemon --bin ion-daemon --package ion-computer-use --bin ion_computer_use`;
 
-const staging = await mkdtemp(join(tmpdir(), "waku-bundle-"));
+const staging = await mkdtemp(join(tmpdir(), "ion-bundle-"));
 try {
   // Both executables stay side by side: the app resolves the daemon next to
   // itself, so the layout is what makes an extracted zip runnable in place.
   const packageDirectory = join(staging, packageDirectoryName);
   await mkdir(packageDirectory, { recursive: true });
-  await bundleComputerUse(
-    packageDirectory,
-    join(packageDirectory, "resources"),
-    "release",
-  );
-  const executables = [
-    ["waku.exe", "ion.exe"],
-    ["waku-daemon.exe", "waku-daemon.exe"],
-  ] as const;
-  for (const [source, destination] of executables) {
-    await copyFile(join(releaseDirectory, source), join(packageDirectory, destination));
+  const complete = !process.env.ION_TEST_INSTALLER;
+  if (complete) {
+    await bundleComputerUse(
+      packageDirectory,
+      join(packageDirectory, "resources"),
+      "release",
+    );
+  } else {
+    console.log("Test installer: no computer-use helper and no sandbox worker.");
+  }
+  for (const name of ["ion.exe", "ion-daemon.exe"]) {
+    await copyFile(join(releaseDirectory, name), join(packageDirectory, name));
   }
   await bundleSpeech(packageDirectory, architecture);
   // Uploaded into the user's own Token Factory project to build its sandbox
   // image. A Linux executable, so it is not Authenticode-signed.
-  await bundleSandboxWorker(packageDirectory);
+  if (complete) await bundleSandboxWorker(packageDirectory);
   await copyFile(
     join(projectRoot, "LICENSE"),
     join(packageDirectory, "LICENSE"),
@@ -197,11 +205,11 @@ try {
     signtool = findSigntool();
     await sign(signtool, certificate, certificatePassword, [
       join(packageDirectory, "ion.exe"),
-      join(packageDirectory, "waku-daemon.exe"),
-      join(packageDirectory, "waku_js_repl.exe"),
-      join(packageDirectory, "waku_computer_use.exe"),
-      join(packageDirectory, "cua_driver_sdk.dll"),
-      join(packageDirectory, "cua-driver-uia.exe"),
+      join(packageDirectory, "ion-daemon.exe"),
+      ...(complete
+        ? ["ion_js_repl.exe", "ion_computer_use.exe", "cua_driver_sdk.dll", "cua-driver-uia.exe"]
+        : []
+      ).map((name) => join(packageDirectory, name)),
     ]);
   } else {
     console.log("No WINDOWS_CERTIFICATE set; packaging unsigned binaries.");
@@ -212,17 +220,17 @@ try {
   // Windows 10 1803 and later ship bsdtar, which writes a zip when the output
   // name says so — no PowerShell, and the same one-versioned-directory layout
   // the Linux tarball uses.
-  await $`tar -a -c -f ${archive} -C ${staging} ${packageDirectoryName}`;
+  await $`${tar} -a -c -f ${archive} -C ${staging} ${packageDirectoryName}`;
   console.log(`Created ${archive}`);
 
   // The same signed daemon alone, for Windows PCs that Ion reaches over SSH.
   // Windows on Arm runs the x86_64 one, so only that is published.
-  if (architecture === "x86_64") {
+  if (architecture === "x86_64" && !edition) {
     const daemon = join(
       releaseDirectory,
       "ion-daemon-x86_64-pc-windows-msvc.tar.gz",
     );
-    await $`tar -c -z -f ${daemon} -C ${packageDirectory} waku-daemon.exe`;
+    await $`${tar} -c -z -f ${daemon} -C ${packageDirectory} ion-daemon.exe`;
     const hash = new Bun.CryptoHasher("sha256")
       .update(await Bun.file(daemon).arrayBuffer())
       .digest("hex");
@@ -233,7 +241,7 @@ try {
   // The installer is what the in-app updater downloads and re-runs, so it
   // ships from the same signed staging directory as the zip.
   await rm(installer, { force: true });
-  await $`${findInnoSetupCompiler()} ${`/DAppVersion=${version}`} ${`/DArch=${architecture}`} ${`/DStageDir=${packageDirectory}`} ${`/DOutputDir=${releaseDirectory}`} ${join(projectRoot, "resources", "windows", "waku.iss")}`;
+  await $`${findInnoSetupCompiler()} ${edition ? [`/DEdition=${edition}`] : []} ${`/DAppVersion=${version}`} ${`/DArch=${architecture}`} ${`/DStageDir=${packageDirectory}`} ${`/DOutputDir=${releaseDirectory}`} ${join(projectRoot, "resources", "windows", "ion.iss")}`;
   if (!existsSync(installer)) {
     throw new Error(`ISCC did not produce ${installer}`);
   }

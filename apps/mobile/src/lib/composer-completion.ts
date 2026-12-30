@@ -3,7 +3,7 @@ import type {
   MessageAttachment,
   ProviderKind,
   SlashCommand,
-} from "@waku/client";
+} from "@ion/client";
 import {
   composerAutocompleteRows,
   detectComposerTrigger,
@@ -11,7 +11,7 @@ import {
   type ComposerAutocompleteRow,
   type ComposerTrigger,
   type ComposerReferences,
-} from "@waku/client/composer-autocomplete";
+} from "@ion/client/composer-autocomplete";
 
 export interface ComposerSelection {
   start: number;

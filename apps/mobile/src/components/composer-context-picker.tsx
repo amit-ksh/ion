@@ -1,4 +1,4 @@
-import type { ComposerAutocompleteRow } from "@waku/client/composer-autocomplete";
+import type { ComposerAutocompleteRow } from "@ion/client/composer-autocomplete";
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,

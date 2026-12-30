@@ -49,24 +49,25 @@ Turn the check off in **Settings → General → Automatic updates** — **Check
 Updates…** in the app menu still works either way.
 
 Updates come from the latest [GitHub release](https://github.com/amit-ksh/ion/releases)
-of this project. Ion 0.1.25 and older look at the original Waku project instead,
+of this project. Ion 0.1.25 and older look at the original Ion project instead,
 so install the next version by hand once; after that, updates arrive by
 themselves.
 
 Published automatic updates require an EdDSA signature, and ion refuses an
 update that does not verify against the public key built into it — so a compromised mirror or a
 tampered download cannot install anything. The preference itself lives in
-`%LOCALAPPDATA%\Waku\updater.json`.
+`%LOCALAPPDATA%\ion\updater.json`.
 
 ## Where ion keeps its data
 
-Existing data directories keep their legacy names for upgrade compatibility.
+Versions up to 0.1.25 used folders called `Waku` and `.waku`. The first start
+copies their contents here and leaves the old folders as they are.
 
 | What | Path |
 | --- | --- |
-| Tasks, sessions, transcripts | `%LOCALAPPDATA%\Waku\app.db` |
-| Attachments and blobs | `%LOCALAPPDATA%\Waku\blobs` |
-| Settings | `%USERPROFILE%\.waku\app.json` |
+| Tasks, sessions, transcripts | `%LOCALAPPDATA%\ion\app.db` |
+| Attachments and blobs | `%LOCALAPPDATA%\ion\blobs` |
+| Settings | `%USERPROFILE%\.ion\app.json` |
 
 Unpacking a new release over the old directory leaves all of it untouched.
 

@@ -1,11 +1,11 @@
 //! Human recovery uses cached RPC data; file probes and receipt parsing stay off frames.
 use super::*;
 use anyhow::Context as _;
-use std::sync::Arc;
-use waku_client::teams::{
+use ion_client::teams::{
     TeamFileRecovery, TeamRecoveryConfirmation as Confirmation, TeamRecoveryReview,
     TeamSourceChange,
 };
+use std::sync::Arc;
 #[derive(Default)]
 pub(super) struct RecoveryUi {
     pub(super) review: Option<Arc<TeamRecoveryReview>>,
@@ -103,8 +103,8 @@ fn presentation(
                 identity: format!(
                     "{} {} · image {} · project {}",
                     match c.purpose {
-                        waku_client::teams::TeamRemotePurpose::Command => "Command",
-                        waku_client::teams::TeamRemotePurpose::ModelCompletion => "Completion",
+                        ion_client::teams::TeamRemotePurpose::Command => "Command",
+                        ion_client::teams::TeamRemotePurpose::ModelCompletion => "Completion",
                     },
                     c.request_id,
                     c.image_id,
@@ -133,7 +133,7 @@ fn presentation(
         .collect();
     (files, apps, remote)
 }
-impl Waku {
+impl Ion {
     pub(super) fn clear_team_recovery(&mut self) {
         let generation = self.control_ui.recovery.generation.wrapping_add(1);
         self.control_ui.recovery = RecoveryUi {

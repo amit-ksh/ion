@@ -6,7 +6,7 @@ use crate::ui::ActivationExt;
 use crate::ui::parts::{card, empty_state};
 use crate::usage::format_tokens;
 use gpui::relative;
-use waku_client::workflow_insights::{INSIGHT_MINIMUM, StepInsights, WorkflowInsights};
+use ion_client::workflow_insights::{INSIGHT_MINIMUM, StepInsights, WorkflowInsights};
 
 const CONTENT_WIDTH: f32 = 860.0;
 
@@ -56,7 +56,7 @@ fn outcome(step: &StepInsights) -> String {
     }
 }
 
-impl Waku {
+impl Ion {
     /// Insights for one workflow, or for the one that ran last.
     pub(super) fn open_insights(&mut self, id: Option<Uuid>, cx: &mut Context<Self>) {
         let known = |id: &Uuid| {

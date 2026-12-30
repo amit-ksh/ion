@@ -188,6 +188,10 @@ daemon.status_local:
   en: Local only
 daemon.status_exposed:
   en: Exposed
+daemon.status_port_taken:
+  en: Port in use
+daemon.port_taken:
+  en: "Another app, often a second ion, uses port %{port}, so your phone cannot connect to this one. Close that app and start ion again, or choose another port in Settings."
 daemon.status_restarting:
   en: Restarting
 daemon.connection_title:
@@ -399,6 +403,8 @@ settings.local_by_default:
   en: Local by default
 settings.local_by_default_description:
   en: Projects, conversations, and settings are stored on this computer
+settings.local_elsewhere_description:
+  en: "Projects and conversations in this window are stored on %{name}. How this app looks is saved on your own computer."
 settings.local_by_default_web_description:
   en: Projects, conversations, and attachments stay on the connected daemon host. ion Web preferences stay in this browser.
 settings.automatic_updates:
@@ -414,6 +420,8 @@ providers.coding_agents:
   en: Coding agents
 providers.description:
   en: ion drives agent CLIs installed on this computer. Install or sign in with each agent's own CLI, then refresh
+providers.elsewhere_description:
+  en: "ion drives agent CLIs installed on %{name}. Install or sign in with each agent's own CLI there, then refresh"
 providers.web_description:
   en: ion drives agent CLIs installed on the daemon host. Install or sign in with each agent's own CLI, then refresh
 providers.check_failed:
@@ -1347,7 +1355,7 @@ command_scope.skill:
   en: skill
 command_scope.builtin:
   en: built-in
-command_scope.waku:
+command_scope.ion:
   en: ion
 
 skills.search:
@@ -1604,11 +1612,11 @@ session.agent_stopped_reason:
 errors.open_session:
   en: "Could not open that session: %{error}"
 errors.create_projectless_task:
-  en: "Could not create a task beneath ~/.waku/projects: %{error}"
+  en: "Could not create a task beneath ~/.ion/projects: %{error}"
 errors.save_projectless_migration:
   en: "Could not save the projectless task migration: %{error}"
 errors.move_projectless_task:
-  en: "Could not move the old projectless task beneath ~/.waku/projects: %{error}"
+  en: "Could not move the old projectless task beneath ~/.ion/projects: %{error}"
 errors.remote_host_path:
   en: This path belongs to the daemon host and cannot be opened by the desktop
 errors.change_branch:
@@ -1629,7 +1637,7 @@ errors.provider_native_cursor_unavailable:
   en: "%{provider}'s native session cursor is unavailable"
 errors.provider_native_thread_cursor_unavailable:
   en: "%{provider}'s native thread cursor is unavailable"
-errors.provider_waku_task_unavailable:
+errors.provider_ion_task_unavailable:
   en: "%{provider}'s ion task is unavailable"
 errors.provider_not_installed:
   en: "%{provider} is not installed"

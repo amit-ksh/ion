@@ -4,13 +4,13 @@ import type {
   ProviderKind,
   ReportedCommand,
   SlashCommand,
-} from "@waku/client";
+} from "@ion/client";
 import {
   detectComposerTrigger,
   mergeComposerCommands,
   type ComposerAutocompleteRow,
   type ComposerTriggerKind,
-} from "@waku/client/composer-autocomplete";
+} from "@ion/client/composer-autocomplete";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, type TextInputProps } from "react-native";
 

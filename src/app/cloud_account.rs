@@ -67,7 +67,7 @@ pub(super) enum CloudAction {
     ToggleAppActions,
 }
 
-impl Waku {
+impl Ion {
     pub(super) fn shared_inference_enabled(&self) -> bool {
         self.cloud_ui.status.signed_in
             && self

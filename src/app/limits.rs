@@ -7,7 +7,7 @@ use super::*;
 use crate::ui::ActivationExt;
 use crate::ui::parts::{Tone, button};
 use crate::usage::{PlanUsage, reset_label};
-use waku_client::usage_ledger::{UsageLedgerQuery, UsageLedgerSummary};
+use ion_client::usage_ledger::{UsageLedgerQuery, UsageLedgerSummary};
 
 /// A chat this full is worth a decision; at the second step it is urgent.
 const CONTEXT_STEPS: [f64; 2] = [CLOSE_TO_LIMIT, 95.0];
@@ -92,7 +92,7 @@ fn warning(session: &AgentSession, plan: Option<&PlanUsage>, now: i64) -> Option
         })
 }
 
-impl Waku {
+impl Ion {
     pub(super) fn plan_warning(&self, session: &AgentSession) -> Option<Warning> {
         warning(
             session,
@@ -290,12 +290,12 @@ impl Waku {
                     client.request(
                         Uuid::nil(),
                         Uuid::nil(),
-                        waku_client::Command::LoadUsageLedger { query },
+                        ion_client::Command::LoadUsageLedger { query },
                     )
                 })
                 .await;
             let _ = this.update(cx, |this, cx| {
-                if let Ok(waku_client::ResponsePayload::UsageLedger { page }) = result {
+                if let Ok(ion_client::ResponsePayload::UsageLedger { page }) = result {
                     this.limits.tasks.insert(id, page.summary);
                     cx.notify();
                 }

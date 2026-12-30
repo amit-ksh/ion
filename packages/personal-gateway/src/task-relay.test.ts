@@ -73,7 +73,7 @@ test('unknown resolutions are publisher/runtime scoped and retries write no rows
 });
 
 test('task feed and claimed commands survive restart without replay', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'waku-task-relay-'));
+  const directory = mkdtempSync(join(tmpdir(), 'ion-task-relay-'));
   const path = join(directory, 'state.sqlite');
   let relay = new DurableTaskRelay(path, () => 1234);
   try {
@@ -109,7 +109,7 @@ test('task feed and claimed commands survive restart without replay', () => {
 });
 
 test('a changed runtime rejects queued controls before dispatch', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'waku-task-relay-'));
+  const directory = mkdtempSync(join(tmpdir(), 'ion-task-relay-'));
   const relay = new DurableTaskRelay(join(directory, 'state.sqlite'));
   try {
     relay.publishTask(task, publisherId);
@@ -125,7 +125,7 @@ test('a changed runtime rejects queued controls before dispatch', () => {
 });
 
 test('publisher reconciliation removes deleted tasks and rejects queued controls', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'waku-task-relay-'));
+  const directory = mkdtempSync(join(tmpdir(), 'ion-task-relay-'));
   const relay = new DurableTaskRelay(join(directory, 'state.sqlite'));
   try {
     relay.publishTask(task, publisherId);
@@ -144,7 +144,7 @@ test('publisher reconciliation removes deleted tasks and rejects queued controls
 });
 
 test('exact provider permission and question snapshots gate phone commands', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'waku-task-relay-'));
+  const directory = mkdtempSync(join(tmpdir(), 'ion-task-relay-'));
   const relay = new DurableTaskRelay(join(directory, 'state.sqlite'), () => 5_000);
   try {
     relay.publishTask({ ...task, status: 'waiting' }, publisherId);
@@ -193,7 +193,7 @@ test('exact provider permission and question snapshots gate phone commands', () 
 });
 
 test('event IDs stay deduplicated after feed pruning and restart', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'waku-task-relay-'));
+  const directory = mkdtempSync(join(tmpdir(), 'ion-task-relay-'));
   const path = join(directory, 'state.sqlite');
   let relay = new DurableTaskRelay(path);
   try {
@@ -214,7 +214,7 @@ test('event IDs stay deduplicated after feed pruning and restart', () => {
 });
 
 test('computer target stays scoped to the owning runtime and clears when it ends', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'waku-task-relay-'));
+  const directory = mkdtempSync(join(tmpdir(), 'ion-task-relay-'));
   const relay = new DurableTaskRelay(join(directory, 'state.sqlite'));
   try {
     relay.publishTask(task, publisherId);
@@ -232,7 +232,7 @@ test('computer target stays scoped to the owning runtime and clears when it ends
 });
 
 test('claimed task controls retain publisher ownership after the task leaves the mirror', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'waku-task-relay-'));
+  const directory = mkdtempSync(join(tmpdir(), 'ion-task-relay-'));
   const relay = new DurableTaskRelay(join(directory, 'state.sqlite'));
   try {
     relay.publishTask(task, publisherId);
@@ -245,7 +245,7 @@ test('claimed task controls retain publisher ownership after the task leaves the
 });
 
 test('legacy command migration derives an existing task owner and keeps unknown orphan ownership closed', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'waku-task-relay-')); const path = join(directory,'state.sqlite');
+  const directory = mkdtempSync(join(tmpdir(), 'ion-task-relay-')); const path = join(directory,'state.sqlite');
   const commandId = '99999999-9999-4999-8999-999999999999'; const orphanId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const db = new Database(path);
   db.run('CREATE TABLE relay_tasks (id TEXT PRIMARY KEY, body TEXT NOT NULL, updated_at INTEGER NOT NULL, published_at INTEGER NOT NULL, publisher_id TEXT NOT NULL)');

@@ -1,8 +1,8 @@
 //! Cached, virtualized source review. RPC and filesystem work stay off frames.
 use super::*;
 use crate::model::{ActivityFileChange, ActivityFileChangeStatus};
+use ion_client::teams::{TeamIntegrationStatus, TeamSourceChange};
 use std::sync::Arc;
-use waku_client::teams::{TeamIntegrationStatus, TeamSourceChange};
 
 pub(super) struct SourceChangeRow {
     change: TeamSourceChange,
@@ -108,7 +108,7 @@ pub(super) fn presentation(changes: &[TeamSourceChange]) -> Vec<Arc<SourceChange
         })
         .collect()
 }
-impl Waku {
+impl Ion {
     pub(super) fn clear_team_integration(&mut self) {
         self.control_ui.integration_generation += 1;
         self.control_ui.integration = None;
@@ -492,7 +492,7 @@ mod tests {
                 change.clone()
             })
             .collect();
-        let review = waku_client::teams::TeamIntegration {
+        let review = ion_client::teams::TeamIntegration {
             id: Uuid::new_v4(),
             run_id: Uuid::new_v4(),
             revision: 1,

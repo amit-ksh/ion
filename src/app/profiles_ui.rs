@@ -1,5 +1,5 @@
 //! Profiles: switching who you work as, and the page that manages them. What a
-//! profile remembers lives in `waku_client::profiles`; this keeps the task that
+//! profile remembers lives in `ion_client::profiles`; this keeps the task that
 //! has not started yet in step, and shows how much room each sign-in has left.
 use super::home_overview::CLOSE_TO_LIMIT;
 use super::settings::{settings_group, settings_row};
@@ -8,8 +8,8 @@ use super::*;
 use crate::ui::ActivationExt;
 use crate::ui::parts::{Tone, button};
 use crate::usage::reset_label;
-use waku_client::accounts::ACCOUNT_PROVIDERS;
-use waku_client::profiles::{NameProblem, Profiles, TaskDefaults, WorkProfile};
+use ion_client::accounts::ACCOUNT_PROVIDERS;
+use ion_client::profiles::{NameProblem, Profiles, TaskDefaults, WorkProfile};
 
 pub(super) struct ProfilesUi {
     name: Entity<TextInput>,
@@ -63,7 +63,7 @@ fn mark(name: &str, size: f32, active: bool, theme: &Theme) -> Div {
     .child(SharedString::from(Profiles::initials(name)))
 }
 
-impl Waku {
+impl Ion {
     /// The sign-ins whose limits are worth knowing, beside each harness's own.
     pub(super) fn profile_plan_keys(&self) -> Vec<PlanKey> {
         self.state

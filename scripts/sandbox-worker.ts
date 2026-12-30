@@ -15,7 +15,7 @@ export async function bundleSandboxWorker(directory: string): Promise<string> {
   const targetDirectory = resolve(
     process.env.CARGO_TARGET_DIR || join(root, "target"),
   );
-  await $`cargo zigbuild --locked --release --package waku-core --bin ion-harness-worker --target ${target}`.cwd(
+  await $`cargo zigbuild --locked --release --package ion-core --bin ion-harness-worker --target ${target}`.cwd(
     root,
   );
   const built = join(targetDirectory, target, "release", "ion-harness-worker");

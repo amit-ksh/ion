@@ -20,7 +20,7 @@ export function parseDaemonPairingCode(
     } else {
       const url = new URL(data);
       if (
-        !['ion:', 'waku:'].includes(url.protocol) ||
+        url.protocol !== 'ion:' ||
         url.hostname !== 'pair' ||
         !['', '/'].includes(url.pathname) ||
         url.username ||

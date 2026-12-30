@@ -1,9 +1,9 @@
 //! Chats in tabs, and two of them side by side.
 //!
-//! [`Waku`] holds the view of one chat: its message box, scroll position,
+//! [`Ion`] holds the view of one chat: its message box, scroll position,
 //! disclosures and selection. Beside another chat, that is the side in use and
 //! the other side's view is parked here. Drawing the parked side, or an event
-//! for the chat on it, swaps the two for that moment (see [`Waku::on_side`]),
+//! for the chat on it, swaps the two for that moment (see [`Ion::on_side`]),
 //! so everything written for one open chat works for both.
 use super::sidebar::localized_session_title;
 use super::*;
@@ -84,7 +84,7 @@ impl Tabs {
     }
 }
 
-/// Everything that belongs to the view of one chat, named as in [`Waku`].
+/// Everything that belongs to the view of one chat, named as in [`Ion`].
 struct ChatSide {
     selected_session: Option<Uuid>,
     selected_project: Option<Uuid>,
@@ -181,7 +181,7 @@ impl TranscriptLists {
 }
 
 pub(super) struct Sides {
-    /// The side whose view [`Waku`] holds now: 0 on the left, 1 on the right.
+    /// The side whose view [`Ion`] holds now: 0 on the left, 1 on the right.
     active: usize,
     /// The side the user works in. It differs from `active` only while the
     /// parked side is being drawn or brought up to date.
@@ -305,7 +305,7 @@ impl Render for DraggedTab {
     }
 }
 
-impl Waku {
+impl Ion {
     fn swap_sides(&mut self) {
         macro_rules! swap {
             ($($field:ident),* $(,)?) => {
@@ -788,18 +788,18 @@ impl Waku {
         }
     }
 
-    pub(super) fn saved_tabs(&self) -> waku_client::persistence::OpenTabs {
+    pub(super) fn saved_tabs(&self) -> ion_client::persistence::OpenTabs {
         let started = |id: &Uuid| {
             self.state
                 .sessions
                 .iter()
                 .any(|session| session.id == *id && session.has_started())
         };
-        let side = |tabs: &Tabs, selected: Option<Uuid>| waku_client::persistence::OpenSide {
+        let side = |tabs: &Tabs, selected: Option<Uuid>| ion_client::persistence::OpenSide {
             tabs: tabs.open.iter().filter(|id| started(id)).copied().collect(),
             selected: selected.filter(|id| started(id)),
         };
-        waku_client::persistence::OpenTabs {
+        ion_client::persistence::OpenTabs {
             here: side(&self.tabs, self.state.selected_session),
             beside: self
                 .sides
@@ -1058,7 +1058,7 @@ impl Waku {
                 &menu,
                 move |_| {
                     let item =
-                        |label: String, run: fn(&mut Waku, Uuid, usize, &mut Context<Waku>)| {
+                        |label: String, run: fn(&mut Ion, Uuid, usize, &mut Context<Ion>)| {
                             let weak = weak.clone();
                             MenuItem::new(label, move |_, cx| {
                                 let _ = weak.update(cx, |this, cx| run(this, id, side, cx));

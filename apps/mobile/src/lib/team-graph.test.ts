@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { TeamMember } from '@waku/client';
+import type { TeamMember } from '@ion/client';
 import { teamDraftProblem } from './team-draft';
 import { TEAM_NODE_HEIGHT, TEAM_NODE_WIDTH, addTeamMember, removeTeamMember, reparentTeamMember, teamGraphLayout, teamParentAllowed } from './team-graph';
 

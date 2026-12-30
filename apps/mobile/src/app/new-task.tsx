@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ProviderKind, RuntimeMode, Team } from '@waku/client';
-import { teamReference } from '@waku/client/composer-autocomplete';
+import type { ProviderKind, RuntimeMode, Team } from '@ion/client';
+import { teamReference } from '@ion/client/composer-autocomplete';
 import {
   rememberedModelTraits,
   rememberComposerSession,
   type ComposerPreferences,
-} from '@waku/client/composer-preferences';
+} from '@ion/client/composer-preferences';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';

@@ -1,4 +1,4 @@
-import type { AgentSession } from '@waku/client';
+import type { AgentSession } from '@ion/client';
 import { router } from 'expo-router';
 
 import { EntityRow, type RowPosition } from './entity-row';

@@ -29,9 +29,9 @@ describe('isDaemonDisconnectError', () => {
     expect(isDaemonDisconnectError(new Error('ion daemon disconnected'))).toBe(true);
     expect(isDaemonDisconnectError('ion daemon is disconnected')).toBe(true);
     expect(isDaemonDisconnectError('ion client disconnected')).toBe(true);
-    expect(isDaemonDisconnectError('Waku daemon disconnected')).toBe(true);
-    expect(isDaemonDisconnectError('Waku daemon is disconnected')).toBe(true);
-    expect(isDaemonDisconnectError('Waku client disconnected')).toBe(true);
+    expect(isDaemonDisconnectError('Ion daemon disconnected')).toBe(true);
+    expect(isDaemonDisconnectError('Ion daemon is disconnected')).toBe(true);
+    expect(isDaemonDisconnectError('Ion client disconnected')).toBe(true);
   });
 
   test('does not swallow a real daemon or agent error', () => {

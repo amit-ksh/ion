@@ -1,4 +1,4 @@
-import type { AgentProfile, ControlSnapshot, ProviderKind, Team } from '@waku/client';
+import type { AgentProfile, ControlSnapshot, ProviderKind, Team } from '@ion/client';
 
 // Mobile controls the user's paired desktop, which runs every harness,
 // including Nebius inference and Nebius sandbox compute for team agents.

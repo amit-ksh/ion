@@ -2,7 +2,7 @@ plugins {
   id 'com.android.library'
   id 'expo-module-gradle-plugin'
 }
-group = 'sh.waku.mobile'
+group = 'io.github.amitksh.ion.mobile'
 version = '1.0.0'
 android {
   namespace "expo.modules.iondocument"

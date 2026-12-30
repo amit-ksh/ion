@@ -8,7 +8,7 @@ import {
   type PortfolioQuery,
   type PortfolioResult,
   type PortfolioSubmission,
-} from "@waku/client";
+} from "@ion/client";
 import { loadGatewayPortfolio } from "./gateway-portfolio";
 import {
   gatewayPortfolioOwners,

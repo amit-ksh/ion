@@ -9,7 +9,7 @@ import {
   type PortfolioQuery,
   type PortfolioResult,
   type WorkflowDocument,
-} from "@waku/client";
+} from "@ion/client";
 import {
   GATEWAY_PDF_CHUNK,
   GATEWAY_PDF_WINDOW,

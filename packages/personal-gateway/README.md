@@ -43,18 +43,18 @@ Create a private directory for the database and a JSON allowlist, for example:
 ]
 ```
 
-Set `WAKU_GATEWAY_DB` to a database path inside that directory,
-`WAKU_GATEWAY_ALLOWLIST` to the JSON file, and
-`WAKU_GATEWAY_OWNER_TOKEN_FILE` to a file containing a fresh random URL-safe
+Set `ION_GATEWAY_DB` to a database path inside that directory,
+`ION_GATEWAY_ALLOWLIST` to the JSON file, and
+`ION_GATEWAY_OWNER_TOKEN_FILE` to a file containing a fresh random URL-safe
 token of at least 32 characters. Keep the file owner-only. Then run
 `bun packages/personal-gateway/src/main.ts` from the
 repository root. The default listener is `127.0.0.1:8787`. Non-loopback binding
-requires both `WAKU_GATEWAY_TLS_KEY` and `WAKU_GATEWAY_TLS_CERT`. The private
-key file and database directory must be owner-only on Linux. `WAKU_GATEWAY_HOST` and
-`WAKU_GATEWAY_PORT` override the bind address.
+requires both `ION_GATEWAY_TLS_KEY` and `ION_GATEWAY_TLS_CERT`. The private
+key file and database directory must be owner-only on Linux. `ION_GATEWAY_HOST` and
+`ION_GATEWAY_PORT` override the bind address.
 
 Optionally mount a scoped Composio project key file from the gateway host's
-secret manager and set `WAKU_GATEWAY_COMPOSIO_KEY_FILE` to its path. Raw tokens
+secret manager and set `ION_GATEWAY_COMPOSIO_KEY_FILE` to its path. Raw tokens
 in environment values are rejected. Account
 lookup uses `GET /api/v3.1/connected_accounts`, requiring **Connected accounts:
 Read only**. The owner-only
@@ -62,7 +62,7 @@ Read only**. The owner-only
 status, and pagination cursor. It strips Composio's credential-bearing account
 state. Without the key, that route returns `503`; no other local gateway flow
 requires it. To enable writes deliberately, also set
-`WAKU_GATEWAY_ENABLE_EXECUTION=1`. Direct tool execution uses
+`ION_GATEWAY_ENABLE_EXECUTION=1`. Direct tool execution uses
 `POST /api/v3.1/tools/execute/{tool_slug}`, requiring **Tool execution
 (Legacy): Write only** on that scoped key. The gateway sends only structured
 arguments, an explicit connected account, and the reviewed pinned version.
@@ -119,14 +119,14 @@ printf '[]\n' > "$HOME/.config/ion-gateway/allowlist.json"
 The service environment contains **paths**, never secret values:
 
 ```sh
-WAKU_GATEWAY_DB=/home/ion-gateway/.local/share/ion-gateway/state.sqlite
-WAKU_GATEWAY_ALLOWLIST=/home/ion-gateway/.config/ion-gateway/allowlist.json
-WAKU_GATEWAY_OWNER_TOKEN_FILE=/home/ion-gateway/.config/ion-gateway/owner-token
-WAKU_GATEWAY_TLS_KEY=/home/ion-gateway/.config/ion-gateway/tls-key.pem
-WAKU_GATEWAY_TLS_CERT=/home/ion-gateway/.config/ion-gateway/tls-cert.pem
-WAKU_GATEWAY_HOST=0.0.0.0
-WAKU_GATEWAY_PORT=8787
-WAKU_GATEWAY_ENABLE_EXECUTION=0
+ION_GATEWAY_DB=/home/ion-gateway/.local/share/ion-gateway/state.sqlite
+ION_GATEWAY_ALLOWLIST=/home/ion-gateway/.config/ion-gateway/allowlist.json
+ION_GATEWAY_OWNER_TOKEN_FILE=/home/ion-gateway/.config/ion-gateway/owner-token
+ION_GATEWAY_TLS_KEY=/home/ion-gateway/.config/ion-gateway/tls-key.pem
+ION_GATEWAY_TLS_CERT=/home/ion-gateway/.config/ion-gateway/tls-cert.pem
+ION_GATEWAY_HOST=0.0.0.0
+ION_GATEWAY_PORT=8787
+ION_GATEWAY_ENABLE_EXECUTION=0
 ```
 
 Run `bun packages/personal-gateway/src/main.ts` under the dedicated user,
@@ -151,10 +151,10 @@ it or approve its fingerprint, then use the separate **Execute once** control
 if appropriate. The desktop's **Check proposal status** reads the result.
 
 When a disposable Composio account is available, put its scoped key in a
-private file and set `WAKU_GATEWAY_COMPOSIO_KEY_FILE` to that path. Configure
+private file and set `ION_GATEWAY_COMPOSIO_KEY_FILE` to that path. Configure
 only exact pinned tools and connected account IDs in the allowlist. The scoped
 key needs **Connected accounts: Read only** for listing. Enable
-`WAKU_GATEWAY_ENABLE_EXECUTION=1` only for the reviewed write demonstration,
+`ION_GATEWAY_ENABLE_EXECUTION=1` only for the reviewed write demonstration,
 and include **Tool execution (Legacy): Write only** on the scoped key. A real
 tool call has not been made yet; keep this setting off until the owner checks
 the account, scopes, tool version, and write body in the console.

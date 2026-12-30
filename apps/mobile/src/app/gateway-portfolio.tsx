@@ -14,7 +14,7 @@ import {
   type ProviderKind,
   type UsageLedgerQuery,
   type UsageMoney,
-} from "@waku/client";
+} from "@ion/client";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {

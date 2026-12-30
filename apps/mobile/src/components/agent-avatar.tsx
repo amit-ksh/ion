@@ -1,4 +1,4 @@
-import type { ProviderKind } from '@waku/client';
+import type { ProviderKind } from '@ion/client';
 import { StyleSheet, View } from 'react-native';
 
 import { AppSymbol } from './app-symbol';

@@ -3,7 +3,7 @@ use gpui::{KeyBinding, actions};
 
 use super::*;
 
-actions!(waku_sidebar, [CancelSessionRename]);
+actions!(ion_sidebar, [CancelSessionRename]);
 
 const SESSION_RENAME_PARENT_CONTEXT: &str = "SessionRename";
 const SESSION_RENAME_FIELD_CONTEXT: &str = "SessionRename > TextInput";
@@ -402,7 +402,7 @@ fn reveal_sidebar_list_row(list: &ListState, rows: &[SidebarRow], index: usize) 
     }
 }
 
-impl Waku {
+impl Ion {
     pub(super) fn window_drag_region(
         &self,
         region: Stateful<Div>,
@@ -1048,7 +1048,7 @@ impl Waku {
                             .text_heading()
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(theme.text)
-                            .child("ion"),
+                            .child(crate::identity::PUBLIC_NAME),
                     )
                     .child(div().flex_1())
                     .children(self.render_profile_switcher("sidebar-profile", cx)),
@@ -1886,7 +1886,7 @@ impl Waku {
                 .child(SharedString::from(localized_session_title(session)))
                 .into_any_element()
         };
-        let waku = cx.entity().downgrade();
+        let ion = cx.entity().downgrade();
         let menu = self.menu_handle(format!("session-{session_id}"), cx);
         let row_focus = menu.trigger_focus_handle().clone();
         let keyboard_menu = menu.clone();
@@ -1988,29 +1988,29 @@ impl Waku {
                 SharedString::from(format!("session-menu-{session_id}")),
                 &menu,
                 move |_| {
-                    let rename_waku = waku.clone();
-                    let remove_waku = waku.clone();
-                    let tab_waku = waku.clone();
-                    let beside_waku = waku.clone();
+                    let rename_ion = ion.clone();
+                    let remove_ion = ion.clone();
+                    let tab_ion = ion.clone();
+                    let beside_ion = ion.clone();
                     vec![
                         MenuItem::new(tr!("tabs.open"), move |_, cx| {
-                            let _ = tab_waku
-                                .update(cx, |waku, cx| waku.open_in_new_tab(session_id, cx));
+                            let _ =
+                                tab_ion.update(cx, |ion, cx| ion.open_in_new_tab(session_id, cx));
                         }),
                         MenuItem::new(tr!("tabs.open_beside"), move |_, cx| {
-                            let _ = beside_waku
-                                .update(cx, |waku, cx| waku.open_beside(Some(session_id), cx));
+                            let _ = beside_ion
+                                .update(cx, |ion, cx| ion.open_beside(Some(session_id), cx));
                         }),
                         MenuItem::Separator,
                         MenuItem::new(tr!("common.rename"), move |window, cx| {
-                            let _ = rename_waku.update(cx, |waku, cx| {
-                                waku.begin_session_rename(session_id, window, cx);
+                            let _ = rename_ion.update(cx, |ion, cx| {
+                                ion.begin_session_rename(session_id, window, cx);
                             });
                         }),
                         MenuItem::Separator,
                         MenuItem::new(tr!("common.remove"), move |window, cx| {
-                            let _ = remove_waku.update(cx, |waku, cx| {
-                                waku.request_remove_session(session_id, window, cx)
+                            let _ = remove_ion.update(cx, |ion, cx| {
+                                ion.request_remove_session(session_id, window, cx)
                             });
                         }),
                     ]
@@ -2248,12 +2248,12 @@ impl Waku {
                         client.request(
                             Uuid::nil(),
                             Uuid::nil(),
-                            waku_client::Command::ListConnectedMobileDevices,
+                            ion_client::Command::ListConnectedMobileDevices,
                         )
                     })
                     .await;
                 let devices = match response {
-                    Ok(waku_client::ResponsePayload::ConnectedMobileDevices { devices }) => devices,
+                    Ok(ion_client::ResponsePayload::ConnectedMobileDevices { devices }) => devices,
                     _ => Vec::new(),
                 };
                 if this
@@ -2849,7 +2849,7 @@ mod tests {
 
     #[test]
     fn projectless_sidebar_projects_are_paths_under_the_workspace_root() {
-        let root = Path::new("/tmp/.waku/projects");
+        let root = Path::new("/tmp/.ion/projects");
         let projectless = Project {
             id: Uuid::from_u128(1),
             name: "Task".to_owned(),

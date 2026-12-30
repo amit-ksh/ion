@@ -25,7 +25,7 @@ MAX_TRANSFER = 256 * 1024
 MAX_STREAM = 8192
 MAX_PROJECT = 34 * 1024 * 1024
 PRIVATE = {'.git', '.ssh', '.aws', '.codex', '.agents', '.env', '.npmrc', '.pypirc',
-           'credentials.json', 'secrets.json', 'node_modules', 'target', '.waku-cache'}
+           'credentials.json', 'secrets.json', 'node_modules', 'target', '.ion-cache'}
 
 
 def relative(value):

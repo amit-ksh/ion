@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 type Json = Record<string, any>;
 const nativeHookTemplate = readFileSync(
   new URL(
-    "../../crates/waku-core/src/driver/source_teams/cursor/hook.ps1",
+    "../../crates/ion-core/src/driver/source_teams/cursor/hook.ps1",
     import.meta.url,
   ),
   "utf8",

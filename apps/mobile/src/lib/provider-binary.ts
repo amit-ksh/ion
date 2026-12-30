@@ -1,4 +1,4 @@
-import type { ProviderKind } from '@waku/client';
+import type { ProviderKind } from '@ion/client';
 
 /**
  * The binary a start request carries. Nebius is a native driver with no

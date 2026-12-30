@@ -3,7 +3,7 @@
 use super::*;
 use crate::ui::ActivationExt;
 use crate::usage::{PlanWindow, reset_label};
-use waku_client::board::{Board, BoardState, BudgetScope};
+use ion_client::board::{Board, BoardState, BudgetScope};
 
 const RETURNED_LIMIT: usize = 3;
 /// From here on a limit is worth a thought before starting something large.
@@ -73,7 +73,7 @@ fn lane(window: &PlanWindow, now: i64, theme: &Theme) -> Div {
         )
 }
 
-impl Waku {
+impl Ion {
     /// Rows for what came back from the board and what waits for a decision.
     pub(super) fn render_home_returned(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let tasks = returned(self.control_ui.board.snapshot());

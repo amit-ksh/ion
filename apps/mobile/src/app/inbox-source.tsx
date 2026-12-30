@@ -1,4 +1,4 @@
-import type { ControlRecord, TeamDecision, WorkspaceAction } from '@waku/client';
+import type { ControlRecord, TeamDecision, WorkspaceAction } from '@ion/client';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';

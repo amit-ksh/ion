@@ -1,10 +1,10 @@
 import type {
-  WakuClient,
+  IonClient,
   RemoteExecutionQuery,
   RemoteExecutionPage,
   RemoteExecutionCursor,
   RemoteExecutionKind,
-} from "@waku/client";
+} from "@ion/client";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const kinds: RemoteExecutionKind[] = ["model", "command"];
 const cursorValid = (cursor: RemoteExecutionCursor) =>
@@ -12,7 +12,7 @@ const cursorValid = (cursor: RemoteExecutionCursor) =>
 const key = (cursor: RemoteExecutionCursor) =>
   `${kinds.indexOf(cursor.kind)}:${cursor.requestId}`;
 export async function readRemoteExecutions(
-  client: Pick<WakuClient, "request">,
+  client: Pick<IonClient, "request">,
   query: RemoteExecutionQuery,
 ): Promise<RemoteExecutionPage> {
   if (

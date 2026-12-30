@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { ControlSnapshot, RoutineSchedulePreview, TeamRunLimits, WorkflowStage, WorkflowTarget, WorkflowTransition } from '@waku/client';
+import type { ControlSnapshot, RoutineSchedulePreview, TeamRunLimits, WorkflowStage, WorkflowTarget, WorkflowTransition } from '@ion/client';
 import * as Crypto from 'expo-crypto';
 import { stageWorker } from '@/lib/automation-api';
 import { Stack, router, useLocalSearchParams } from 'expo-router';

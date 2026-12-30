@@ -1,10 +1,10 @@
 import { openDatabase, type DatabaseSource, type SqlDatabase, type Binding as SQLQueryBindings } from "./database";
-import { portfolioId } from "../../waku-client/src/gateway-portfolio";
+import { portfolioId } from "../../ion-client/src/gateway-portfolio";
 import {
   validateNotificationBatch,
   type GatewayNotificationBatch,
   type PushTopic,
-} from "../../waku-client/src/gateway-notifications";
+} from "../../ion-client/src/gateway-notifications";
 import type { DurableGatewayAuthority } from "./durable-authority";
 
 const tokenPattern = /^(?:Expo|Exponent)PushToken\[[A-Za-z0-9_-]{20,256}\]$/;

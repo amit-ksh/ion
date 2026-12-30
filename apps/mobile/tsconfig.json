@@ -12,11 +12,11 @@
       "@/assets/*": [
         "./assets/*"
       ],
-      "@waku/client": [
-        "../../packages/waku-client/src/index.ts"
+      "@ion/client": [
+        "../../packages/ion-client/src/index.ts"
       ],
-      "@waku/client/*": [
-        "../../packages/waku-client/src/*"
+      "@ion/client/*": [
+        "../../packages/ion-client/src/*"
       ]
     }
   },

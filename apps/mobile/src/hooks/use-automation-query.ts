@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { WakuClient } from '@waku/client';
+import type { IonClient } from '@ion/client';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -10,7 +10,7 @@ let nextVisibilityGeneration = 0;
 
 /** Only visible, foreground screens poll. A cached owner projection never
  * enables controls until a fresh query on this connection has completed. */
-export function useAutomationQuery<T>(key: readonly unknown[], load: (client: WakuClient) => Promise<T>, options?: { poll?: boolean }) {
+export function useAutomationQuery<T>(key: readonly unknown[], load: (client: IonClient) => Promise<T>, options?: { poll?: boolean }) {
   const daemon = useDaemon();
   const [focused, setFocused] = useState(false);
   const [foreground, setForeground] = useState(AppState.currentState === 'active');

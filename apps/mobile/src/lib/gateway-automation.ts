@@ -1,4 +1,4 @@
-import type { AutomationAction, AutomationCommand, AutomationOwner, AutomationSubmission } from '@waku/client';
+import type { AutomationAction, AutomationCommand, AutomationOwner, AutomationSubmission } from '@ion/client';
 import type { SubmissionStorage } from './automation-api';
 import { gatewayAutomationCommandByKey, gatewayEnqueueAutomation, GatewayRequestError, type GatewayPairing } from './gateway-client';
 

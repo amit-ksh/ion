@@ -55,7 +55,7 @@ pub fn init(cx: &mut App) {
 pub(super) enum AutocompleteRow {
     Command(Scored<SlashCommand>),
     File(Scored<FileEntry>),
-    Team(Scored<waku_client::control::Team>),
+    Team(Scored<ion_client::control::Team>),
     App(Scored<composer_complete::ComposerApp>),
 }
 
@@ -107,7 +107,7 @@ impl AutocompleteUi {
     }
 }
 
-impl Waku {
+impl Ion {
     pub(super) fn refresh_composer_reference_apps(&mut self, cx: &mut Context<Self>) {
         if self.control_ui.mention_apps_busy {
             return;
@@ -204,28 +204,28 @@ impl Waku {
                     self.slash_command_index_key = None;
                 }
                 let path = project_path.clone();
-                let workspace = waku_client::WorkspaceClient::new(self.daemon.client());
-                cx.spawn(async move |waku, cx| {
+                let workspace = ion_client::WorkspaceClient::new(self.daemon.client());
+                cx.spawn(async move |ion, cx| {
                     let commands = cx
                         .background_executor()
                         .spawn(async move {
                             match workspace.request(
-                                waku_client::WorkspaceOperation::DiscoverSlashCommands {
+                                ion_client::WorkspaceOperation::DiscoverSlashCommands {
                                     provider,
                                     project_root: path,
                                     binary_override,
                                 },
                             ) {
-                                Ok(waku_client::WorkspaceResult::SlashCommands { commands }) => {
+                                Ok(ion_client::WorkspaceResult::SlashCommands { commands }) => {
                                     commands
                                 }
                                 Ok(_) | Err(_) => Vec::new(),
                             }
                         })
                         .await;
-                    waku.update(cx, |waku, cx| {
-                        if waku.slash_commands.fulfill(token, commands) {
-                            waku.refresh_composer_sources(cx);
+                    ion.update(cx, |ion, cx| {
+                        if ion.slash_commands.fulfill(token, commands) {
+                            ion.refresh_composer_sources(cx);
                             cx.notify();
                         }
                     })
@@ -255,27 +255,27 @@ impl Waku {
                     self.mention_file_index_path = None;
                 }
                 let path = project_path.clone();
-                let workspace = waku_client::WorkspaceClient::new(self.daemon.client());
-                cx.spawn(async move |waku, cx| {
+                let workspace = ion_client::WorkspaceClient::new(self.daemon.client());
+                cx.spawn(async move |ion, cx| {
                     let files = cx
                         .background_executor()
                         .spawn(async move {
                             match workspace.request(
-                                waku_client::WorkspaceOperation::ListProjectFiles {
+                                ion_client::WorkspaceOperation::ListProjectFiles {
                                     root: path,
                                     cap: FILE_INDEX_CAP,
                                 },
                             ) {
-                                Ok(waku_client::WorkspaceResult::ProjectFiles { entries }) => {
+                                Ok(ion_client::WorkspaceResult::ProjectFiles { entries }) => {
                                     entries
                                 }
                                 Ok(_) | Err(_) => Vec::new(),
                             }
                         })
                         .await;
-                    waku.update(cx, |waku, cx| {
-                        if waku.mention_files.fulfill(token, files) {
-                            waku.refresh_composer_sources(cx);
+                    ion.update(cx, |ion, cx| {
+                        if ion.mention_files.fulfill(token, files) {
+                            ion.refresh_composer_sources(cx);
                             cx.notify();
                         }
                     })
@@ -486,7 +486,7 @@ impl Waku {
             AutocompleteRow::Team(scored) => {
                 format!(
                     "{} ",
-                    waku_client::teams::mentions::tag(&scored.item, &self.control_ui.team_index,)
+                    ion_client::teams::mentions::tag(&scored.item, &self.control_ui.team_index,)
                 )
             }
             AutocompleteRow::App(scored) => format!("@@@{} ", scored.item.slug),

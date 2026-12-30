@@ -19,7 +19,7 @@ config = json.loads((MOBILE / 'app.json').read_text(encoding='utf-8'))['expo']
 archive = zipfile.ZipFile(sys.argv[1]) if len(sys.argv) > 1 else None
 packaged = {}
 if archive:
-    sdk = Path(os.environ.get('ANDROID_HOME', ROOT / '.waku-cache/android-sdk'))
+    sdk = Path(os.environ.get('ANDROID_HOME', ROOT / '.ion-cache/android-sdk'))
     candidates = sorted((sdk / 'build-tools').glob('*/aapt2.exe' if os.name == 'nt' else '*/aapt2'))
     if not candidates:
         raise SystemExit('Set ANDROID_HOME to an SDK containing aapt2 to verify APK resources.')

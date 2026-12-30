@@ -1,10 +1,10 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ProviderKind } from '@waku/client';
+import type { ProviderKind } from '@ion/client';
 import {
   PROVIDER_PROBE_CACHE_STALE_TIME,
   readProviderProbeCache,
   writeProviderProbeCache,
-} from '@waku/client/provider-probe-cache';
+} from '@ion/client/provider-probe-cache';
 
 import {
   daemonKeys,

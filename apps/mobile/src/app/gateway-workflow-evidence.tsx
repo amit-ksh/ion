@@ -24,7 +24,7 @@ import {
   portfolioId,
   type PortfolioQuery,
   type WorkflowDocument,
-} from "@waku/client";
+} from "@ion/client";
 import * as Crypto from "expo-crypto";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

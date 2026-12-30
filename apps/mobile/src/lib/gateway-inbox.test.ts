@@ -7,7 +7,7 @@ import {
   GatewayRequestError,
   type GatewayPairing,
 } from "./gateway-client";
-import type { InboxCommand, InboxSubmission } from "@waku/client";
+import type { InboxCommand, InboxSubmission } from "@ion/client";
 const originalFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = originalFetch;

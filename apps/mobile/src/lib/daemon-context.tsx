@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { WakuClient, type WebSocketLike } from "@waku/client";
+import { IonClient, type WebSocketLike } from "@ion/client";
 import * as Crypto from "expo-crypto";
 import {
   createContext,
@@ -63,7 +63,7 @@ interface ConnectionStatus {
 interface DaemonContextValue extends ConnectionStatus {
   profiles: DaemonProfile[];
   activeProfile: DaemonProfile | null;
-  client: WakuClient | null;
+  client: IonClient | null;
   saveProfile: (
     input: DaemonProfileInput,
     id?: string,
@@ -101,7 +101,7 @@ function createNativeDaemonSocket(url: string): WebSocketLike {
     ): WebSocketLike;
   };
   return new NativeWebSocket(url, null, {
-    headers: { "X-Waku-Client": "native", "X-Waku-Device-Name": mobileDeviceLabel(Platform.OS, Platform.constants) },
+    headers: { "X-Ion-Client": "native", "X-Ion-Device-Name": mobileDeviceLabel(Platform.OS, Platform.constants) },
   });
 }
 
@@ -109,7 +109,7 @@ export function DaemonProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [profiles, setProfiles] = useState<DaemonProfile[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
-  const [client, setClient] = useState<WakuClient | null>(null);
+  const [client, setClient] = useState<IonClient | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>({
     ...IDLE,
     phase: "booting",
@@ -214,7 +214,7 @@ export function DaemonProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
-      const next = new WakuClient({
+      const next = new IonClient({
         address: profile.address,
         token,
         randomUUID: Crypto.randomUUID,

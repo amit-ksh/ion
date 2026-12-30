@@ -1,4 +1,4 @@
-import type { AgentProfile, Team, TeamMember } from '@waku/client';
+import type { AgentProfile, Team, TeamMember } from '@ion/client';
 import { addTeamMember, teamGraphLayout } from './team-graph';
 
 /** Base card geometry in dp; callers scale it for large text. */

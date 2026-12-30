@@ -12,13 +12,12 @@ export interface Release {
   notes: string
 }
 
-// Publishing is explicit: never infer artifact names or borrow upstream releases.
+// Publishing is explicit: never infer artifact names.
 export function downloadUrl(value: string | null): string | null {
   if (!value || value.trim() !== value) return null
   try {
     const url = new URL(value)
     if (url.protocol !== 'https:' || url.username || url.password) return null
-    if (url.hostname === 'waku.sh' || url.hostname.endsWith('.waku.sh')) return null
     if (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return null
     return url.href
   } catch {

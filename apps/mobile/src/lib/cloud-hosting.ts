@@ -1,7 +1,7 @@
 import { cloudAccount } from "./cloud-account";
 import * as Crypto from "expo-crypto";
 import { fromByteArray } from "base64-js";
-import type { ArtifactLibraryItem, WakuClient } from "@waku/client";
+import type { ArtifactLibraryItem, IonClient } from "@ion/client";
 import { readArtifactHtmlResources } from "./html-resource-readers";
 export interface HostedRelease {
   id: string;
@@ -56,7 +56,7 @@ const digest = async (bytes: Uint8Array) =>
     (b) => b.toString(16).padStart(2, "0"),
   ).join("");
 export async function prepareHtmlPublication(
-  client: WakuClient,
+  client: IonClient,
   document: ArtifactLibraryItem,
   bytes: Uint8Array,
   current: () => boolean,

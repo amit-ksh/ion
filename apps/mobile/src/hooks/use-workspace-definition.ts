@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ControlRecord, ControlSnapshot } from '@waku/client';
+import type { ControlRecord, ControlSnapshot } from '@ion/client';
 import { useAutomationQuery } from './use-automation-query';
 import { definitionWriteRevision } from '@/lib/definition-write';
 

@@ -7,9 +7,9 @@
 //! layout; package-manager-owned builds continue to defer to their manager.
 //!
 //! Debug builds stay dormant so the dev watcher's app never offers to replace
-//! itself with a production build. `WAKU_PREVIEW_UPDATE=1` fakes only the
+//! itself with a production build. `ION_PREVIEW_UPDATE=1` fakes only the
 //! automatic sidebar result while retaining the real Sparkle flow for the
-//! Check for Updates menu; `WAKU_FORCE_UPDATER=1` exercises everything for
+//! Check for Updates menu; `ION_FORCE_UPDATER=1` exercises everything for
 //! real from a debug bundle.
 
 use gpui::Global;
@@ -19,7 +19,7 @@ pub struct UpdaterState(pub Option<Updater>);
 
 impl Global for UpdaterState {}
 
-/// The compact state rendered by Waku. Update details remain owned by
+/// The compact state rendered by Ion. Update details remain owned by
 /// Sparkle and never enter a frame path.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum UpdateStatus {
@@ -83,7 +83,7 @@ mod macos {
 
     struct UserDriverIvars {
         /// Explicit checks and the one-time automatic-check permission prompt
-        /// use Sparkle's own windows. Scheduled checks stay inside Waku.
+        /// use Sparkle's own windows. Scheduled checks stay inside Ion.
         standard_driver: Retained<AnyObject>,
         standard_presentation: Cell<bool>,
         standard_update_check: Cell<Option<isize>>,
@@ -96,7 +96,7 @@ mod macos {
 
     define_class!(
         #[unsafe(super(NSObject))]
-        #[name = "WakuSparkleUserDriver"]
+        #[name = "IonSparkleUserDriver"]
         #[thread_kind = MainThreadOnly]
         #[ivars = UserDriverIvars]
         struct UserDriver;
@@ -586,8 +586,8 @@ mod macos {
         /// running outside a bundle with an embedded framework.
         pub fn init() -> Option<Self> {
             let preview = cfg!(debug_assertions)
-                && std::env::var_os("WAKU_PREVIEW_UPDATE").is_some_and(|value| value == "1");
-            let forced = std::env::var_os("WAKU_FORCE_UPDATER").is_some_and(|value| value == "1");
+                && std::env::var_os("ION_PREVIEW_UPDATE").is_some_and(|value| value == "1");
+            let forced = std::env::var_os("ION_FORCE_UPDATER").is_some_and(|value| value == "1");
             if cfg!(debug_assertions) && !forced && !preview {
                 return None;
             }
@@ -767,7 +767,7 @@ mod macos {
     }
 
     /// The embedded framework's dylib next to the running executable
-    /// (Contents/MacOS/Waku → Contents/Frameworks/Sparkle.framework/Sparkle).
+    /// (Contents/MacOS/Ion → Contents/Frameworks/Sparkle.framework/Sparkle).
     fn sparkle_library_path() -> Option<std::path::PathBuf> {
         let executable = std::env::current_exe().ok()?;
         let contents = executable.parent()?.parent()?;
@@ -896,7 +896,7 @@ mod feed {
         compare_versions(candidate, current) == std::cmp::Ordering::Greater
     }
 
-    /// Compare dotted release numbers field by field. Waku's versions are
+    /// Compare dotted release numbers field by field. Ion's versions are
     /// plain `major.minor.patch`; anything after a `-` or `+` is build
     /// metadata and is not ordered.
     fn compare_versions(left: &str, right: &str) -> std::cmp::Ordering {
@@ -959,8 +959,8 @@ mod feed {
                 assert!(!own(file), "{file}");
             }
             for url in [
-                "https://releases.waku.sh/Waku-0.2.0-x86_64-Setup.exe",
-                "https://github.com/egoist/waku/releases/download/v1/Waku-Setup.exe",
+                "https://releases.example.com/ion-0.2.0-x86_64-Setup.exe",
+                "https://github.com/someone/else/releases/download/v1/ion-Setup.exe",
                 "http://github.com/amit-ksh/ion/releases/download/v1/ion.exe",
             ] {
                 assert!(ensure_own_release(url).is_err(), "{url}");
@@ -1048,7 +1048,7 @@ mod windows {
 
     /// Read out of `resources/Info.plist` by the build script, so macOS and
     /// Windows cannot end up trusting different keys.
-    const PUBLIC_ED_KEY: &str = env!("WAKU_SPARKLE_PUBLIC_ED_KEY");
+    const PUBLIC_ED_KEY: &str = env!("ION_SPARKLE_PUBLIC_ED_KEY");
 
     /// Windows 10 1803 and later ship curl in System32. The absolute path
     /// keeps a shadowed `curl` on `PATH` out of the update path; the download
@@ -1085,7 +1085,7 @@ mod windows {
         pub fn init() -> Option<Self> {
             // A debug build must never offer to replace the watcher's app
             // with a production install.
-            let forced = std::env::var_os("WAKU_FORCE_UPDATER").is_some_and(|value| value == "1");
+            let forced = std::env::var_os("ION_FORCE_UPDATER").is_some_and(|value| value == "1");
             if cfg!(debug_assertions) && !forced {
                 return None;
             }
@@ -1166,7 +1166,7 @@ mod windows {
             };
             let events = self.events.clone();
             let spawned = std::thread::Builder::new()
-                .name("waku-updater-check".into())
+                .name("ion-updater-check".into())
                 .spawn(move || {
                     let outcome = fetch_and_stage();
                     // Read once the work is done, so a request that arrived
@@ -1264,7 +1264,7 @@ mod windows {
             let path = self.preference_path.clone();
             // A settings toggle must not wait on the filesystem.
             let _ = std::thread::Builder::new()
-                .name("waku-updater-preference".into())
+                .name("ion-updater-preference".into())
                 .spawn(move || write_automatic_preference(&path, enabled));
             if enabled {
                 self.start_check(false);
@@ -1390,7 +1390,7 @@ mod windows {
     fn preference_path() -> Option<PathBuf> {
         Some(
             dirs::data_local_dir()?
-                .join(waku_protocol::identity::DATA_DIRECTORY_NAME)
+                .join(ion_protocol::identity::DATA_DIRECTORY_NAME)
                 .join("updater.json"),
         )
     }
@@ -1443,9 +1443,9 @@ mod windows {
         /// below came from that script with a throwaway key.
         #[test]
         fn a_signature_from_the_release_script_verifies_here() {
-            const PUBLIC: &str = "7gZ3dbx+MPQD4vc2dk7olL9QU66JIjpJ1iqNNafU2lQ=";
-            const SIGNATURE: &str = "eBIPKGvQSxFIVNwOzNjzHYs/AGiYFIe3pGulv0TeocoMN0+0l28OJZrlJ2ZuQnNBfif10VW3virGo+7GP3TwCw==";
-            const PAYLOAD: &[u8] = b"Waku-0.0.0-x86_64-Setup.exe contents";
+            const PUBLIC: &str = "pbtZKhxTavOFwWfVQy41TNc4O4dEiMa7/onh7j1uZGk=";
+            const SIGNATURE: &str = "DGO6OTnewl0iZtE+/zl26JKmiteR3qdNBDEUmm1REXDovc5CEULFG5CuLyE950PQV2Pg5Fgid4AueTHLJ3mOBw==";
+            const PAYLOAD: &[u8] = b"ion-0.0.0-x86_64-Setup.exe contents";
 
             let decode = |value: &str| {
                 base64::engine::general_purpose::STANDARD
@@ -1470,8 +1470,8 @@ mod windows {
 
         #[test]
         fn an_absent_preference_file_leaves_automatic_checks_on() {
-            let directory = std::env::temp_dir()
-                .join(format!("waku-updater-preference-{}", std::process::id()));
+            let directory =
+                std::env::temp_dir().join(format!("ion-updater-preference-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&directory);
             let path = directory.join("updater.json");
 

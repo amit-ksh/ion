@@ -1,7 +1,7 @@
 use crate::credentials::{GatewayApi, GatewayAutomationAction};
 use anyhow::{Result, bail};
+use ion_client::{Command, DaemonClient, DaemonRejection, ResponsePayload};
 use uuid::Uuid;
-use waku_client::{Command, DaemonClient, DaemonRejection, ResponsePayload};
 
 pub(super) fn sync(
     client: &DaemonClient,
@@ -34,13 +34,13 @@ pub(super) fn sync(
         for run in page.runs {
             if !runs
                 .iter()
-                .any(|known: &waku_protocol::control::AutomationRun| known.id == run.id)
+                .any(|known: &ion_protocol::control::AutomationRun| known.id == run.id)
             {
                 runs.push(run);
             }
         }
     }
-    api.publish_automations(waku_protocol::gateway::automation_projection(
+    api.publish_automations(ion_protocol::gateway::automation_projection(
         &snapshot, projects, &runs, more,
     ))?;
     for pending in api.pending_automations()? {
@@ -69,15 +69,15 @@ pub(super) fn sync(
                             && run.definition_revision == *expected_revision
                     }
                     (GatewayAutomationAction::Stop { run_id, .. }, ResponsePayload::AutomationRun { run }) => {
-                        run.id.to_string() == *run_id && run.status == waku_protocol::control::AutomationStatus::Canceled
+                        run.id.to_string() == *run_id && run.status == ion_protocol::control::AutomationStatus::Canceled
                     }
                     (GatewayAutomationAction::Gate { run_id, stage, approved, .. }, ResponsePayload::AutomationRun { run }) => {
                         run.id.to_string() == *run_id && run.stages.get(usize::from(*stage)).is_some_and(|s|
-                            if *approved { s.approved } else { run.current_stage == *stage && run.status == waku_protocol::control::AutomationStatus::Canceled })
+                            if *approved { s.approved } else { run.current_stage == *stage && run.status == ion_protocol::control::AutomationStatus::Canceled })
                     }
                     (GatewayAutomationAction::Routine { definition_id, paused, expected_revision }, ResponsePayload::WorkspaceControl { snapshot }) => {
                         snapshot.revision > *expected_revision && snapshot.records.iter().any(|record|
-                            matches!(record, waku_protocol::control::ControlRecord::Routine(r) if r.id.to_string() == *definition_id && r.paused == *paused))
+                            matches!(record, ion_protocol::control::ControlRecord::Routine(r) if r.id.to_string() == *definition_id && r.paused == *paused))
                     }
                     _ => false,
                 };

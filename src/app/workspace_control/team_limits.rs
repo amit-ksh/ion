@@ -1,6 +1,6 @@
 //! Reusable defaults are edited locally and validated again by the coordinator.
 use super::*;
-use waku_client::teams::TeamRunLimits;
+use ion_client::teams::TeamRunLimits;
 #[derive(Clone, Copy)]
 pub(super) enum LimitField {
     Work,
@@ -65,7 +65,7 @@ pub(super) fn inputs(window: &mut Window, cx: &mut App) -> Vec<(LimitField, Enti
     })
     .collect()
 }
-impl Waku {
+impl Ion {
     pub(super) fn set_team_limit_inputs(&mut self, limits: TeamRunLimits, cx: &mut Context<Self>) {
         self.control_ui.child_review = limits.require_child_review;
         for (field, input) in &self.control_ui.limit_inputs {

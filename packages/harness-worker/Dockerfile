@@ -13,7 +13,7 @@ ENV CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=/ion-release-target
 # A cached reviewed builder can have the native dependencies vendored already.
 ARG CARGO_OFFLINE=false
 RUN if [ "$CARGO_OFFLINE" = true ]; then export CARGO_NET_OFFLINE=true; fi; \
-    cargo build --release --locked --jobs 2 -p waku-core --bin ion-harness-worker
+    cargo build --release --locked --jobs 2 -p ion-core --bin ion-harness-worker
 RUN install -Dm0555 /ion-release-target/release/ion-harness-worker /ion-build/worker
 
 FROM ${RUNTIME_BASE} AS runtime

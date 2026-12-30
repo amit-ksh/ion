@@ -1,4 +1,4 @@
-import type { AssetKind } from '@waku/client';
+import type { AssetKind } from '@ion/client';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';

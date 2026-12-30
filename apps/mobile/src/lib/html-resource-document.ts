@@ -1,4 +1,4 @@
-import { validateHtmlManifest, type VerifiedHtmlResources } from "@waku/client";
+import { validateHtmlManifest, type VerifiedHtmlResources } from "@ion/client";
 import { SaxesParser } from "saxes";
 import { documentPreparation, prepareDocumentText } from "./document-text";
 import { prepareRenderedHtml } from "./html-rendering";

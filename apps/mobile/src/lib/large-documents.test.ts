@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import { createHash, randomUUID } from "node:crypto";
 import type {
   ArtifactLibraryItem,
-  WakuClient,
+  IonClient,
   WorkflowDocument,
-} from "@waku/client";
+} from "@ion/client";
 import { artifactText, readArtifactDocument } from "./artifact-library";
 import {
   prepareTextDocumentViews,
@@ -43,7 +43,7 @@ function direct(item: ArtifactLibraryItem, bytes: Uint8Array) {
         bytes: Buffer.from(bytes).toString("base64"),
       },
     }),
-  } as Pick<WakuClient, "request">;
+  } as Pick<IonClient, "request">;
 }
 
 test("batched UTF8 preserves exact scalars across byte budgets without browser codecs", async () => {

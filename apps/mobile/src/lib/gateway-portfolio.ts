@@ -8,7 +8,7 @@ import {
   type PortfolioJob,
   type PortfolioResult,
   type PortfolioSubmission,
-} from "@waku/client";
+} from "@ion/client";
 import {
   readGatewayPortfolio,
   submitGatewayPortfolio,

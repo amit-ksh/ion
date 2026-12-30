@@ -1,4 +1,4 @@
-import { workflowChunkBytes } from "@waku/client";
+import { workflowChunkBytes } from "@ion/client";
 import { SaxesParser } from "saxes";
 import { workflowDocumentText } from "./gateway-workflow-document";
 

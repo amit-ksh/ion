@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Project, WorkingTreeEntry } from '@waku/client';
+import type { Project, WorkingTreeEntry } from '@ion/client';
 import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useState } from 'react';

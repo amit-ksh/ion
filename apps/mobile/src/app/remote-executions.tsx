@@ -10,10 +10,10 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type {
-  WakuClient,
+  IonClient,
   RemoteExecutionCursor,
   RemoteExecutionKind,
-} from "@waku/client";
+} from "@ion/client";
 import {
   AutomationButton,
   AutomationRefresh,
@@ -38,7 +38,7 @@ export default function RemoteExecutionsScreen() {
   const [after, setAfter] = useState<RemoteExecutionCursor | null>(null),
     [previous, setPrevious] = useState<(RemoteExecutionCursor | null)[]>([]);
   const load = useCallback(
-    (client: WakuClient) =>
+    (client: IonClient) =>
       readRemoteExecutions(client, {
         projectId: project,
         kind,

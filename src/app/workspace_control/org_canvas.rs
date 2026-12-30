@@ -127,7 +127,7 @@ fn arrange(clusters: &mut [Cluster], max_width: f32) -> (f32, f32) {
     (width + PAD, y + row_h + PAD)
 }
 
-impl Waku {
+impl Ion {
     fn org_clusters(&self, max_width: f32) -> (Vec<Cluster>, f32, f32) {
         let records = &self.control_ui.snapshot.records;
         let profiles: HashMap<Uuid, &AgentProfile> = records
@@ -321,7 +321,7 @@ impl Waku {
                     id: Uuid::new_v4(),
                     name: format!("{parent_name}'s team"),
                     objective: format!("Work led by {parent_name}."),
-                    limits: Some(waku_client::teams::TeamRunLimits::default()),
+                    limits: Some(ion_client::teams::TeamRunLimits::default()),
                     members: vec![
                         TeamMember {
                             agent_id: parent,

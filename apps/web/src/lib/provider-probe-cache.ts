@@ -1,1 +1,1 @@
-export * from '@waku/client/provider-probe-cache'
+export * from '@ion/client/provider-probe-cache'

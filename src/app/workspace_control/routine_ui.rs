@@ -181,7 +181,7 @@ fn parse_schedule(
         }),
     })
 }
-impl Waku {
+impl Ion {
     pub(super) fn reset_routine_editor(&mut self, cx: &mut Context<Self>) {
         if !self.control_ui.routine.subscribed {
             for input in [

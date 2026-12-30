@@ -1,6 +1,6 @@
 import type { DurableInboxRelay } from "./inbox-relay";
 import { portfolioGrant, type DurablePortfolioRelay } from "./portfolio-relay";
-import { validatePortfolioQuery } from "../../waku-client/src/gateway-portfolio";
+import { validatePortfolioQuery } from "../../ion-client/src/gateway-portfolio";
 import type {
   DurableAutomationRelay,
   AutomationSubmission,
@@ -107,6 +107,7 @@ function string(value: unknown): string {
 }
 
 function device(request: Request): { id: string; token: string } {
+  // The deployed service and released phone apps know the header by this name.
   const id = request.headers.get("x-waku-device-id") ?? "";
   if (!/^[0-9a-f-]{36}$/.test(id))
     throw new HttpFailure(401, "Device authorization required");

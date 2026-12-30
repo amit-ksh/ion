@@ -56,7 +56,7 @@ impl From<MessageAttachment> for ComposerAttachment {
     }
 }
 
-impl Waku {
+impl Ion {
     pub(super) fn selected_composer_draft_key(
         &self,
     ) -> Option<crate::persistence::ComposerDraftKey> {
@@ -181,19 +181,19 @@ impl Waku {
     pub(super) fn schedule_composer_draft_save(&mut self, cx: &mut Context<Self>) {
         self.composer_draft_save_generation = self.composer_draft_save_generation.saturating_add(1);
         let generation = self.composer_draft_save_generation;
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             cx.background_executor()
                 .timer(COMPOSER_DRAFT_SAVE_DELAY)
                 .await;
-            let Some((store, drafts)) = waku
-                .update(cx, |waku, cx| {
-                    if waku.composer_draft_save_generation != generation {
+            let Some((store, drafts)) = ion
+                .update(cx, |ion, cx| {
+                    if ion.composer_draft_save_generation != generation {
                         return None;
                     }
-                    waku.capture_current_composer_draft(cx);
+                    ion.capture_current_composer_draft(cx);
                     Some((
-                        waku.composer_draft_store.clone(),
-                        waku.composer_drafts.clone(),
+                        ion.composer_draft_store.clone(),
+                        ion.composer_drafts.clone(),
                     ))
                 })
                 .ok()
@@ -206,8 +206,8 @@ impl Waku {
                 .spawn(async move { store.save(drafts, generation) })
                 .await;
             if let Err(error) = result {
-                let _ = waku.update(cx, |waku, cx| {
-                    waku.show_toast(tr!("errors.save_local_state", error = error));
+                let _ = ion.update(cx, |ion, cx| {
+                    ion.show_toast(tr!("errors.save_local_state", error = error));
                     cx.notify();
                 });
             }

@@ -67,7 +67,7 @@ jobs:
 
       - name: Verify in-process Cua SDK and REPL lifecycle
         run: |
-          cargo build --locked --package waku --bin waku_js_repl --package waku-computer-use --bin waku_computer_use
+          cargo build --locked --package ion --bin ion_js_repl --package ion-computer-use --bin ion_computer_use
           bun scripts/cua-driver.ts bundle target/debug target/debug/resources debug
           bun scripts/test-computer-use.ts
 
@@ -81,8 +81,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           bun run protocol:check
-          bun run --filter @waku/client check
-          bun run --filter @waku/client test
+          bun run --filter @ion/client check
+          bun run --filter @ion/client test
 
   typescript:
     name: TypeScript (${{ matrix.package }})
@@ -90,15 +90,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - package: "@waku/web"
+          - package: "@ion/web"
             check: typecheck
-          - package: "@waku/mobile"
+          - package: "@ion/mobile"
             check: typecheck
           - package: "@ion/cloud"
             check: check
           - package: "@ion/cloud-client"
             check: check
-          - package: "@waku/personal-gateway"
+          - package: "@ion/personal-gateway"
             check: check
     runs-on: ubuntu-24.04
     timeout-minutes: 20

@@ -2,10 +2,10 @@
 
 ## Install
 
-Download `waku-<version>-<target>.tar.gz` from this project's
+Download `ion-<version>-<target>.tar.gz` from this project's
 [GitHub releases](https://github.com/amit-ksh/ion/releases) and unpack it as
 shown under [Installing manually](#installing-manually). There is no install
-script yet; the one at `waku.sh` installs the original Waku app instead.
+script yet.
 
 ion expects:
 
@@ -21,39 +21,39 @@ ion expects:
 
 ## Installing manually
 
-Download `waku-<version>-<target>.tar.gz` from
+Download `ion-<version>-<target>.tar.gz` from
 the [GitHub release](https://github.com/amit-ksh/ion/releases), then unpack it
 wherever you like:
 
 ```sh
-mkdir -p ~/.local/waku.app
-tar -xzf waku-<version>-<target>.tar.gz --strip-components=1 -C ~/.local/waku.app
-ln -sf ~/.local/waku.app/bin/waku ~/.local/bin/waku   # optional
+mkdir -p ~/.local/ion.app
+tar -xzf ion-<version>-<target>.tar.gz --strip-components=1 -C ~/.local/ion.app
+ln -sf ~/.local/ion.app/bin/ion ~/.local/bin/ion   # optional
 ```
 
 The archive uses an install-prefix layout (`bin/`, `share/`) beneath one
 versioned directory, so `--strip-components=1` into a prefix such as
 `/usr/local` works too.
 
-**Keep `bin/` and `share/waku/` intact.** ion launches its daemon, updater,
+**Keep `bin/` and `share/ion/` intact.** ion launches its daemon, updater,
 and Computer Use helpers from `bin/`; the SDK library and supporting resources
 ship in the same installation. A symlink is fine — ion resolves it back to
 the real path.
 
 Installing the desktop entry is the part that matters — it is how the app is
 launched normally, and it is what associates the running window with its icon
-and name (ion reports the Wayland `app_id` / X11 `WM_CLASS` `sh.waku`, which
+and name (ion reports the Wayland `app_id` / X11 `WM_CLASS` `io.github.amitksh.ion`, which
 matches the entry's filename). Install the packaged file and point it at the
-install (the packaged copy uses bare `Exec=waku` and `Icon=sh.waku` names so it
+install (the packaged copy uses bare `Exec=ion` and `Icon=io.github.amitksh.ion` names so it
 can be relocated):
 
 ```sh
-install -D ~/.local/waku.app/share/applications/sh.waku.desktop \
+install -D ~/.local/ion.app/share/applications/sh.ion.desktop \
   -t ~/.local/share/applications
-sed -i "s|^Exec=waku$|Exec=$HOME/.local/waku.app/bin/waku|" \
-  ~/.local/share/applications/sh.waku.desktop
-sed -i "s|^Icon=sh.waku$|Icon=$HOME/.local/waku.app/share/icons/hicolor/256x256/apps/sh.waku.png|" \
-  ~/.local/share/applications/sh.waku.desktop
+sed -i "s|^Exec=ion$|Exec=$HOME/.local/ion.app/bin/ion|" \
+  ~/.local/share/applications/sh.ion.desktop
+sed -i "s|^Icon=io.github.amitksh.ion$|Icon=$HOME/.local/ion.app/share/icons/hicolor/256x256/apps/sh.ion.png|" \
+  ~/.local/share/applications/sh.ion.desktop
 ```
 
 ## Updating
@@ -76,17 +76,17 @@ Use **Check for Updates** for an explicit check, or disable launch checks in
 `/usr/local`, builds without the managed-install marker, root sessions, and
 package-manager-owned builds do not modify themselves; upgrade those through
 their original installation method. Unpacking a newer archive over
-`~/.local/waku.app` remains a safe manual fallback.
+`~/.local/ion.app` remains a safe manual fallback.
 
 ## Uninstalling
 
 ```sh
-rm -rf ~/.local/waku.app ~/.local/bin/waku \
-  ~/.local/share/applications/sh.waku.desktop
+rm -rf ~/.local/ion.app ~/.local/bin/ion \
+  ~/.local/share/applications/sh.ion.desktop
 ```
 
 This removes the app, the symlink, and the desktop entry. Projects
-and settings stay in `~/.waku`; delete that directory to remove them too.
+and settings stay in `~/.ion`; delete that directory to remove them too.
 
 ## Building from source
 

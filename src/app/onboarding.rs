@@ -2,7 +2,7 @@
 use super::settings::{CredentialAction, GatewayAction};
 use super::*;
 use crate::credentials::{CredentialKind as Kind, CredentialStatus};
-use waku_client::onboarding::{Progress, Step};
+use ion_client::onboarding::{Progress, Step};
 
 pub(super) struct OnboardingUi {
     pub open: bool,
@@ -67,7 +67,7 @@ fn step_icon(step: Step) -> &'static str {
         Step::Gateway => "icons/server.svg",
     }
 }
-impl Waku {
+impl Ion {
     pub(super) fn initialize_onboarding(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.onboarding_ui.open {
             self.state

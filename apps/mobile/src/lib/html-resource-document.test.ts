@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { type VerifiedHtmlResources } from "@waku/client";
+import { type VerifiedHtmlResources } from "@ion/client";
 import {
   prepareHtmlResourceDocument,
   resourceReferences,

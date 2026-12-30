@@ -1,5 +1,5 @@
 // The pass: a pure timeline of one illustrative team run. Every limit below is
-// Ion's real default (waku-protocol TeamRunLimits); the run itself is synthetic.
+// Ion's real default (ion-protocol TeamRunLimits); the run itself is synthetic.
 export const LIMITS = { tokens: 2_000_000, reworkRounds: 2, parallel: 4, childReview: true } as const
 
 export const STATIONS = [-100, -50, 0, 50] as const

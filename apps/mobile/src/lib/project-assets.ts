@@ -1,4 +1,4 @@
-import type { AssetKind, Project, ProjectAsset, WakuClient } from '@waku/client';
+import type { AssetKind, Project, ProjectAsset, IonClient } from '@ion/client';
 import { queryOptions } from '@tanstack/react-query';
 
 /** One media file in a project's folder on the paired computer. */
@@ -38,7 +38,7 @@ export function formatBytes(bytes: number): string {
 
 /** Every project's media, newest first. A project whose folder is gone adds
  * nothing instead of hiding the others. */
-export async function loadMedia(client: WakuClient, projects: readonly Pick<Project, 'id' | 'name'>[]): Promise<{ assets: MediaAsset[]; more: boolean }> {
+export async function loadMedia(client: IonClient, projects: readonly Pick<Project, 'id' | 'name'>[]): Promise<{ assets: MediaAsset[]; more: boolean }> {
   const pages = await Promise.all(projects.map(project =>
     client.request({ type: 'listProjectAssets', projectId: project.id })
       .then(response => response.type === 'projectAssets' ? { project, response } : null)
@@ -86,7 +86,7 @@ export function assetPicture(path: string, base64: string): AssetPicture {
   return { type: 'vector', xml };
 }
 
-export function assetPictureQuery(client: WakuClient | null, profileId: string | undefined, asset: Pick<MediaAsset, 'id' | 'path' | 'projectId'>, enabled: boolean) {
+export function assetPictureQuery(client: IonClient | null, profileId: string | undefined, asset: Pick<MediaAsset, 'id' | 'path' | 'projectId'>, enabled: boolean) {
   return queryOptions({
     queryKey: ['daemon', profileId ?? 'disconnected', 'asset-picture', asset.id] as const,
     queryFn: async () => {

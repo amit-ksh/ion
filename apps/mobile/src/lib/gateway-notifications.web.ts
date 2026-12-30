@@ -1,4 +1,4 @@
-import type { NotificationDestination, PushTopic } from "@waku/client";
+import type { NotificationDestination, PushTopic } from "@ion/client";
 import type { GatewayPairing } from "./gateway-client";
 export async function gatewayNotificationsEnabled(
   _pairing: GatewayPairing,

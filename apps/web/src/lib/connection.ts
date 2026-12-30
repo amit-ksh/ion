@@ -4,8 +4,8 @@ export interface ConnectionConfig {
   remember: boolean
 }
 
-const SESSION_KEY = 'waku.remote.session.v1'
-const PERSISTENT_KEY = 'waku.remote.persistent.v1'
+const SESSION_KEY = 'ion.remote.session.v1'
+const PERSISTENT_KEY = 'ion.remote.persistent.v1'
 
 type ConnectionTranslator = (key: string) => string
 

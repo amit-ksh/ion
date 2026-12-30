@@ -5,7 +5,7 @@
 //! hierarchy, then wait there for the user.
 use super::*;
 use anyhow::Context as _;
-use waku_client::workflow_files::{WorkflowFile, WorkflowOrigin, templates};
+use ion_client::workflow_files::{WorkflowFile, WorkflowOrigin, templates};
 
 struct AgentSeed {
     name: &'static str,
@@ -321,7 +321,7 @@ fn choices(page: Page) -> &'static [Starter] {
     }
 }
 
-impl Waku {
+impl Ion {
     fn workflow_project(&self) -> Option<Uuid> {
         self.control_ui
             .filter_project
@@ -556,7 +556,7 @@ impl Waku {
             id: Uuid::new_v4(),
             name: starter.title.to_owned(),
             objective: starter.instructions.to_owned(),
-            limits: Some(waku_client::teams::TeamRunLimits::default()),
+            limits: Some(ion_client::teams::TeamRunLimits::default()),
             members: team_members,
         };
         records.push(ControlRecord::Team(team.clone()));

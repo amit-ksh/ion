@@ -5,26 +5,26 @@ import { startGateway } from './server';
 import { ComposioCatalog } from './composio';
 import { ComposioExecutor } from './composio-execution';
 
-const databasePath = process.env.WAKU_GATEWAY_DB;
-const allowlistPath = process.env.WAKU_GATEWAY_ALLOWLIST;
-const ownerTokenPath = process.env.WAKU_GATEWAY_OWNER_TOKEN_FILE;
-const composioKeyPath = process.env.WAKU_GATEWAY_COMPOSIO_KEY_FILE;
-const keyPath = process.env.WAKU_GATEWAY_TLS_KEY;
-const certPath = process.env.WAKU_GATEWAY_TLS_CERT;
-const executionSetting = process.env.WAKU_GATEWAY_ENABLE_EXECUTION;
+const databasePath = process.env.ION_GATEWAY_DB;
+const allowlistPath = process.env.ION_GATEWAY_ALLOWLIST;
+const ownerTokenPath = process.env.ION_GATEWAY_OWNER_TOKEN_FILE;
+const composioKeyPath = process.env.ION_GATEWAY_COMPOSIO_KEY_FILE;
+const keyPath = process.env.ION_GATEWAY_TLS_KEY;
+const certPath = process.env.ION_GATEWAY_TLS_CERT;
+const executionSetting = process.env.ION_GATEWAY_ENABLE_EXECUTION;
 
-if (process.env.WAKU_GATEWAY_OWNER_TOKEN || process.env.WAKU_GATEWAY_COMPOSIO_KEY) {
+if (process.env.ION_GATEWAY_OWNER_TOKEN || process.env.ION_GATEWAY_COMPOSIO_KEY) {
   throw new Error('Provide gateway secrets through restricted files, not environment values');
 }
 if (!databasePath || !allowlistPath || !ownerTokenPath) {
-  throw new Error('Set WAKU_GATEWAY_DB, WAKU_GATEWAY_ALLOWLIST, and WAKU_GATEWAY_OWNER_TOKEN_FILE');
+  throw new Error('Set ION_GATEWAY_DB, ION_GATEWAY_ALLOWLIST, and ION_GATEWAY_OWNER_TOKEN_FILE');
 }
 if (process.platform !== 'win32') process.umask(0o077);
 if (Boolean(keyPath) !== Boolean(certPath)) {
-  throw new Error('Set both WAKU_GATEWAY_TLS_KEY and WAKU_GATEWAY_TLS_CERT');
+  throw new Error('Set both ION_GATEWAY_TLS_KEY and ION_GATEWAY_TLS_CERT');
 }
 if (executionSetting && executionSetting !== '1' && executionSetting !== '0') {
-  throw new Error('WAKU_GATEWAY_ENABLE_EXECUTION must be 1 or 0');
+  throw new Error('ION_GATEWAY_ENABLE_EXECUTION must be 1 or 0');
 }
 if (executionSetting === '1' && !composioKeyPath) {
   throw new Error('Composio project key file is required to enable execution');
@@ -77,7 +77,7 @@ if (!Array.isArray(raw) || raw.some((entry) => !isAllowedTool(entry))) {
   throw new Error('Gateway allowlist must be an array of exact toolkit/tool/accountId/scopes entries');
 }
 
-const port = Number(process.env.WAKU_GATEWAY_PORT ?? 8787);
+const port = Number(process.env.ION_GATEWAY_PORT ?? 8787);
 if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error('Invalid gateway port');
 const running = startGateway({
   databasePath,
@@ -89,7 +89,7 @@ const running = startGateway({
   executor: executionSetting === '1' && composioKey
     ? new ComposioExecutor(composioKey)
     : undefined,
-  hostname: process.env.WAKU_GATEWAY_HOST ?? '127.0.0.1',
+  hostname: process.env.ION_GATEWAY_HOST ?? '127.0.0.1',
   port,
   tls: keyPath && certPath ? { key: Bun.file(keyPath), cert: Bun.file(certPath) } : undefined,
 });

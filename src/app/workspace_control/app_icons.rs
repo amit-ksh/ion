@@ -19,7 +19,7 @@ pub(in crate::app) enum AppLogo {
     Missing,
 }
 
-impl Waku {
+impl Ion {
     /// The app's identity mark at `size`: a bundled mark, its cached company
     /// logo, or a generic glyph while the logo loads or when it has none.
     pub(in crate::app) fn app_mark(
@@ -167,7 +167,7 @@ fn logo_cache_dir() -> PathBuf {
     } else {
         dirs::cache_dir()
             .unwrap_or_else(std::env::temp_dir)
-            .join(waku_protocol::identity::DATA_DIRECTORY_NAME)
+            .join(ion_protocol::identity::DATA_DIRECTORY_NAME)
             .join("app-logos")
     }
 }

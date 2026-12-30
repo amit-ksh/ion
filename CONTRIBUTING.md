@@ -38,9 +38,9 @@ The mobile workspace's
 `expo-libghostty` postinstall downloads an iOS framework and invokes the Unix
 `unzip` command; the Windows desktop watcher does not use it.
 
-On macOS the watcher builds and signs `target/debug/Waku Debug.app`; on Linux
-and Windows it builds `target/debug/waku`. In both cases the provider daemon remains an
-external `target/debug/waku-debug-daemon`: provider-only edits rebuild and
+On macOS the watcher builds and signs `target/debug/Ion Debug.app`; on Linux
+and Windows it builds `target/debug/ion`. In both cases the provider daemon remains an
+external `target/debug/ion-debug-daemon`: provider-only edits rebuild and
 hot-swap that process without relaunching the app, while desktop edits rebuild
 and relaunch the app normally. Keep that watcher running while you work. Do
 not start a second watcher or manually relaunch the debug app. Press `Ctrl-C`,
@@ -83,13 +83,24 @@ bun scripts/bundle-windows.ts
 Both land under `target/release`. The zip holds the two executables side by
 side beneath one versioned directory — the layout ion needs to find its
 daemon — and the installer is built from
-[`resources/windows/waku.iss`](resources/windows/waku.iss), so Inno Setup 6.3
+[`resources/windows/ion.iss`](resources/windows/ion.iss), so Inno Setup 6.3
 or newer must be installed (`choco install innosetup`) — the architecture
 gate uses identifiers added in 6.3. Set `WINDOWS_CERTIFICATE`
 (base64 `.pfx`) and `WINDOWS_CERTIFICATE_PASSWORD` to Authenticode-sign them;
 without those the script packages unsigned binaries and says so.
 [docs/windows.md](docs/windows.md) documents installing for users, and
 [RELEASING.md](RELEASING.md) the signed update feed.
+
+To try a branch beside the installed app, give it a name:
+
+```sh
+ION_EDITION=Agency ION_TEST_INSTALLER=1 bun scripts/bundle-windows.ts
+```
+
+This builds "Ion Agency", which installs next to ion. It starts with a copy of
+your chats and settings, keeps its own from then on, never updates itself, and
+leaves the phone connected to the normal app. `ION_TEST_INSTALLER` leaves out
+the Computer Use helper and the sandbox worker, for a PC that cannot build them.
 
 ## Making changes
 
@@ -112,16 +123,16 @@ Run the focused checks relevant to your change, then run the full baseline
 before opening a pull request:
 
 ```sh
-cargo fmt --package waku --package waku-protocol --package waku-client --package waku-core --package waku-daemon -- --check
+cargo fmt --package ion --package ion-protocol --package ion-client --package ion-core --package ion-daemon -- --check
 cargo check
 cargo test
 bun run protocol:check
-bun run --filter @waku/client check
-bun run --filter @waku/client test
+bun run --filter @ion/client check
+bun run --filter @ion/client test
 ```
 
 When a Rust wire type changes, run `bun run protocol:generate` and commit the
-updated files under `packages/waku-client/src/generated`.
+updated files under `packages/ion-client/src/generated`.
 
 For user-visible changes, wait for the watcher to report a successful rebuild
 and validate the freshly relaunched app. Include screenshots or a short

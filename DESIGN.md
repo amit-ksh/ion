@@ -290,7 +290,7 @@ components:
 
 **Creative North Star: "The Ticket Rail"**
 
-Ion turns a request into a ticket and keeps every ticket on a live rail until it is settled. The home is a question set in mono ("What should we build in waku?"), one composer under it, and a grid of ticket cards rising out of a mint-to-lime glow field at the bottom of the window. Everything else (Decisions, Teams, Routines, Workflows, Artifacts, Apps, Harnesses) is a Paperclip-like workspace in a quiet sidebar: an org canvas for teams, pipelines for workflows, rows for routines, cards with real brand marks for apps.
+Ion turns a request into a ticket and keeps every ticket on a live rail until it is settled. The home is a question set in mono ("What should we build in ion?"), one composer under it, and a grid of ticket cards rising out of a mint-to-lime glow field at the bottom of the window. Everything else (Decisions, Teams, Routines, Workflows, Artifacts, Apps, Harnesses) is a Paperclip-like workspace in a quiet sidebar: an org canvas for teams, pipelines for workflows, rows for routines, cards with real brand marks for apps.
 
 Lime `#c2ef68` is the signal, not the paint. It fills the one action that moves work forward (send, Allow, an enabled switch) and outlines the ticket that needs you. Broad surfaces stay neutral green-grey in both themes; light and dark are designed with equal care and share one token schema.
 

@@ -9,13 +9,13 @@ import {
   type PortfolioJob,
   type PortfolioQuery,
   type PortfolioResult,
-} from "../../waku-client/src/gateway-portfolio";
+} from "../../ion-client/src/gateway-portfolio";
 export type {
   PortfolioSubmission,
   PortfolioJob,
   PortfolioQuery,
   PortfolioResult,
-} from "../../waku-client/src/gateway-portfolio";
+} from "../../ion-client/src/gateway-portfolio";
 
 export const portfolioGrant = portfolioReadGrant;
 

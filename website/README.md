@@ -24,7 +24,7 @@ bun run preview
 
 ## Configure releases
 
-Edit `src/lib/releases.json`. Each platform has its own version, format, architecture, exact byte size, SHA-256, notes and **explicit** `url`. A `null`, malformed, insecure, localhost or upstream Waku URL keeps its button unavailable. No remote appcast is fetched, no URL is guessed and there is no fallback to an upstream installer. These records are bundled at build time; rebuild the website after changes.
+Edit `src/lib/releases.json`. Each platform has its own version, format, architecture, exact byte size, SHA-256, notes and **explicit** `url`. A `null`, malformed, insecure, localhost or upstream Ion URL keeps its button unavailable. No remote appcast is fetched, no URL is guessed and there is no fallback to an upstream installer. These records are bundled at build time; rebuild the website after changes.
 
 The checked-in records select each platform's published download. They are not a promise that every feature has received device acceptance:
 

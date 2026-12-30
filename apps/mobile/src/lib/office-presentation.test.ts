@@ -6,9 +6,9 @@ import type {
   ArtifactLibraryItem,
   PortfolioQuery,
   PortfolioResult,
-  WakuClient,
+  IonClient,
   WorkflowDocument,
-} from "@waku/client";
+} from "@ion/client";
 import {
   artifactText,
   readArtifactDocument,
@@ -376,7 +376,7 @@ test("direct PPTX reads verify immutable metadata/digest before reading and reta
       bytes: Buffer.from(bytes).toString("base64"),
     },
   };
-  const client = { request: async () => reply } as Pick<WakuClient, "request">;
+  const client = { request: async () => reply } as Pick<IonClient, "request">;
   const original = await readArtifactDocument(
     client,
     expected,
@@ -497,7 +497,7 @@ test.skipIf(!process.env.ION_PPTX_NATIVE_FIXTURE)(
       document: { document: ArtifactLibraryItem; bytes: string };
     };
     const client = { request: async () => reply } as Pick<
-      WakuClient,
+      IonClient,
       "request"
     >;
     const original = await readArtifactDocument(

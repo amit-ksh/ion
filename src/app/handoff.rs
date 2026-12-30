@@ -31,7 +31,7 @@ fn continuation(
     next
 }
 
-impl Waku {
+impl Ion {
     fn destinations(&self, source: &AgentSession) -> Vec<Destination> {
         let mut found = Vec::new();
         for provider in ProviderKind::ALL {
@@ -75,7 +75,7 @@ impl Waku {
         else {
             return;
         };
-        let note = waku_client::handoff::handoff_note(source);
+        let note = ion_client::handoff::handoff_note(source);
         let fresh = self.state.new_session(source.project_id, to.provider);
         let next = continuation(fresh, source, &to);
         let id = next.id;

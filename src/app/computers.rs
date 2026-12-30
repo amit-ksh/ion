@@ -4,15 +4,15 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use gpui::AnyWindowHandle;
-use waku_client::DaemonSupervisor;
-use waku_client::accounts::HarnessAccountStatus;
-use waku_client::computers::{self, Computer, Found, HostKeys, Link, Machine, NotStarted};
+use ion_client::DaemonSupervisor;
+use ion_client::accounts::HarnessAccountStatus;
+use ion_client::computers::{self, Computer, Found, HostKeys, Link, Machine, NotStarted};
 
 use super::workspace_control::form_select;
 use super::*;
 use crate::model::ProviderProbe;
 
-/// The computer a window belongs to; `None` in [`Waku::remote`] is this one.
+/// The computer a window belongs to; `None` in [`Ion::remote`] is this one.
 #[derive(Clone)]
 pub struct RemoteComputer {
     pub computer: Computer,
@@ -28,7 +28,7 @@ pub struct Opening {
     pub(super) store: StateStore,
     pub(super) state: PersistedState,
     pub(super) draft_store: ComposerDraftStore,
-    pub(super) drafts: waku_client::persistence::ComposerDrafts,
+    pub(super) drafts: ion_client::persistence::ComposerDrafts,
 }
 impl Opening {
     pub fn load(daemon: DaemonSupervisor, remote: Option<RemoteComputer>) -> Self {
@@ -96,18 +96,18 @@ fn overview_of(computer: Uuid, cx: &App) -> Vec<String> {
 /// A new task the user moves to another computer: its words, and where that
 /// computer gets the code. Files, sign-ins and keys stay behind.
 struct Handover {
-    origin: waku_client::ProjectOrigin,
+    origin: ion_client::ProjectOrigin,
     text: String,
-    from: WeakEntity<Waku>,
+    from: WeakEntity<Ion>,
 }
 /// Give a computer's open window the task it should start with.
 fn hand_over(computer: Option<Uuid>, handover: Handover, cx: &mut App) {
     let window = cx.default_global::<OpenWindows>().0.get(&computer).copied();
-    let Some(window) = window.and_then(|window| window.downcast::<Waku>()) else {
+    let Some(window) = window.and_then(|window| window.downcast::<Ion>()) else {
         return;
     };
     cx.defer(move |cx| {
-        let _ = window.update(cx, |waku, _, cx| waku.receive_task(handover, cx));
+        let _ = window.update(cx, |ion, _, cx| ion.receive_task(handover, cx));
     });
 }
 /// Open the task a notification is about, in the window that owns it.
@@ -119,13 +119,13 @@ pub fn open_notified_task(task: Uuid, cx: &mut App) {
         .copied()
         .collect();
     for window in windows {
-        let Some(window) = window.downcast::<Waku>() else {
+        let Some(window) = window.downcast::<Ion>() else {
             continue;
         };
-        let found = window.update(cx, |waku, window, cx| {
-            let found = waku.state.sessions.iter().any(|s| s.id == task);
+        let found = window.update(cx, |ion, window, cx| {
+            let found = ion.state.sessions.iter().any(|s| s.id == task);
             if found {
-                waku.open_task_from_notification(task, cx);
+                ion.open_task_from_notification(task, cx);
                 window.activate_window();
                 cx.activate(true);
             }
@@ -318,7 +318,7 @@ fn reach(computer: &Computer, allowed: Allowed) -> anyhow::Result<Reached> {
     }
 }
 
-impl Waku {
+impl Ion {
     pub(super) fn load_computers(&mut self, cx: &mut Context<Self>) {
         self.change_computers(computers::load, cx);
         if self.remote.is_some() {
@@ -518,9 +518,9 @@ impl Waku {
                     match daemon.request(
                         Uuid::nil(),
                         Uuid::nil(),
-                        waku_client::Command::PrepareProject { source },
+                        ion_client::Command::PrepareProject { source },
                     )? {
-                        waku_client::ResponsePayload::ProjectFolder { path } => Ok(path),
+                        ion_client::ResponsePayload::ProjectFolder { path } => Ok(path),
                         _ => anyhow::bail!(tr!("computers.project_failed")),
                     }
                 }))
@@ -623,7 +623,7 @@ impl Waku {
                         daemon.request(
                             Uuid::nil(),
                             Uuid::nil(),
-                            waku_client::Command::PrepareProject { source },
+                            ion_client::Command::PrepareProject { source },
                         )
                     })
                     .await
@@ -632,7 +632,7 @@ impl Waku {
             let _ = this.update(cx, |this, cx| {
                 this.computers.adding_project = false;
                 match result {
-                    Ok(waku_client::ResponsePayload::ProjectFolder { path }) => {
+                    Ok(ion_client::ResponsePayload::ProjectFolder { path }) => {
                         this.computers
                             .project
                             .update(cx, |input, cx| input.clear(cx));
@@ -1038,15 +1038,15 @@ fn describe_agents(probes: &[ProviderProbe], accounts: &[HarnessAccountStatus]) 
     tr!("computers.agents", list = agents.join(", "))
 }
 fn project_origin(
-    daemon: &waku_client::DaemonClient,
+    daemon: &ion_client::DaemonClient,
     project_id: Uuid,
-) -> anyhow::Result<Option<waku_client::ProjectOrigin>> {
+) -> anyhow::Result<Option<ion_client::ProjectOrigin>> {
     match daemon.request(
         Uuid::nil(),
         Uuid::nil(),
-        waku_client::Command::ReadProjectOrigin { project_id },
+        ion_client::Command::ReadProjectOrigin { project_id },
     )? {
-        waku_client::ResponsePayload::ProjectOrigin { origin } => Ok(origin),
+        ion_client::ResponsePayload::ProjectOrigin { origin } => Ok(origin),
         _ => anyhow::bail!(tr!("computers.project_failed")),
     }
 }

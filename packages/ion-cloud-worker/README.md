@@ -58,12 +58,12 @@ inference remains local on the desktop; this endpoint distributes model weights.
 
 ### Versioned model upload
 
-The staged release directory is `D:/personal/apps/waku/dist/ion-speech-110m` on the current build machine. Verify the file against `resources/speech/parakeet-110m.json` before upload.
+The staged release directory is `D:/personal/apps/ion/dist/ion-speech-110m` on the current build machine. Verify the file against `resources/speech/parakeet-110m.json` before upload.
 
 The pinned Wrangler CLI has **no custom-metadata upload flag**. Upload the exact checked file with the supported command:
 
 ```sh
-wrangler r2 object put ion-private-objects/models/ion-parakeet-110m-tdt-q8-v1.gguf --file "D:/personal/apps/waku/dist/ion-speech-110m/ion-parakeet-110m-tdt-q8-v1.gguf" --content-type application/octet-stream --remote
+wrangler r2 object put ion-private-objects/models/ion-parakeet-110m-tdt-q8-v1.gguf --file "D:/personal/apps/ion/dist/ion-speech-110m/ion-parakeet-110m-tdt-q8-v1.gguf" --content-type application/octet-stream --remote
 ```
 
 The Worker checks the versioned key and exact size, rejects an incorrect SHA metadata value if one was supplied through S3, and streams the file without buffering it in Worker memory. **The client independently computes and verifies the full SHA-256 before activation.** The `X-Expected-SHA256` response header is the pinned expected digest, not a claim that the Worker rehashed the streamed body.

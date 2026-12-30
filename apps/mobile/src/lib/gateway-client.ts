@@ -1,22 +1,22 @@
 import { gatewayAccountToken } from "./gateway-account-auth";
-import type { PushTopic } from "@waku/client";
+import type { PushTopic } from "@ion/client";
 import {
   validateInboxCommand,
   type InboxCommand,
   type InboxSubmission,
-} from "@waku/client";
+} from "@ion/client";
 import {
   validatePortfolioJob,
   portfolioId,
   type PortfolioSubmission,
   type PortfolioJob,
   type PortfolioOwner,
-} from "@waku/client";
+} from "@ion/client";
 import type {
   AutomationCommand,
   AutomationOwner,
   AutomationSubmission,
-} from "@waku/client";
+} from "@ion/client";
 export interface GatewayPairing {
   baseUrl: string;
   cloudWorkspaceId?: string;
@@ -172,6 +172,7 @@ async function request<T>(
 function deviceHeaders(pairing: GatewayPairing): HeadersInit {
   return {
     Authorization: `Bearer ${pairing.token}`,
+    // The deployed service knows the header by this name.
     "X-Waku-Device-Id": pairing.id,
   };
 }

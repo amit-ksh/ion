@@ -1,4 +1,4 @@
-import type { AgentSession } from '@waku/client';
+import type { AgentSession } from '@ion/client';
 import { expect, test } from 'bun:test';
 
 import { railSessions, sessionTicketState, ticketState } from './ticket';

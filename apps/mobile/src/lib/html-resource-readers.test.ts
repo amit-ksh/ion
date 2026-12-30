@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
-import type { PortfolioQuery, PortfolioResult, WakuClient } from "@waku/client";
+import type { PortfolioQuery, PortfolioResult, IonClient } from "@ion/client";
 import type { GatewayPairing } from "./gateway-client";
 import {
   readArtifactHtmlResources,
@@ -53,7 +53,7 @@ function fixture() {
               chunk: nativeChunk(q.query.source),
             },
           },
-  } as unknown as Pick<WakuClient, "request">;
+  } as unknown as Pick<IonClient, "request">;
   const reader = async (q: PortfolioQuery): Promise<PortfolioResult> => {
     if (q.kind !== "workflowHtmlManifest" && q.kind !== "workflowHtmlSource")
       throw new Error("Unexpected request");
@@ -103,7 +103,7 @@ check(
           },
         };
       },
-    } as unknown as Pick<WakuClient, "request">;
+    } as unknown as Pick<IonClient, "request">;
     await expect(
       readArtifactHtmlResources(bad, f.expected, original, () => true, digest),
     ).rejects.toThrow("publication changed");
@@ -114,7 +114,7 @@ check(
         live = false;
         return result;
       },
-    } as unknown as Pick<WakuClient, "request">;
+    } as unknown as Pick<IonClient, "request">;
     await expect(
       readArtifactHtmlResources(
         changed,

@@ -1,8 +1,8 @@
 //! Explicit team invocation in the existing New task composer.
 use super::*;
-use waku_client::{Command as Rpc, ResponsePayload, teams::mentions};
+use ion_client::{Command as Rpc, ResponsePayload, teams::mentions};
 
-impl Waku {
+impl Ion {
     /// Button availability uses the cached name set, never a catalog scan on a frame.
     pub(super) fn composer_has_team_address(&self, cx: &App) -> bool {
         if self
@@ -321,16 +321,16 @@ impl Waku {
         let session = self.selected_session()?;
         let binding = session.team_assignment.as_ref()?;
         let status = match session.team_assignment_status {
-            Some(waku_client::teams::AssignmentStatus::Canceled) => "Stopped",
-            Some(waku_client::teams::AssignmentStatus::InReview) => "Awaiting parent review",
-            Some(waku_client::teams::AssignmentStatus::Superseded) => "Replaced by correction task",
-            Some(waku_client::teams::AssignmentStatus::Uncertain) => {
+            Some(ion_client::teams::AssignmentStatus::Canceled) => "Stopped",
+            Some(ion_client::teams::AssignmentStatus::InReview) => "Awaiting parent review",
+            Some(ion_client::teams::AssignmentStatus::Superseded) => "Replaced by correction task",
+            Some(ion_client::teams::AssignmentStatus::Uncertain) => {
                 "Host outcome needs confirmation"
             }
-            Some(waku_client::teams::AssignmentStatus::Canceling) => "Stopping",
+            Some(ion_client::teams::AssignmentStatus::Canceling) => "Stopping",
             Some(
-                waku_client::teams::AssignmentStatus::Blocked
-                | waku_client::teams::AssignmentStatus::Failed,
+                ion_client::teams::AssignmentStatus::Blocked
+                | ion_client::teams::AssignmentStatus::Failed,
             ) => "Needs attention",
             _ => match session.status {
                 SessionStatus::Connecting => "Starting",

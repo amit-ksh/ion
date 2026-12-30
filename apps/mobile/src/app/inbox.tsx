@@ -1,4 +1,4 @@
-import type { InboxAction, InboxEntry, InboxHistoryStatus, InboxHistoryView, InboxKind, NotificationPolicy } from '@waku/client';
+import type { InboxAction, InboxEntry, InboxHistoryStatus, InboxHistoryView, InboxKind, NotificationPolicy } from '@ion/client';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';

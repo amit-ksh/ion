@@ -1,4 +1,4 @@
-import type { AutomationRun } from '@waku/client';
+import type { AutomationRun } from '@ion/client';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AppSymbol } from './app-symbol';

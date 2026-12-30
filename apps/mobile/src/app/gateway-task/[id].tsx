@@ -13,7 +13,7 @@ import {
 } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-import { portfolioId } from "@waku/client";
+import { portfolioId } from "@ion/client";
 import { gatewayPairingIdentity } from "@/lib/gateway-remote";
 import {
   enqueueGatewayTaskCommand,

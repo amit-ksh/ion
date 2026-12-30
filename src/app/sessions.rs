@@ -7,7 +7,7 @@ fn retain_runtime_after_cancel(provider: ProviderKind) -> bool {
     !matches!(provider, ProviderKind::Codex | ProviderKind::Amp)
 }
 
-impl Waku {
+impl Ion {
     pub(crate) fn open_task_from_notification(&mut self, session_id: Uuid, cx: &mut Context<Self>) {
         self.select_session(session_id, cx);
     }
@@ -109,11 +109,11 @@ impl Waku {
             return;
         }
         let daemon = self.daemon.clone();
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move {
-                    match waku_client::persistence::hydrate_session(&daemon, session_id)? {
+                    match ion_client::persistence::hydrate_session(&daemon, session_id)? {
                         Some(session) => Ok(session),
                         None => {
                             anyhow::bail!("the task no longer exists")
@@ -121,11 +121,11 @@ impl Waku {
                     }
                 })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
-                waku.session_hydrations.remove(&session_id);
+            let _ = ion.update(cx, |ion, cx| {
+                ion.session_hydrations.remove(&session_id);
                 match result {
                     Ok(session) => {
-                        let replaced = if let Some(existing) = waku
+                        let replaced = if let Some(existing) = ion
                             .state
                             .sessions
                             .iter_mut()
@@ -136,33 +136,33 @@ impl Waku {
                         } else {
                             false
                         };
-                        if waku.pending_beside(session_id) {
-                            waku.activate_side(1 - waku.active_side(), cx);
+                        if ion.pending_beside(session_id) {
+                            ion.activate_side(1 - ion.active_side(), cx);
                         }
-                        let pending = waku
+                        let pending = ion
                             .pending_session_activation
                             .filter(|pending| pending.session_id == session_id);
                         if pending.is_some() {
-                            waku.pending_session_activation = None;
+                            ion.pending_session_activation = None;
                         }
                         if replaced && let Some(pending) = pending {
-                            waku.finish_session_activation(session_id, pending.transition, cx);
-                        } else if waku.task_is_open(session_id) {
-                            waku.on_side_of(session_id, |waku| {
-                                waku.reset_visible_state();
-                                waku.reset_transcript_rows(waku.transcript_row_count());
-                                waku.refresh_composer_sources(cx);
+                            ion.finish_session_activation(session_id, pending.transition, cx);
+                        } else if ion.task_is_open(session_id) {
+                            ion.on_side_of(session_id, |ion| {
+                                ion.reset_visible_state();
+                                ion.reset_transcript_rows(ion.transcript_row_count());
+                                ion.refresh_composer_sources(cx);
                             });
                         }
                     }
                     Err(error) => {
-                        if waku
+                        if ion
                             .pending_session_activation
                             .is_some_and(|pending| pending.session_id == session_id)
                         {
-                            waku.pending_session_activation = None;
+                            ion.pending_session_activation = None;
                         }
-                        waku.show_toast(tr!("errors.open_session", error = error));
+                        ion.show_toast(tr!("errors.open_session", error = error));
                     }
                 }
                 cx.notify();
@@ -390,10 +390,10 @@ impl Waku {
             }
         }
         if let Some(project_path) = project_path {
-            let workspace = waku_client::WorkspaceClient::new(self.daemon.client());
+            let workspace = ion_client::WorkspaceClient::new(self.daemon.client());
             cx.background_executor()
                 .spawn(async move {
-                    let _ = workspace.request(waku_client::WorkspaceOperation::DeleteSessionRefs {
+                    let _ = workspace.request(ion_client::WorkspaceOperation::DeleteSessionRefs {
                         cwd: project_path,
                         session_id,
                     });
@@ -533,7 +533,7 @@ impl Waku {
                         client.request(
                             Uuid::nil(),
                             Uuid::nil(),
-                            waku_client::Command::RemoveProject { project_id: id },
+                            ion_client::Command::RemoveProject { project_id: id },
                         )
                     })
                     .await
@@ -754,7 +754,7 @@ impl Waku {
     /// as on screen and keeps its full width here: the slide narrows the
     /// container that clips it, so nothing inside reflows on the way out.
     /// What the panel actually occupies this frame is
-    /// [`Waku::sidebar_rendered_width`] / [`Waku::right_panel_rendered_width`].
+    /// [`Ion::sidebar_rendered_width`] / [`Ion::right_panel_rendered_width`].
     pub(super) fn effective_panel_widths(&self, window: &Window) -> (f32, f32) {
         fitted_panel_widths(
             f32::from(window.viewport_size().width),
@@ -1444,11 +1444,11 @@ impl Waku {
         if let Some(previous_kinds) = previous_kinds.as_deref() {
             self.splice_active_transcript_rows_after_visibility_change(previous_kinds);
         }
-        // A provider runtime owns its Waku JavaScript REPL and Computer Use
+        // A provider runtime owns its Ion JavaScript REPL and Computer Use
         // descendants. Normally Stop closes that process tree and the next
         // prompt resumes the same provider thread with a fresh runtime. A
         // detached process or subagent is the exception: its provider must
-        // remain resident so Waku can keep observing and stopping it.
+        // remain resident so Ion can keep observing and stopping it.
         if retain_runtime && keep_runtime {
             if let Some(runtime) = runtime.take() {
                 self.runtimes.insert(session_id, runtime);
@@ -1871,31 +1871,29 @@ impl Waku {
             return;
         }
 
-        let workspace = waku_client::WorkspaceClient::new(self.daemon.client());
-        cx.spawn(async move |waku, cx| {
+        let workspace = ion_client::WorkspaceClient::new(self.daemon.client());
+        cx.spawn(async move |ion, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move {
                     match workspace.request(
-                        waku_client::WorkspaceOperation::CreateProjectlessWorkspace {
-                            prompt: None,
-                        },
+                        ion_client::WorkspaceOperation::CreateProjectlessWorkspace { prompt: None },
                     )? {
-                        waku_client::WorkspaceResult::ProjectlessWorkspace { cwd } => Ok(cwd),
+                        ion_client::WorkspaceResult::ProjectlessWorkspace { cwd } => Ok(cwd),
                         _ => anyhow::bail!("the daemon returned an invalid projectless response"),
                     }
                 })
                 .await;
-            let _ = waku.update(cx, |waku, cx| match result {
+            let _ = ion.update(cx, |ion, cx| match result {
                 Ok(cwd) => {
                     let mut project = Project::from_path(cwd);
                     project.name = Project::PROJECTLESS_NAME.to_owned();
                     let project_id = project.id;
-                    waku.state.projects.push(project);
-                    waku.create_session_for(project_id, waku.state.last_provider, cx);
+                    ion.state.projects.push(project);
+                    ion.create_session_for(project_id, ion.state.last_provider, cx);
                 }
                 Err(error) => {
-                    waku.show_toast(tr!("errors.create_projectless_task", error = error));
+                    ion.show_toast(tr!("errors.create_projectless_task", error = error));
                     cx.notify();
                 }
             });

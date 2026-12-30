@@ -1,4 +1,4 @@
-import type { TeamMember } from '@waku/client';
+import type { TeamMember } from '@ion/client';
 
 /** Mirrors the existing daemon's team invariants before submitting a draft. */
 export function teamDraftProblem(members: TeamMember[], availableAgents: ReadonlySet<string>): string | null {

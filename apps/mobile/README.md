@@ -4,7 +4,7 @@
 
 The current sideload build is [Ion 1.0.2 for ARM64](https://github.com/amit-ksh/ion/releases/download/v0.1.24/ion-android-1.0.2-arm64.apk), version code 3, for Android API 24+. Its installation as an update and nonvisual startup were checked on a Moto G32 running Android 13. The launcher name is **Ion**; all launcher, round, adaptive and themed icons now use the current Ion mark. Both pairing forms include **Scan to pair**. The signing identity is retained. Open the downloaded APK in Files and install it over the existing app; no uninstall or data clearing is needed.
 
-The APK uses the existing test certificate. Verify it against the adjacent [SHA-256 file](https://github.com/amit-ksh/ion/releases/download/v0.1.24/ion-android-1.0.2-arm64.apk.sha256). The internal package ID remains `sh.waku.mobile` for update and data compatibility. See [release verification](../../docs/android-release-1.0.2.md).
+The APK uses the existing test certificate. Verify it against the adjacent [SHA-256 file](https://github.com/amit-ksh/ion/releases/download/v0.1.24/ion-android-1.0.2-arm64.apk.sha256). The internal package ID remains `io.github.amitksh.ion.mobile` for update and data compatibility. See [release verification](../../docs/android-release-1.0.2.md).
 
 Expo client for connecting to one or more remote ion daemons from iOS,
 Android.
@@ -15,8 +15,8 @@ From the repository root:
 
 ```sh
 bun install
-bun --filter @waku/mobile ios
-bun --filter @waku/mobile android
+bun --filter @ion/mobile ios
+bun --filter @ion/mobile android
 ```
 
 ## Connect
@@ -68,7 +68,7 @@ desktop ASR, select the desktop daemon and install its ASR runtime/model. The
 phone asks for microphone and transfer consent when you tap the mic; Discard
 sends no audio. See the [Milestone 7 setup and review](../../docs/ai-ide-plan/14-phone-asr-cloud-execution.md).
 
-An owner-managed Linux host can run `waku-daemon` headlessly for cloud tasks
+An owner-managed Linux host can run `ion-daemon` headlessly for cloud tasks
 while the desktop is off. This uses a full-control daemon token and a
 host-local Nebius key file; see the [cloud host guide](../../docs/ai-ide-plan/14-phone-asr-cloud-execution.md#personal-cloud-execution).
 

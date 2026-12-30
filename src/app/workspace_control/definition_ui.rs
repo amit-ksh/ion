@@ -2,7 +2,7 @@
 //! board over its stage pipeline, a routine is a row you can run or switch off.
 use super::*;
 
-impl Waku {
+impl Ion {
     fn definition_team_name(&self, id: Option<Uuid>) -> Option<String> {
         let id = id?;
         self.control_ui

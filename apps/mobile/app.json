@@ -1,15 +1,15 @@
 {
   "expo": {
     "name": "Ion",
-    "slug": "waku-mobile",
+    "slug": "ion-mobile",
     "version": "1.0.2",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
-    "scheme": ["waku", "ion"],
+    "scheme": "ion",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
-      "bundleIdentifier": "sh.waku.mobile",
+      "bundleIdentifier": "io.github.amitksh.ion.mobile",
       "supportsTablet": true,
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "ion connects directly to daemon hosts you add on your local or private network.",
@@ -19,7 +19,7 @@
       }
     },
     "android": {
-      "package": "sh.waku.mobile",
+      "package": "io.github.amitksh.ion.mobile",
       "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-foreground.png",

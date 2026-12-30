@@ -14,7 +14,7 @@ It never blindly retries a consumed refresh token. Token changes are committed
 before access is returned to gateway callers.
 
 The mobile native adapter is wired to Expo SecureStore and the system browser.
-The desktop adapter is implemented in the native `waku-credentials` crate and shares its OS vault/refresh lock with the daemon. See [desktop integration](../../docs/ai-ide-plan/110-desktop-cloud-login.md), the
+The desktop adapter is implemented in the native `ion-credentials` crate and shares its OS vault/refresh lock with the daemon. See [desktop integration](../../docs/ai-ide-plan/110-desktop-cloud-login.md), the
 [mobile implementation and acceptance checklist](../../docs/ai-ide-plan/109-mobile-cloud-login.md)
 and [cloud operator configuration](../ion-cloud/README.md).
 

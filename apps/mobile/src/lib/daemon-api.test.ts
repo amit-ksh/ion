@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { WakuClient } from '@waku/client';
+import type { IonClient } from '@ion/client';
 
 import { browseDaemonDirectory, createProject, daemonKeys, discoverComposerCommands, listComposerFiles, persistProject, providerSessionKey, transcribePhoneWav } from './daemon-api';
 
@@ -9,7 +9,7 @@ describe('mobile daemon API', () => {
     const client = { request: async (...args: unknown[]) => {
       requests.push(args);
       return { type: 'transcript', text: 'spoken words' };
-    } } as unknown as WakuClient;
+    } } as unknown as IonClient;
     expect(await transcribePhoneWav(client, 'UklGRg==')).toBe('spoken words');
     expect(requests).toEqual([[
       { type: 'transcribeWav', language: 'auto', bytes: 'UklGRg==' },
@@ -26,7 +26,7 @@ describe('mobile daemon API', () => {
           ? { type: 'projectFiles', entries: files }
           : { type: 'slashCommands', commands: [] } };
       },
-    } as unknown as WakuClient;
+    } as unknown as IonClient;
     expect(await discoverComposerCommands(client, 'codex', '/worktree', '/opt/codex')).toEqual([]);
     expect(await listComposerFiles(client, '/worktree')).toEqual(files);
     expect(commands).toEqual([
@@ -50,7 +50,7 @@ describe('mobile daemon API', () => {
   });
 
   test('rejects unexpected catalog replies instead of caching an empty success', async () => {
-    const client = { request: async () => ({ type: 'ack' }) } as unknown as WakuClient;
+    const client = { request: async () => ({ type: 'ack' }) } as unknown as IonClient;
     await expect(listComposerFiles(client, '/repo')).rejects.toThrow('Expected daemon response workspace');
     await expect(discoverComposerCommands(client, 'codex', '/repo', null)).rejects.toThrow('Expected daemon response workspace');
   });
@@ -74,7 +74,7 @@ describe('mobile daemon API', () => {
         command = next;
         return { type: 'workspace', result: directory };
       },
-    } as unknown as WakuClient;
+    } as unknown as IonClient;
 
     await expect(browseDaemonDirectory(client, null)).resolves.toEqual(directory);
     expect(command).toEqual({
@@ -84,14 +84,14 @@ describe('mobile daemon API', () => {
   });
 
   test('normalizes absolute Unix and Windows project paths', () => {
-    expect(createProject('/srv/waku/', 'one', 10)).toEqual({
+    expect(createProject('/srv/ion/', 'one', 10)).toEqual({
       id: 'one',
-      name: 'waku',
-      path: '/srv/waku',
+      name: 'ion',
+      path: '/srv/ion',
       created_at: 10,
     });
-    expect(createProject('C:\\dev\\waku\\', 'two', 10).name).toBe('waku');
-    expect(() => createProject('dev/waku', 'three')).toThrow('absolute path');
+    expect(createProject('C:\\dev\\ion\\', 'two', 10).name).toBe('ion');
+    expect(() => createProject('dev/ion', 'three')).toThrow('absolute path');
   });
 
   test('persists a project without replacing sessions', async () => {
@@ -109,8 +109,8 @@ describe('mobile daemon API', () => {
         }
         return { type: 'taskStateSaved', revision: 3, sessions: [] };
       },
-    } as unknown as WakuClient;
-    const project = createProject('/srv/waku', 'project', 10);
+    } as unknown as IonClient;
+    const project = createProject('/srv/ion', 'project', 10);
 
     const saved = await persistProject(client, project);
     expect(saved.project).toEqual(project);

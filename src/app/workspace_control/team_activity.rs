@@ -83,7 +83,7 @@ fn relevant(page: Option<Page>) -> bool {
         Some(Page::Teams | Page::Decisions | Page::Artifacts | Page::Workflows | Page::Routines)
     )
 }
-impl Waku {
+impl Ion {
     fn home_visible(&self) -> bool {
         self.control_ui.page.is_none()
             && self.settings_page.is_none()
@@ -513,7 +513,7 @@ impl Waku {
         cx.spawn(async move |this, cx| {
             let response = cx
                 .background_executor()
-                .spawn(async move { waku_client::persistence::hydrate_session(&daemon, id) })
+                .spawn(async move { ion_client::persistence::hydrate_session(&daemon, id) })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 if this.control_ui.activity_open_generation != generation
@@ -551,7 +551,7 @@ impl Waku {
                 title: decision.title.clone(),
                 detail: decision.proposal.clone(),
                 kind: NoticeKind::Decision,
-                pending: decision.status == waku_client::teams::TeamDecisionStatus::Pending,
+                pending: decision.status == ion_client::teams::TeamDecisionStatus::Pending,
                 timestamp: decision.created_at,
                 record: None,
                 run: Some(decision.run_id),
@@ -755,7 +755,7 @@ impl Waku {
     }
     fn answer_team_decision(
         &mut self,
-        decision: waku_client::teams::TeamDecision,
+        decision: ion_client::teams::TeamDecision,
         approve: bool,
         cx: &mut Context<Self>,
     ) {
@@ -797,10 +797,10 @@ impl Waku {
     }
     pub(super) fn render_team_decision_row(
         &self,
-        decision: Rc<waku_client::teams::TeamDecision>,
+        decision: Rc<ion_client::teams::TeamDecision>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        use waku_client::teams::TeamDecisionStatus;
+        use ion_client::teams::TeamDecisionStatus;
         let theme = Theme::workspace(cx);
         let id = decision.id;
         let project = self

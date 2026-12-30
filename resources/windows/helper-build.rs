@@ -6,8 +6,8 @@ fn main() {
         println!("cargo:rerun-if-changed=../../resources/windows/AppIcon.ico");
         let package = env::var("CARGO_PKG_NAME").unwrap();
         let description = match package.as_str() {
-            "waku-computer-use" => "ion Computer Use",
-            "waku-daemon" => "ion daemon",
+            "ion-computer-use" => "ion Computer Use",
+            "ion-daemon" => "ion daemon",
             _ => panic!("Unexpected helper package"),
         };
         let icon = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap())

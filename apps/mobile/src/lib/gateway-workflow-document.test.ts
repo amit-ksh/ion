@@ -8,7 +8,7 @@ import {
   type PortfolioQuery,
   type PortfolioResult,
   type WorkflowDocument,
-} from "@waku/client";
+} from "@ion/client";
 import {
   readGatewayWorkflowDocument,
   workflowDocumentText,

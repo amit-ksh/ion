@@ -2,7 +2,7 @@ use gpui::{
     App, Global, Hsla, Rems, Styled, Window, WindowAppearance, hsla, rems, rgb, transparent_black,
 };
 
-pub use waku_client::theme::ThemePreference;
+pub use ion_client::theme::ThemePreference;
 
 /// Scaled pixels: a dimension authored at the default 14px UI font size,
 /// expressed in rems so the UI font size setting scales it. The window's rem
@@ -14,7 +14,7 @@ pub use waku_client::theme::ThemePreference;
 /// editor, diff rows, tool-output mono — stay in `px` so they never scale
 /// twice.
 pub fn sp(value: f32) -> Rems {
-    rems(value / waku_client::persistence::DEFAULT_UI_FONT_SIZE)
+    rems(value / ion_client::persistence::DEFAULT_UI_FONT_SIZE)
 }
 
 /// The type scale of the app's chrome: six sizes, authored at the default UI
@@ -176,8 +176,8 @@ impl Theme {
     }
 
     pub fn current(cx: &App) -> Self {
-        if cx.has_global::<ActiveWakuTheme>() {
-            cx.global::<ActiveWakuTheme>().0
+        if cx.has_global::<ActiveIonTheme>() {
+            cx.global::<ActiveIonTheme>().0
         } else {
             Self::dark()
         }
@@ -297,14 +297,14 @@ impl Theme {
 }
 
 #[derive(Clone, Copy)]
-struct ActiveWakuTheme(Theme);
+struct ActiveIonTheme(Theme);
 
-impl Global for ActiveWakuTheme {}
+impl Global for ActiveIonTheme {}
 
 /// Publish the resolved palette. [`Theme::current`] reads it back from the
 /// global, which is how every view gets its colors.
 fn set_active_theme(theme: Theme, cx: &mut App) {
-    cx.set_global(ActiveWakuTheme(theme));
+    cx.set_global(ActiveIonTheme(theme));
 }
 
 /// Resolve and publish the startup palette, before any window exists.

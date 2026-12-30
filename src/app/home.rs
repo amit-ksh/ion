@@ -60,7 +60,7 @@ pub(super) fn glow_field(theme: &Theme) -> [Div; 2] {
     ]
 }
 
-impl Waku {
+impl Ion {
     /// Home: the question, the message box under it, and what to pick up
     /// again, over one mint-to-lime glow rising from the bottom edge.
     pub(super) fn render_home(

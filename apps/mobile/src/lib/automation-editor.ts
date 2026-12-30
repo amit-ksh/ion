@@ -1,4 +1,4 @@
-import { WakuRpcError, type ControlSnapshot, type Routine, type Workflow, type WorkflowStage, type WorkflowTarget } from '@waku/client';
+import { IonRpcError, type ControlSnapshot, type Routine, type Workflow, type WorkflowStage, type WorkflowTarget } from '@ion/client';
 import type { AutomationTransport, SubmissionStorage } from './automation-api';
 
 export type AutomationDefinition = (Workflow & { kind: 'workflow' }) | (Routine & { kind: 'routine' });
@@ -142,7 +142,7 @@ export async function saveDefinitionDraft(transport: AutomationTransport, storag
       const current = await transport.request({ type: 'loadWorkspaceControl' }).catch(() => null);
       const saved = current?.type === 'workspaceControl' ? find(current.snapshot, submitted.record) : null;
       if (!saved || !sameDefinition(saved, submitted.record)) {
-        throw new Error(cause instanceof WakuRpcError ? `The definition was not saved: ${cause.message}` : 'Saving could not be confirmed. Your draft is kept. Refresh before retrying.');
+        throw new Error(cause instanceof IonRpcError ? `The definition was not saved: ${cause.message}` : 'Saving could not be confirmed. Your draft is kept. Refresh before retrying.');
       }
       snapshot = (current as Extract<typeof current, { type: 'workspaceControl' }>).snapshot;
     }

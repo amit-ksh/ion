@@ -1,4 +1,4 @@
-import type { WakuClient } from '@waku/client';
+import type { IonClient } from '@ion/client';
 import { useEffect } from 'react';
 import {
   ActivityIndicator,
@@ -23,7 +23,7 @@ export function PhoneDictationControl({
   onPreview,
   onError,
 }: {
-  client: WakuClient | null;
+  client: IonClient | null;
   contextKey: string;
   host: string;
   disabled: boolean;

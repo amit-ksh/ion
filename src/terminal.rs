@@ -1813,12 +1813,12 @@ mod tests {
             None
         );
 
-        let term = parse_terminal(b"x\x1b]8;;https://waku.gg\x1b\\Waku\x1b]8;;\x1b\\ y");
+        let term = parse_terminal(b"x\x1b]8;;https://example.org\x1b\\Ion\x1b]8;;\x1b\\ y");
         let (value, bounds) = hyperlink_at(&term, TerminalPoint::new(Line(0), Column(2))).unwrap();
-        assert_eq!(value, "https://waku.gg");
+        assert_eq!(value, "https://example.org");
         assert_eq!(
             bounds,
-            TerminalPoint::new(Line(0), Column(1))..=TerminalPoint::new(Line(0), Column(4))
+            TerminalPoint::new(Line(0), Column(1))..=TerminalPoint::new(Line(0), Column(3))
         );
     }
 

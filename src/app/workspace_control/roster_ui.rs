@@ -37,7 +37,7 @@ pub(super) fn render_section_heading(
         .into_any_element()
 }
 
-impl Waku {
+impl Ion {
     /// One agent in a single bordered roster: identity, model and adapter,
     /// where it runs, which teams it serves, then its quiet actions.
     pub(super) fn render_roster_row(

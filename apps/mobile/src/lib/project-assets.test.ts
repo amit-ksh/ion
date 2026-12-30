@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { WakuClient } from '@waku/client';
+import type { IonClient } from '@ion/client';
 import { assetPicture, drawingRatio, filterMedia, hasPicture, loadMedia } from './project-assets';
 
 const file = (path: string, modifiedAt: number, kind = 'image', bytes = 100) => ({ path, kind, bytes, modifiedAt });
@@ -9,7 +9,7 @@ const client = (answers: Record<string, unknown>) => ({
     if (!answer) throw new Error('missing folder');
     return answer;
   },
-}) as unknown as WakuClient;
+}) as unknown as IonClient;
 
 test('media from every project is listed newest first, and a missing folder hides only itself', async () => {
   const projects = [{ id: 'a', name: 'Trail' }, { id: 'gone', name: 'Gone' }, { id: 'b', name: 'Site' }];

@@ -4,7 +4,7 @@
 use std::ops::Range;
 
 use super::*;
-use waku_client::kits::{KitEntry, KitJob};
+use ion_client::kits::{KitEntry, KitJob};
 
 #[derive(Default)]
 pub(super) struct KitsUi {
@@ -51,7 +51,7 @@ fn filled_with(current: &str, previous: Option<&str>, request: &str) -> String {
     }
 }
 
-impl Waku {
+impl Ion {
     /// Read the kits of the project in use, unless they are already here.
     pub(super) fn refresh_kits(&mut self, cx: &mut Context<Self>) {
         let project = self
@@ -70,7 +70,7 @@ impl Waku {
                     client.request(
                         Uuid::nil(),
                         Uuid::nil(),
-                        waku_client::Command::ListKits {
+                        ion_client::Command::ListKits {
                             project_id: project,
                         },
                     )
@@ -79,7 +79,7 @@ impl Waku {
             let _ = this.update(cx, |this, cx| {
                 this.kits.loading = false;
                 // Without them Home simply has no row; it is not worth an error.
-                if let Ok(waku_client::ResponsePayload::Kits { kits }) = result {
+                if let Ok(ion_client::ResponsePayload::Kits { kits }) = result {
                     this.kits.entries = Rc::new(kits);
                     this.kits.project = project;
                     cx.notify();

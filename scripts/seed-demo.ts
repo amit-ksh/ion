@@ -4,9 +4,9 @@
 // on the website and for trying pages that need content. It never touches the
 // real data: the folder must be a demo folder that a development build created.
 //
-//   ION_DEBUG_DATA=<folder> target/debug/waku     # once, then close it
+//   ION_DEBUG_DATA=<folder> target/debug/ion     # once, then close it
 //   bun scripts/seed-demo.ts <folder>
-//   ION_DEBUG_DATA=<folder> target/debug/waku
+//   ION_DEBUG_DATA=<folder> target/debug/ion
 import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
@@ -306,7 +306,7 @@ app.transaction(() => {
         checkpoint: turn.files
           ? {
               turn_count: index + 1,
-              git_ref: `refs/waku/session-${session}-turn-${index + 1}`,
+              git_ref: `refs/ion/session-${session}-turn-${index + 1}`,
               status: "ready",
               additions: turn.files.reduce((sum, [, additions]) => sum + additions, 0),
               deletions: turn.files.reduce((sum, [, , deletions]) => sum + deletions, 0),

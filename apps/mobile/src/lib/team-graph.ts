@@ -1,4 +1,4 @@
-import type { TeamMember } from '@waku/client';
+import type { TeamMember } from '@ion/client';
 import { teamDraftProblem } from './team-draft';
 
 export const TEAM_NODE_WIDTH = 216;

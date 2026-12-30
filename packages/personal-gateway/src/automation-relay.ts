@@ -1,8 +1,8 @@
 import { openDatabase, type DatabaseSource, type SqlDatabase, type Binding as SQLQueryBindings } from "./database";
 import { createHash, randomUUID } from 'node:crypto';
 
-import type { AutomationDefinition, AutomationRunSummary, AutomationProjection, AutomationAction, AutomationSubmission, AutomationCommand, AutomationOwner } from '../../waku-client/src/gateway-automation';
-export type { AutomationDefinition, AutomationRunSummary, AutomationProjection, AutomationAction, AutomationSubmission, AutomationCommand, AutomationOwner } from '../../waku-client/src/gateway-automation';
+import type { AutomationDefinition, AutomationRunSummary, AutomationProjection, AutomationAction, AutomationSubmission, AutomationCommand, AutomationOwner } from '../../ion-client/src/gateway-automation';
+export type { AutomationDefinition, AutomationRunSummary, AutomationProjection, AutomationAction, AutomationSubmission, AutomationCommand, AutomationOwner } from '../../ion-client/src/gateway-automation';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HASH = /^[a-f0-9]{64}$/;
 const statuses = ['running', 'waitingDecision', 'blocked', 'completed', 'canceled', 'skipped'];

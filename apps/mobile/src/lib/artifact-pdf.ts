@@ -1,4 +1,4 @@
-import type { ArtifactLibraryItem, WakuClient } from "@waku/client";
+import type { ArtifactLibraryItem, IonClient } from "@ion/client";
 import { decodeArtifactBytes, validateArtifactItem } from "./artifact-library";
 export const PDF_ZOOMS = [800, 1200, 1600] as const;
 export const PDF_ORIGINAL_LIMIT = 16 * 1024 * 1024;
@@ -79,7 +79,7 @@ export function validatePdfPng(
   if (!data || !end) throw new Error("Incomplete PDF page image.");
 }
 export async function readArtifactPdfPage(
-  client: Pick<WakuClient, "request">,
+  client: Pick<IonClient, "request">,
   expected: ArtifactLibraryItem,
   page: number,
   width: number,

@@ -1,5 +1,5 @@
-import { adoptTeamFollowUp } from '@waku/client/event-reducer'
-import { queueComposerTeam } from '@waku/client/composer-autocomplete'
+import { adoptTeamFollowUp } from '@ion/client/event-reducer'
+import { queueComposerTeam } from '@ion/client/composer-autocomplete'
 import { useQueryClient } from '@tanstack/react-query'
 import type {
   AgentSession,
@@ -12,7 +12,7 @@ import type {
   ProviderProbe,
   SequencedEvent,
   UserInputAnswer,
-} from '@waku/client'
+} from '@ion/client'
 import {
   createContext,
   useCallback,
@@ -370,7 +370,7 @@ export function RuntimeProvider({ children }: { children: ReactNode }) {
         }))
         checkpoint = {
           turn_count: turn.turn_count,
-          git_ref: `refs/waku/session-${saved.id}-turn-${turn.turn_count}`,
+          git_ref: `refs/ion/session-${saved.id}-turn-${turn.turn_count}`,
           status: 'error',
           files: [],
           additions: 0,

@@ -44,8 +44,8 @@ export default {
   plugins: [
     iconsPlugin({
       collections: {
-        waku: {
-          prefix: 'waku',
+        ion: {
+          prefix: 'ion',
           icons,
         },
       },

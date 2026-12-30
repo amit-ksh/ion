@@ -1,5 +1,5 @@
 {
-  "name": "@waku/mobile",
+  "name": "@ion/mobile",
   "main": "expo-router/entry",
   "version": "1.0.0",
   "dependencies": {
@@ -7,7 +7,7 @@
     "@mattermost/react-native-paste-input": "2.0.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@tanstack/react-query": "^5.101.4",
-    "@waku/client": "workspace:*",
+    "@ion/client": "workspace:*",
     "expo": "~57.0.18",
     "expo-audio": "~57.0.5",
     "expo-blur": "~57.0.2",

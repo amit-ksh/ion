@@ -1,6 +1,6 @@
 //! Cached bounded usage pages. Queries and polling never run from render.
 use super::*;
-use waku_client::usage_ledger::*;
+use ion_client::usage_ledger::*;
 pub(super) struct UsageUi {
     history: bool,
     list: ListState,
@@ -137,7 +137,7 @@ impl UsageRow {
         }
     }
 }
-impl Waku {
+impl Ion {
     pub(super) fn reset_usage_ledger(&mut self, cx: &mut Context<Self>) {
         let ui = &mut self.control_ui.usage;
         ui.after = None;

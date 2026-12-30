@@ -146,7 +146,7 @@ fn scroll_document_selection(list: &ListState, selected: usize, key: &str) {
 }
 fn prepare(artifact: &Artifact, bytes: Vec<u8>) -> anyhow::Result<PreparedDocument> {
     anyhow::ensure!(
-        bytes.len() <= waku_document::MAX_DOCUMENT_BYTES
+        bytes.len() <= ion_document::MAX_DOCUMENT_BYTES
             && artifact
                 .evidence
                 .as_ref()
@@ -203,7 +203,7 @@ fn prepare(artifact: &Artifact, bytes: Vec<u8>) -> anyhow::Result<PreparedDocume
         pdf: None,
     })
 }
-impl Waku {
+impl Ion {
     pub(super) fn open_document_preview(
         &mut self,
         artifact: Artifact,
@@ -602,7 +602,7 @@ mod tests {
             })
             .collect();
         assert_eq!(joined, text);
-        let oversized = vec![b'x'; waku_document::MAX_DOCUMENT_BYTES + 1];
+        let oversized = vec![b'x'; ion_document::MAX_DOCUMENT_BYTES + 1];
         assert!(prepare(&artifact("txt", &oversized), oversized).is_err());
     }
     #[test]
@@ -632,7 +632,7 @@ mod tests {
     }
 }
 
-impl Waku {
+impl Ion {
     pub(in crate::app) fn sync_document_webview(&mut self, overlay: bool, cx: &mut Context<Self>) {
         if let Some(browser) = self.control_ui.preview.browser.clone() {
             let visible = self.control_ui.preview.reading

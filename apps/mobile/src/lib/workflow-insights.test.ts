@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { Workflow } from '@waku/client';
+import type { Workflow } from '@ion/client';
 import { definitionDraftKey, readDefinitionDraft } from './automation-editor';
 import { comparison, draftSuggestion, durationLabel, insightsBasis, noSuggestion, stepOutcome } from './workflow-insights';
 

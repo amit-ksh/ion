@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ion
+Comment=A native AI work IDE with Nebius BYOK
+Exec=ion
+Icon=io.github.amitksh.ion
+Terminal=false
+Categories=Development;IDE;
+StartupNotify=true
+StartupWMClass=io.github.amitksh.ion

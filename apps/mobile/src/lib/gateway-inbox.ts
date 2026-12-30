@@ -5,7 +5,7 @@ import {
   validateInboxCommand,
   type InboxCommand,
   type InboxSubmission,
-} from "@waku/client";
+} from "@ion/client";
 import type { SubmissionStorage } from "./automation-api";
 import {
   gatewayEnqueueInbox,

@@ -7,7 +7,7 @@ import { ArtifactImagePreview } from "@/components/artifact-image-preview";
 import { prepareArtifactImage, type ArtifactImage } from "@/lib/artifact-image";
 import { ArtifactHtmlPreview } from "@/components/artifact-html-preview";
 import { prepareHtmlViews, type RenderedHtml } from "@/lib/html-rendering";
-import type { ArtifactLibraryItem } from "@waku/client";
+import type { ArtifactLibraryItem } from "@ion/client";
 import * as Crypto from "expo-crypto";
 import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

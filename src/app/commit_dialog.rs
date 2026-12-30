@@ -8,7 +8,7 @@ use gpui::{KeyBinding, actions};
 use super::*;
 
 actions!(
-    waku_commit_dialog,
+    ion_commit_dialog,
     [ConfirmCommitDialog, DismissCommitDialog]
 );
 
@@ -100,7 +100,7 @@ impl CommitDialogState {
     }
 }
 
-impl Waku {
+impl Ion {
     pub(super) fn commit_operation_status_label(&self) -> Option<String> {
         self.commit_operation
             .as_ref()
@@ -170,7 +170,7 @@ impl Waku {
             commit_push_focus: cx.focus_handle(),
             push_focus: cx.focus_handle(),
         });
-        // Like Waku's other deferred surfaces, the modal joins the dispatch
+        // Like Ion's other deferred surfaces, the modal joins the dispatch
         // tree only after it has drawn. Focus it two frames later so typing
         // cannot fall through to the composer beneath it.
         window.on_next_frame(move |window, _| {
@@ -178,15 +178,15 @@ impl Waku {
         });
         cx.notify();
 
-        let workspace_client = waku_client::WorkspaceClient::new(self.daemon.client());
-        cx.spawn(async move |waku, cx| {
+        let workspace_client = ion_client::WorkspaceClient::new(self.daemon.client());
+        cx.spawn(async move |ion, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move {
-                    match workspace_client.request(waku_client::WorkspaceOperation::InspectCommit {
+                    match workspace_client.request(ion_client::WorkspaceOperation::InspectCommit {
                         cwd: workspace.clone(),
                     }) {
-                        Ok(waku_client::WorkspaceResult::CommitSnapshot { snapshot }) => {
+                        Ok(ion_client::WorkspaceResult::CommitSnapshot { snapshot }) => {
                             Ok(snapshot)
                         }
                         Ok(_) => Err("the daemon returned an invalid Git response".to_owned()),
@@ -194,8 +194,8 @@ impl Waku {
                     }
                 })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
-                let Some(dialog) = waku.commit_dialog.as_mut().filter(|dialog| dialog.id == id)
+            let _ = ion.update(cx, |ion, cx| {
+                let Some(dialog) = ion.commit_dialog.as_mut().filter(|dialog| dialog.id == id)
                 else {
                     return;
                 };
@@ -323,20 +323,20 @@ impl Waku {
         window_handle: gpui::AnyWindowHandle,
         cx: &mut Context<Self>,
     ) {
-        let workspace_client = waku_client::WorkspaceClient::new(self.daemon.client());
-        cx.spawn(async move |waku, cx| {
+        let workspace_client = ion_client::WorkspaceClient::new(self.daemon.client());
+        cx.spawn(async move |ion, cx| {
             let generation_workspace = workspace.clone();
             let result = cx
                 .background_executor()
                 .spawn(async move {
                     match workspace_client.request(
-                        waku_client::WorkspaceOperation::GenerateCommitMessage {
+                        ion_client::WorkspaceOperation::GenerateCommitMessage {
                             cwd: generation_workspace,
                             include_unstaged,
                             invocation,
                         },
                     ) {
-                        Ok(waku_client::WorkspaceResult::CommitMessage { message }) => Ok(message),
+                        Ok(ion_client::WorkspaceResult::CommitMessage { message }) => Ok(message),
                         Ok(_) => {
                             Err("the daemon returned an invalid commit message response".into())
                         }
@@ -344,8 +344,8 @@ impl Waku {
                     }
                 })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
-                let current = waku.commit_operation.as_ref().is_some_and(|operation| {
+            let _ = ion.update(cx, |ion, cx| {
+                let current = ion.commit_operation.as_ref().is_some_and(|operation| {
                     operation.id == id
                         && operation.workspace == workspace
                         && operation.pending == CommitPending::Generating(action)
@@ -355,17 +355,17 @@ impl Waku {
                 }
                 match result {
                     Ok(message) => {
-                        if let Some(operation) = waku.commit_operation.as_mut() {
+                        if let Some(operation) = ion.commit_operation.as_mut() {
                             operation.pending = CommitPending::Git(action);
                         }
                         if let Some(dialog) =
-                            waku.commit_dialog.as_mut().filter(|dialog| dialog.id == id)
+                            ion.commit_dialog.as_mut().filter(|dialog| dialog.id == id)
                         {
                             dialog
                                 .message
                                 .update(cx, |input, cx| input.set_content(message.clone(), cx));
                         }
-                        waku.spawn_git_action(
+                        ion.spawn_git_action(
                             id,
                             action,
                             workspace,
@@ -376,16 +376,16 @@ impl Waku {
                         );
                     }
                     Err(error) => {
-                        waku.commit_operation = None;
+                        ion.commit_operation = None;
                         if let Some(dialog) =
-                            waku.commit_dialog.as_mut().filter(|dialog| dialog.id == id)
+                            ion.commit_dialog.as_mut().filter(|dialog| dialog.id == id)
                         {
                             dialog.error = Some(error);
                             dialog
                                 .message
                                 .update(cx, |message, _| message.set_read_only(false));
                         } else {
-                            waku.show_toast(error);
+                            ion.show_toast(error);
                         }
                     }
                 }
@@ -405,31 +405,31 @@ impl Waku {
         window_handle: gpui::AnyWindowHandle,
         cx: &mut Context<Self>,
     ) {
-        let workspace_client = waku_client::WorkspaceClient::new(self.daemon.client());
-        cx.spawn(async move |waku, cx| {
+        let workspace_client = ion_client::WorkspaceClient::new(self.daemon.client());
+        cx.spawn(async move |ion, cx| {
             let operation_workspace = workspace.clone();
             let result = cx
                 .background_executor()
                 .spawn(async move {
                     let operation = match action {
-                        CommitAction::Commit => waku_client::WorkspaceOperation::Commit {
+                        CommitAction::Commit => ion_client::WorkspaceOperation::Commit {
                             cwd: operation_workspace.clone(),
                             message,
                             include_unstaged,
                             push: false,
                         },
-                        CommitAction::CommitAndPush => waku_client::WorkspaceOperation::Commit {
+                        CommitAction::CommitAndPush => ion_client::WorkspaceOperation::Commit {
                             cwd: operation_workspace.clone(),
                             message,
                             include_unstaged,
                             push: true,
                         },
-                        CommitAction::Push => waku_client::WorkspaceOperation::Push {
+                        CommitAction::Push => ion_client::WorkspaceOperation::Push {
                             cwd: operation_workspace.clone(),
                         },
                     };
                     let result = match workspace_client.request(operation) {
-                        Ok(waku_client::WorkspaceResult::Ack) => Ok(()),
+                        Ok(ion_client::WorkspaceResult::Ack) => Ok(()),
                         Ok(_) => Err(anyhow::anyhow!(
                             "the daemon returned an invalid Git response"
                         )),
@@ -437,11 +437,11 @@ impl Waku {
                     };
                     let snapshot = result.as_ref().err().and_then(|_| {
                         match workspace_client.request(
-                            waku_client::WorkspaceOperation::InspectCommit {
+                            ion_client::WorkspaceOperation::InspectCommit {
                                 cwd: operation_workspace.clone(),
                             },
                         ) {
-                            Ok(waku_client::WorkspaceResult::CommitSnapshot { snapshot }) => {
+                            Ok(ion_client::WorkspaceResult::CommitSnapshot { snapshot }) => {
                                 Some(snapshot)
                             }
                             _ => None,
@@ -450,8 +450,8 @@ impl Waku {
                     (result.map_err(|error| error.to_string()), snapshot)
                 })
                 .await;
-            let focus = waku.update(cx, |waku, cx| {
-                let current = waku.commit_operation.as_ref().is_some_and(|operation| {
+            let focus = ion.update(cx, |ion, cx| {
+                let current = ion.commit_operation.as_ref().is_some_and(|operation| {
                     operation.id == id
                         && operation.workspace == workspace
                         && operation.pending == CommitPending::Git(action)
@@ -460,34 +460,34 @@ impl Waku {
                     return None;
                 }
                 let (result, refreshed_snapshot) = result;
-                waku.commit_operation = None;
-                if waku
+                ion.commit_operation = None;
+                if ion
                     .selected_workspace_path()
                     .is_some_and(|path| path == workspace)
                 {
-                    waku.invalidate_workspace_queries(cx);
+                    ion.invalidate_workspace_queries(cx);
                 } else {
-                    waku.branch_snapshots.invalidate(&workspace);
+                    ion.branch_snapshots.invalidate(&workspace);
                 }
                 let focus = match result {
                     Ok(()) => {
-                        let dialog_was_open = waku
+                        let dialog_was_open = ion
                             .commit_dialog
                             .as_ref()
                             .is_some_and(|dialog| dialog.id == id);
                         if dialog_was_open {
-                            waku.commit_dialog = None;
+                            ion.commit_dialog = None;
                         }
-                        waku.show_success_toast(match action {
+                        ion.show_success_toast(match action {
                             CommitAction::Commit => tr!("commit.committed"),
                             CommitAction::CommitAndPush => tr!("commit.committed_and_pushed"),
                             CommitAction::Push => tr!("commit.pushed"),
                         });
-                        dialog_was_open.then(|| waku.composer_focus(cx))
+                        dialog_was_open.then(|| ion.composer_focus(cx))
                     }
                     Err(error) => {
                         if let Some(dialog) =
-                            waku.commit_dialog.as_mut().filter(|dialog| dialog.id == id)
+                            ion.commit_dialog.as_mut().filter(|dialog| dialog.id == id)
                         {
                             dialog.error = Some(error);
                             if let Some(snapshot) = refreshed_snapshot {
@@ -498,7 +498,7 @@ impl Waku {
                                 .message
                                 .update(cx, |message, _| message.set_read_only(false));
                         } else {
-                            waku.show_toast(error);
+                            ion.show_toast(error);
                         }
                         None
                     }
@@ -606,14 +606,13 @@ impl Waku {
                 )
                 .when(include_enabled, |row| {
                     row.on_click(move |_, _, cx| {
-                        let _ = click_weak.update(cx, |waku, cx| waku.toggle_include_unstaged(cx));
+                        let _ = click_weak.update(cx, |ion, cx| ion.toggle_include_unstaged(cx));
                     })
                     .on_key_down(move |event: &KeyDownEvent, _, cx| {
                         if !event.keystroke.modifiers.modified()
                             && matches!(event.keystroke.key.as_str(), "enter" | "space")
                         {
-                            let _ =
-                                key_weak.update(cx, |waku, cx| waku.toggle_include_unstaged(cx));
+                            let _ = key_weak.update(cx, |ion, cx| ion.toggle_include_unstaged(cx));
                             cx.stop_propagation();
                         }
                     })
@@ -687,11 +686,11 @@ impl Waku {
         let card = crate::ui::parts::dialog(&theme)
             .id("commit-dialog-card")
             .key_context(DIALOG_CONTEXT)
-            .on_action(cx.listener(|waku, _: &ConfirmCommitDialog, window, cx| {
-                waku.request_commit_action(CommitAction::Commit, window, cx)
+            .on_action(cx.listener(|ion, _: &ConfirmCommitDialog, window, cx| {
+                ion.request_commit_action(CommitAction::Commit, window, cx)
             }))
-            .on_action(cx.listener(|waku, _: &DismissCommitDialog, window, cx| {
-                waku.close_commit_dialog(window, cx)
+            .on_action(cx.listener(|ion, _: &DismissCommitDialog, window, cx| {
+                ion.close_commit_dialog(window, cx)
             }))
             .tab_group()
             .tab_stop(false)
@@ -761,7 +760,7 @@ impl Waku {
             .justify_center()
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(|waku, _, window, cx| waku.close_commit_dialog(window, cx)),
+                cx.listener(|ion, _, window, cx| ion.close_commit_dialog(window, cx)),
             )
             .child(card);
         Some(gpui::deferred(layer).with_priority(4).into_any_element())
@@ -778,7 +777,7 @@ fn render_commit_action_row(
     active: bool,
     shortcut: Option<&'static str>,
     action: CommitAction,
-    weak: WeakEntity<Waku>,
+    weak: WeakEntity<Ion>,
     theme: &Theme,
 ) -> Stateful<Div> {
     let foreground = if enabled {
@@ -820,17 +819,15 @@ fn render_commit_action_row(
         })
         .when(enabled, |row| {
             row.on_click(move |_, window, cx| {
-                let _ = click_weak.update(cx, |waku, cx| {
-                    waku.request_commit_action(action, window, cx)
-                });
+                let _ =
+                    click_weak.update(cx, |ion, cx| ion.request_commit_action(action, window, cx));
             })
             .on_key_down(move |event: &KeyDownEvent, window, cx| {
                 if !event.keystroke.modifiers.modified()
                     && matches!(event.keystroke.key.as_str(), "enter" | "space")
                 {
-                    let _ = key_weak.update(cx, |waku, cx| {
-                        waku.request_commit_action(action, window, cx)
-                    });
+                    let _ = key_weak
+                        .update(cx, |ion, cx| ion.request_commit_action(action, window, cx));
                     cx.stop_propagation();
                 }
             })

@@ -1,6 +1,6 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
-import type { ProviderKind } from '@waku/client'
-import { PROVIDERS } from '@/components/waku-icon'
+import type { ProviderKind } from '@ion/client'
+import { PROVIDERS } from '@/components/ion-icon'
 import { useDaemon } from '@/lib/daemon-context'
 import {
   daemonKeys,

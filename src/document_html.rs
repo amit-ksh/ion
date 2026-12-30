@@ -41,7 +41,7 @@ pub fn prepare(text: &str) -> anyhow::Result<DocumentHtml> {
     let profile_dir = {
         let root = dirs::data_local_dir()
             .ok_or_else(|| anyhow::anyhow!("Document profile directory unavailable"))?
-            .join(waku_client::identity::DATA_DIRECTORY_NAME)
+            .join(ion_client::identity::DATA_DIRECTORY_NAME)
             .join("DocumentWebView2");
         std::fs::create_dir_all(&root)?;
         Some(root)

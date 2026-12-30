@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { WakuRpcError, type AutomationRun, type Command, type ControlSnapshot, type ResponsePayload } from '@waku/client';
+import { IonRpcError, type AutomationRun, type Command, type ControlSnapshot, type ResponsePayload } from '@ion/client';
 import { assertMobileAutomationDefinition, gateAnswers, intervalLabel, stageWorker, workflowTransition, startSavedAutomation, requestMobileAutomation, type SubmissionStorage } from './automation-api';
 const ID = '00000000-0000-4000-8000-000000000001';
 const OTHER = '00000000-0000-4000-8000-000000000002';
@@ -84,7 +84,7 @@ describe('phone automation identity and reconciliation', () => {
   test('completed rejection and exact absence permit a corrected fresh submission', async () => {
     const f = fixture();
     f.answer(async (command) => {
-      if (command.type === 'startAutomation') throw new WakuRpcError('definitions changed');
+      if (command.type === 'startAutomation') throw new IonRpcError('definitions changed');
       return { type: 'automationMissing', id: ID };
     });
     await expect(f.start()).rejects.toThrow('definitions changed'); expect(f.values.size).toBe(0);
@@ -99,7 +99,7 @@ describe('phone automation identity and reconciliation', () => {
     for (const mismatch of [false, true]) {
       const f = fixture();
       f.answer(async (command) => {
-        if (command.type === 'startAutomation') throw new WakuRpcError('rejected');
+        if (command.type === 'startAutomation') throw new IonRpcError('rejected');
         if (!mismatch) throw new Error('lookup unavailable');
         return { type: 'automationMissing', id: OTHER };
       });
@@ -135,14 +135,14 @@ describe('phone automation identity and reconciliation', () => {
   });
 });
 
-function localSnapshot(agent: 'local' | 'nebius' | 'missing' = 'local'): import('@waku/client').ControlSnapshot {
+function localSnapshot(agent: 'local' | 'nebius' | 'missing' = 'local'): import('@ion/client').ControlSnapshot {
   return { revision: 7, records: [
     { kind: 'workflow', id: DEFINITION, stages: [{ teamId: OTHER }] },
     { kind: 'routine', id: 'routine', teamId: OTHER, workflowId: null },
     { kind: 'team', id: OTHER, members: [{ agentId: ID }] },
     ...(agent === 'missing' ? [] : [{ kind: 'agent', id: ID, provider: agent === 'nebius' ? 'nebius' : 'codex',
       execution: { environment: agent === 'nebius' ? 'nebiusSandbox' : 'local' } }]),
-  ] } as import('@waku/client').ControlSnapshot;
+  ] } as import('@ion/client').ControlSnapshot;
 }
 test('mobile automation checks target profiles before starting or enabling, while stop and decline remain available', async () => {
   const calls: Command[] = [];

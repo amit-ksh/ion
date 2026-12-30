@@ -18,7 +18,7 @@ const allowedTools = [{
 }];
 const directories: string[] = [];
 function databasePath(): string {
-  const directory = mkdtempSync(join(tmpdir(), 'waku-gateway-http-'));
+  const directory = mkdtempSync(join(tmpdir(), 'ion-gateway-http-'));
   directories.push(directory);
   return join(directory, 'authority.sqlite');
 }

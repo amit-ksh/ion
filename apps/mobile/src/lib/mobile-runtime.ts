@@ -7,7 +7,7 @@ import type {
   ProviderSessionSummary,
   RuntimeMode,
   SequencedEvent,
-} from '@waku/client';
+} from '@ion/client';
 
 export interface MobileRuntimeClock {
   nowSeconds: () => number;

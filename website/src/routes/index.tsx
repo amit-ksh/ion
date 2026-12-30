@@ -165,7 +165,7 @@ function HowItWorks() {
   )
 }
 
-/** The loops that ship with Ion; see `crates/waku-protocol/src/workflow_files`. */
+/** The loops that ship with Ion; see `crates/ion-protocol/src/workflow_files`. */
 const READY_MADE: Array<[string, string]> = [
   ['Build a feature', 'Build, check and review until the tests pass.'],
   ['Fix a bug', 'Reproduce it with a failing test first, then fix it.'],

@@ -18,7 +18,7 @@ const MAX_RECORD_SECONDS: u32 = 120;
 pub enum SpeechProgress {
     Ready,
     Warning(String),
-    Model(waku_credentials::speech::download::Progress),
+    Model(ion_credentials::speech::download::Progress),
 }
 
 fn recording_canceled(commands: &Receiver<RecordCommand>) -> bool {
@@ -36,7 +36,7 @@ pub enum RecordCommand {
 }
 
 pub fn runtime_version() -> Result<String> {
-    waku_credentials::speech::local::runtime_version()
+    ion_credentials::speech::local::runtime_version()
 }
 
 /// Download once and verify the local Parakeet artifact before microphone capture.
@@ -44,7 +44,7 @@ pub fn prepare_recording(
     commands: &Receiver<RecordCommand>,
     progress: Option<&Sender<SpeechProgress>>,
 ) -> Result<()> {
-    waku_credentials::speech::local::prepare_model(&|| recording_canceled(commands), &mut |event| {
+    ion_credentials::speech::local::prepare_model(&|| recording_canceled(commands), &mut |event| {
         if let Some(progress) = progress {
             let _ = progress.try_send(SpeechProgress::Model(event));
         }
@@ -67,7 +67,7 @@ pub fn transcribe_wav(path: &Path, commands: &Receiver<RecordCommand>) -> Result
     if len == 0 || len > MAX_WAV_BYTES {
         bail!("Choose a WAV file between 1 byte and 50 MB");
     }
-    waku_credentials::speech::local::transcribe_wav(path, &|| recording_canceled(commands))
+    ion_credentials::speech::local::transcribe_wav(path, &|| recording_canceled(commands))
 }
 
 struct TemporaryWav(PathBuf);
@@ -206,7 +206,7 @@ fn record_microphone(
     let wav =
         TemporaryWav(std::env::temp_dir().join(format!("ion-dictation-{}.wav", Uuid::new_v4())));
     write_wav(&wav.0, sample_rate, &samples)?;
-    waku_credentials::speech::local::transcribe_wav(&wav.0, &|| recording_canceled(&commands))
+    ion_credentials::speech::local::transcribe_wav(&wav.0, &|| recording_canceled(&commands))
         .map(Some)
 }
 

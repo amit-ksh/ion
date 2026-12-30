@@ -42,7 +42,7 @@ fn line_fragment(fragment: &str) -> bool {
 
 /// Removes the `:line`, `:line:column`, or `#LlineCcolumn` suffixes Codex uses
 /// in clickable local-file references. The location is not yet consumed by
-/// Waku's compact editor, but it must not become part of the filesystem path.
+/// Ion's compact editor, but it must not become part of the filesystem path.
 fn strip_file_location(target: &str) -> &str {
     if let Some((path, fragment)) = target.rsplit_once('#')
         && line_fragment(fragment)
@@ -180,7 +180,7 @@ pub(super) fn file_icon_for_path(path: &str) -> &'static str {
 fn review_diff_gap_icon_path(direction: crate::review_diff::ExpansionDirection) -> &'static str {
     match direction {
         // Pierre's direction attributes and rendered chevrons are inverted by
-        // CSS. Waku names the data operation directly, so encode the resulting
+        // CSS. Ion names the data operation directly, so encode the resulting
         // visual here: reveal-from-start points down; reveal-from-end points up.
         crate::review_diff::ExpansionDirection::Start => "icons/chevron-down.svg",
         crate::review_diff::ExpansionDirection::End => "icons/chevron-up.svg",
@@ -834,17 +834,17 @@ fn file_highlighter_language(relative_path: &str) -> &'static str {
 /// Reads a file for the editor, returning its text and whether it can be saved.
 ///
 /// One unbounded `read_to_string`, so callers keep it off the UI thread; the
-/// only caller is [`Waku::read_right_panel_file_into_editor`].
+/// only caller is [`Ion::read_right_panel_file_into_editor`].
 fn read_right_panel_file(
-    workspace: &waku_client::WorkspaceClient,
+    workspace: &ion_client::WorkspaceClient,
     project_path: &Path,
     relative_path: &str,
 ) -> (String, bool) {
-    match workspace.request(waku_client::WorkspaceOperation::ReadTextFile {
+    match workspace.request(ion_client::WorkspaceOperation::ReadTextFile {
         root: project_path.to_path_buf(),
         relative_path: PathBuf::from(relative_path),
     }) {
-        Ok(waku_client::WorkspaceResult::TextFile { content }) => (content, true),
+        Ok(ion_client::WorkspaceResult::TextFile { content }) => (content, true),
         Ok(_) => (
             tr!(
                 "files.unable_to_edit",
@@ -990,7 +990,7 @@ fn fade_safe_tab_offset(
 fn tab_scroll_reveal_guard(
     scroll_handle: ScrollHandle,
     tab_index: usize,
-    waku: WeakEntity<Waku>,
+    ion: WeakEntity<Ion>,
 ) -> impl IntoElement {
     canvas(
         move |_, window, _| {
@@ -1011,7 +1011,7 @@ fn tab_scroll_reveal_guard(
             }
 
             window.on_next_frame(move |_, cx| {
-                let _ = waku.update(cx, |this, cx| {
+                let _ = ion.update(cx, |this, cx| {
                     if this.right_panel_pending_tab_reveal == Some(tab_index) {
                         this.right_panel_pending_tab_reveal = None;
                         cx.notify();
@@ -1431,11 +1431,11 @@ mod tests {
 
     #[test]
     fn working_tree_only_descends_into_expanded_directories() {
-        let root = std::env::temp_dir().join(format!("waku-working-tree-{}", Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("ion-working-tree-{}", Uuid::new_v4()));
         std::fs::create_dir_all(root.join("src/nested")).unwrap();
         std::fs::create_dir_all(root.join(".git")).unwrap();
         std::fs::write(root.join("src/main.rs"), "fn main() {}\n").unwrap();
-        std::fs::write(root.join("README.md"), "# Waku\n").unwrap();
+        std::fs::write(root.join("README.md"), "# Ion\n").unwrap();
 
         let collapsed = visible_working_tree_entries(&root, &HashSet::new());
         assert_eq!(
@@ -1738,7 +1738,7 @@ mod tests {
     }
 }
 
-impl Waku {
+impl Ion {
     pub(super) fn open_transcript_link(&mut self, target: &str, cx: &mut Context<Self>) -> bool {
         match transcript_link_route(target, self.selected_workspace_path()) {
             TranscriptLinkRoute::ProjectFile(relative_path) => {
@@ -3088,9 +3088,9 @@ impl Waku {
         editor.reading = true;
         editor.read_epoch += 1;
         let epoch = editor.read_epoch;
-        let workspace = waku_client::WorkspaceClient::new(self.daemon.client());
+        let workspace = ion_client::WorkspaceClient::new(self.daemon.client());
 
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             let read = cx
                 .background_executor()
                 .spawn({
@@ -3099,22 +3099,22 @@ impl Waku {
                     async move { read_right_panel_file(&workspace, &project_path, &relative_path) }
                 })
                 .await;
-            waku.update(cx, |waku, cx| {
-                if waku.state.selected_session != Some(session_id)
-                    || waku
+            ion.update(cx, |ion, cx| {
+                if ion.state.selected_session != Some(session_id)
+                    || ion
                         .selected_workspace_path()
                         .is_none_or(|path| path != project_path)
                 {
                     // The editor moved into another session's stored state, or
                     // the project changed. Clear the flag so a later reload can
                     // ask again, and drop the text.
-                    if let Some(editor) = waku.right_panel_file_editors.get_mut(&relative_path) {
+                    if let Some(editor) = ion.right_panel_file_editors.get_mut(&relative_path) {
                         editor.reading = false;
                     }
                     return;
                 }
                 let (content, writable) = read;
-                let Some(editor) = waku.right_panel_file_editors.get_mut(&relative_path) else {
+                let Some(editor) = ion.right_panel_file_editors.get_mut(&relative_path) else {
                     return;
                 };
                 // A save landed while the read was in flight, so this text
@@ -3432,8 +3432,8 @@ impl Waku {
         } else {
             return;
         };
-        let workspace = waku_client::WorkspaceClient::new(self.daemon.client());
-        cx.spawn(async move |waku, cx| {
+        let workspace = ion_client::WorkspaceClient::new(self.daemon.client());
+        cx.spawn(async move |ion, cx| {
             let result = cx
                 .background_executor()
                 .spawn({
@@ -3441,20 +3441,20 @@ impl Waku {
                     let relative_path = relative_path.clone();
                     let content = content.clone();
                     async move {
-                        match workspace.request(waku_client::WorkspaceOperation::WriteTextFile {
+                        match workspace.request(ion_client::WorkspaceOperation::WriteTextFile {
                             root: project_path,
                             relative_path: PathBuf::from(relative_path),
                             content,
                         })? {
-                            waku_client::WorkspaceResult::Ack => Ok(()),
+                            ion_client::WorkspaceResult::Ack => Ok(()),
                             _ => anyhow::bail!("the daemon returned an invalid file response"),
                         }
                     }
                 })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.state.selected_session != Some(session_id)
-                    || waku
+            let _ = ion.update(cx, |ion, cx| {
+                if ion.state.selected_session != Some(session_id)
+                    || ion
                         .selected_workspace_path()
                         .is_none_or(|path| path != project_path)
                 {
@@ -3462,7 +3462,7 @@ impl Waku {
                 }
                 match result {
                     Ok(()) => {
-                        if let Some(editor) = waku.right_panel_file_editors.get_mut(&relative_path)
+                        if let Some(editor) = ion.right_panel_file_editors.get_mut(&relative_path)
                             && editor.read_epoch == epoch
                         {
                             let current = editor.state.read(cx).content();
@@ -3470,7 +3470,7 @@ impl Waku {
                             editor.dirty = current != content;
                         }
                     }
-                    Err(error) => waku.show_toast(tr!(
+                    Err(error) => ion.show_toast(tr!(
                         "files.could_not_save",
                         path = relative_path,
                         error = error.to_string()
@@ -4408,18 +4408,18 @@ impl Waku {
             Query::Pending => {}
             Query::Missing(token) => {
                 let expanded = self.right_panel_expanded_paths.clone();
-                let workspace = waku_client::WorkspaceClient::new(self.daemon.client());
-                cx.spawn(async move |waku, cx| {
+                let workspace = ion_client::WorkspaceClient::new(self.daemon.client());
+                cx.spawn(async move |ion, cx| {
                     let entries = cx
                         .background_executor()
                         .spawn({
                             let path = project_path.clone();
                             async move {
-                                match workspace.request(waku_client::WorkspaceOperation::ListTree {
+                                match workspace.request(ion_client::WorkspaceOperation::ListTree {
                                     root: path,
                                     expanded_paths: expanded.into_iter().collect(),
                                 }) {
-                                    Ok(waku_client::WorkspaceResult::WorkingTree { entries }) => {
+                                    Ok(ion_client::WorkspaceResult::WorkingTree { entries }) => {
                                         entries
                                             .into_iter()
                                             .map(|entry| WorkingTreeEntry {
@@ -4439,13 +4439,13 @@ impl Waku {
                             }
                         })
                         .await;
-                    waku.update(cx, |waku, cx| {
-                        if waku.working_trees.fulfill(token, entries.clone())
-                            && waku
+                    ion.update(cx, |ion, cx| {
+                        if ion.working_trees.fulfill(token, entries.clone())
+                            && ion
                                 .selected_workspace_path()
                                 .is_some_and(|path| path == project_path)
                         {
-                            waku.right_panel_working_tree = entries;
+                            ion.right_panel_working_tree = entries;
                             cx.notify();
                         }
                     })
@@ -4556,20 +4556,20 @@ impl Waku {
         self.right_panel_diff_error = None;
         cx.notify();
 
-        let workspace = waku_client::WorkspaceClient::new(self.daemon.client());
-        cx.spawn(async move |waku, cx| {
+        let workspace = ion_client::WorkspaceClient::new(self.daemon.client());
+        cx.spawn(async move |ion, cx| {
             let result = cx
                 .background_executor()
                 .spawn({
                     let project_path = project_path.clone();
                     async move {
                         match workspace.request(
-                            waku_client::WorkspaceOperation::CollectReviewDiff {
+                            ion_client::WorkspaceOperation::CollectReviewDiff {
                                 cwd: project_path,
                                 source: crate::review_diff::wire_source(source),
                             },
                         )? {
-                            waku_client::WorkspaceResult::ReviewDiff { data } => {
+                            ion_client::WorkspaceResult::ReviewDiff { data } => {
                                 Ok(crate::review_diff::parse_collected(
                                     source,
                                     &data.numstat,
@@ -4582,48 +4582,48 @@ impl Waku {
                     }
                 })
                 .await;
-            waku.update(cx, |waku, cx| {
-                let still_current = waku.state.selected_session == Some(session_id)
-                    && waku.right_panel_diff_generation == generation
-                    && waku.right_panel_diff_source == source
-                    && waku
+            ion.update(cx, |ion, cx| {
+                let still_current = ion.state.selected_session == Some(session_id)
+                    && ion.right_panel_diff_generation == generation
+                    && ion.right_panel_diff_source == source
+                    && ion
                         .selected_workspace_path()
                         .is_some_and(|path| path == project_path);
                 if !still_current {
                     return;
                 }
 
-                waku.right_panel_diff_loading = false;
+                ion.right_panel_diff_loading = false;
                 match result {
                     Ok(snapshot) => {
-                        waku.right_panel_diff_selection.clear();
+                        ion.right_panel_diff_selection.clear();
                         let directories = review_diff_directory_paths(&snapshot.files);
                         if had_snapshot {
-                            waku.right_panel_diff_expanded_paths
+                            ion.right_panel_diff_expanded_paths
                                 .retain(|path| directories.contains(path));
-                            waku.right_panel_diff_expanded_paths
+                            ion.right_panel_diff_expanded_paths
                                 .extend(directories.difference(&previous_directories).cloned());
                         } else {
-                            waku.right_panel_diff_expanded_paths = directories;
+                            ion.right_panel_diff_expanded_paths = directories;
                         }
-                        waku.right_panel_diff_selected_file = selected_path
+                        ion.right_panel_diff_selected_file = selected_path
                             .as_deref()
                             .and_then(|path| {
                                 snapshot.files.iter().position(|file| file.path == path)
                             })
                             .or_else(|| (!snapshot.files.is_empty()).then_some(0));
                         let line_count = snapshot.lines.len();
-                        waku.right_panel_diff_snapshot = Some(Arc::new(snapshot));
-                        waku.right_panel_diff_error = None;
-                        waku.right_panel_diff_list_state.reset(line_count);
-                        waku.sync_right_panel_diff_tree_rows(cx);
+                        ion.right_panel_diff_snapshot = Some(Arc::new(snapshot));
+                        ion.right_panel_diff_error = None;
+                        ion.right_panel_diff_list_state.reset(line_count);
+                        ion.sync_right_panel_diff_tree_rows(cx);
                     }
                     Err(error) => {
                         let message = error.to_string();
-                        if waku.right_panel_diff_snapshot.is_some() {
-                            waku.show_toast(tr!("diff.refresh_failed", error = message));
+                        if ion.right_panel_diff_snapshot.is_some() {
+                            ion.show_toast(tr!("diff.refresh_failed", error = message));
                         } else {
-                            waku.right_panel_diff_error = Some(message);
+                            ion.right_panel_diff_error = Some(message);
                         }
                     }
                 }

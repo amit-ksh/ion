@@ -1,4 +1,4 @@
-import { portfolioId, type GatewayRemoteExecution } from "@waku/client";
+import { portfolioId, type GatewayRemoteExecution } from "@ion/client";
 import type { GatewayPairing } from "./gateway-client";
 export function remoteTaskDestination(
   row: GatewayRemoteExecution,

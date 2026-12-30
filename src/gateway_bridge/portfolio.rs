@@ -1,10 +1,10 @@
 //! Temporary process-only pairing uses the desktop's existing daemon client.
 use crate::{credentials::GatewayApi, model::Project};
 use anyhow::{Result, bail};
+use ion_client::{Command, DaemonClient, ResponsePayload};
+use ion_protocol::gateway_portfolio::{self, PortfolioQuery};
 use std::time::{Duration, Instant};
 use uuid::Uuid;
-use waku_client::{Command, DaemonClient, ResponsePayload};
-use waku_protocol::gateway_portfolio::{self, PortfolioQuery};
 
 pub(super) fn sync(client: &DaemonClient, api: &GatewayApi, projects: &[Project]) -> Result<bool> {
     sync_queries(client, api, projects, false)
@@ -96,11 +96,11 @@ fn read(
         }
         PortfolioQuery::WorkflowHtmlManifest { query } => read_html(
             client,
-            waku_protocol::html_resources::WorkflowHtmlQuery::WorkflowHtmlManifest { query },
+            ion_protocol::html_resources::WorkflowHtmlQuery::WorkflowHtmlManifest { query },
         ),
         PortfolioQuery::WorkflowHtmlSource { query } => read_html(
             client,
-            waku_protocol::html_resources::WorkflowHtmlQuery::WorkflowHtmlSource { query },
+            ion_protocol::html_resources::WorkflowHtmlQuery::WorkflowHtmlSource { query },
         ),
         PortfolioQuery::WorkflowDocument { query } => {
             let run = automation_run(client, query.run_id)?;
@@ -159,10 +159,7 @@ fn read(
     }
 }
 
-fn automation_run(
-    client: &DaemonClient,
-    id: Uuid,
-) -> Result<waku_protocol::control::AutomationRun> {
+fn automation_run(client: &DaemonClient, id: Uuid) -> Result<ion_protocol::control::AutomationRun> {
     let ResponsePayload::AutomationRun { run } =
         client.request(Uuid::nil(), Uuid::nil(), Command::GetAutomationRun { id })?
     else {
@@ -173,10 +170,10 @@ fn automation_run(
 }
 fn evidence_sources(
     client: &DaemonClient,
-    run: &waku_protocol::control::AutomationRun,
+    run: &ion_protocol::control::AutomationRun,
 ) -> Result<(
-    Vec<waku_protocol::teams::TeamRunSnapshot>,
-    waku_protocol::control::ControlSnapshot,
+    Vec<ion_protocol::teams::TeamRunSnapshot>,
+    ion_protocol::control::ControlSnapshot,
 )> {
     let mut teams = Vec::new();
     for stage in run
@@ -206,7 +203,7 @@ fn evidence_sources(
 
 fn read_html(
     client: &DaemonClient,
-    query: waku_protocol::html_resources::WorkflowHtmlQuery,
+    query: ion_protocol::html_resources::WorkflowHtmlQuery,
 ) -> Result<serde_json::Value> {
     let ResponsePayload::WorkflowHtml { result } = client.request(
         Uuid::nil(),

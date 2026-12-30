@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { AutomationRun, Routine, Workflow, WorkflowStage } from '@waku/client';
+import type { AutomationRun, Routine, Workflow, WorkflowStage } from '@ion/client';
 import * as Crypto from 'expo-crypto';
 import { Stack, router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';

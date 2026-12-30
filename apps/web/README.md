@@ -5,7 +5,7 @@ TanStack Start application only; it does not start, proxy, or store credentials
 for a daemon.
 
 ```sh
-bun --filter @waku/web dev
+bun --filter @ion/web dev
 ```
 
 Then add a daemon WebSocket URL and token in the connection screen. The daemon
@@ -14,7 +14,7 @@ exact browser origin in its `--allow-origin` list. For local development the
 origin is `http://localhost:3001`.
 
 ```sh
-WAKU_DAEMON_TOKEN=replace-me cargo run -p waku-daemon --bin waku-daemon -- \
+ION_DAEMON_TOKEN=replace-me cargo run -p ion-daemon --bin ion-daemon -- \
   --bind 127.0.0.1:34123 \
   --allow-origin http://localhost:3001
 ```
@@ -26,8 +26,8 @@ bind. For access outside a private network, put a trusted TLS reverse proxy or
 tunnel in front of the listener, forward WebSockets, and use `wss://`.
 
 ```sh
-bun --filter @waku/web build
-bun --filter @waku/web deploy
+bun --filter @ion/web build
+bun --filter @ion/web deploy
 ```
 
 The token is a full-control daemon capability. It is sent directly from the

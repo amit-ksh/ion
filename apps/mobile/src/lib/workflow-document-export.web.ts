@@ -1,4 +1,4 @@
-import type { WorkflowDocument } from "@waku/client";
+import type { WorkflowDocument } from "@ion/client";
 import {
   workflowExportName,
   workflowDocumentMime,

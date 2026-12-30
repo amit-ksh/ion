@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context as _, Result, bail};
 use crossbeam_channel::{Receiver, Sender, unbounded};
+use ion_client::{Command, DaemonClient, DaemonSupervisor, ResponsePayload};
 use uuid::Uuid;
-use waku_client::{Command, DaemonClient, DaemonSupervisor, ResponsePayload};
 
 use crate::credentials::{
     CredentialKind, CredentialService, CredentialStatus, GatewayApi, GatewayPublisherLease,

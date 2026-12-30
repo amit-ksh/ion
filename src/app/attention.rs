@@ -6,7 +6,7 @@ use super::*;
 use crate::ui::ActivationExt;
 use crate::ui::mascot::{Mascot, Mood, Shape};
 use crate::ui::parts::{Tone, button, icon_label_button};
-use waku_client::persistence::TaskSummary;
+use ion_client::persistence::TaskSummary;
 
 /// Enough to choose from. People follow about three things at once; the
 /// sidebar and Conversations keep the rest.
@@ -93,7 +93,7 @@ fn next_up(
     Some((session.id, *standing, queue.len()))
 }
 
-impl Waku {
+impl Ion {
     /// Notice tasks that stopped working while you were elsewhere.
     pub(super) fn track_attention(&mut self) -> bool {
         let watching = if self.settings_page.is_none() {
@@ -328,7 +328,7 @@ impl Waku {
                     client.request(
                         Uuid::nil(),
                         Uuid::nil(),
-                        waku_client::Command::LoadTaskSummaries { ids },
+                        ion_client::Command::LoadTaskSummaries { ids },
                     )
                 })
                 .await;
@@ -339,7 +339,7 @@ impl Waku {
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.attention.loading = false;
-                let Ok(waku_client::ResponsePayload::TaskSummaries { mut summaries }) = result
+                let Ok(ion_client::ResponsePayload::TaskSummaries { mut summaries }) = result
                 else {
                     return;
                 };

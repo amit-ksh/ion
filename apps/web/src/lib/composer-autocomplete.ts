@@ -1,1 +1,1 @@
-export * from '@waku/client/composer-autocomplete'
+export * from '@ion/client/composer-autocomplete'

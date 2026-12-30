@@ -35,7 +35,7 @@ async function fixture(fn) {
     await writeFile(
       join(project, "package.json"),
       JSON.stringify({
-        name: "@waku/mobile",
+        name: "@ion/mobile",
         dependencies: { expo: "~57.0.18" },
       }),
     );

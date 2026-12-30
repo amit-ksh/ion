@@ -1,5 +1,5 @@
 import { cloudAccount } from "@/lib/cloud-account";
-import type { WakuClient } from "@waku/client";
+import type { IonClient } from "@ion/client";
 import {
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
@@ -15,7 +15,7 @@ import { phoneDictationWav } from "@/lib/phone-dictation-wav";
 
 type Phase = "idle" | "preparing" | "recording" | "transcribing";
 type Capture = {
-  client: WakuClient;
+  client: IonClient;
   contextKey: string;
   controller: AbortController;
 };
@@ -24,7 +24,7 @@ let resettingAudioMode: Promise<void> = Promise.resolve();
 
 /** A bounded WAV is transcribed locally by Parakeet on the selected desktop. */
 export function usePhoneDictation(
-  client: WakuClient | null,
+  client: IonClient | null,
   contextKey: string,
   onTranscript: (text: string) => void,
   onPreview?: (text: string | null) => void,

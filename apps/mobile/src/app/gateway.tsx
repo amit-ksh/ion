@@ -1,4 +1,4 @@
-import type { PushTopic } from "@waku/client";
+import type { PushTopic } from "@ion/client";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {

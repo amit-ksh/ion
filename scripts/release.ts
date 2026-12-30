@@ -16,10 +16,10 @@ import { extractReleaseNotes } from "./changelog";
 
 const appName = "ion";
 const executableName = "ion";
-const jsReplExecutableName = "waku_js_repl";
-const daemonExecutableName = "waku-daemon";
+const jsReplExecutableName = "ion_js_repl";
+const daemonExecutableName = "ion-daemon";
 const computerUseHelperName = "ion Computer Use";
-const packageName = "waku";
+const packageName = "ion";
 const defaultNotaryProfile = "NOTARY";
 const projectRoot = resolve(import.meta.dir, "..");
 
@@ -38,27 +38,27 @@ Options:
   --force                       Replace the files of a published release
   --output <path>               DMG output path (default: dist/ion-<version>.dmg)
   --signing-identity <name>     Developer ID Application identity selector
-                                (or WAKU_SIGNING_IDENTITY; required unless --adhoc)
+                                (or ION_SIGNING_IDENTITY; required unless --adhoc)
   --notary-profile <name>       notarytool keychain profile
-                                (default: NOTARY; or WAKU_NOTARY_PROFILE)
-  --build-number <number>       CFBundleVersion override (or WAKU_BUILD_NUMBER;
+                                (default: NOTARY; or ION_NOTARY_PROFILE)
+  --build-number <number>       CFBundleVersion override (or ION_BUILD_NUMBER;
                                 default derives a monotonic number from the
                                 Cargo version)
   --volume-name <name>          Mounted DMG name (default: ion)
-  --skip-build                  Reuse target/release/waku, waku_js_repl, and
-                                waku-daemon
+  --skip-build                  Reuse target/release/ion, ion_js_repl, and
+                                ion-daemon
   --skip-notarize               Unnotarized signed DMG (implies --local)
   --adhoc                       Ad-hoc sign, no notarization (implies --local)
   --help                        Show this help
 
 Environment:
-  WAKU_SIGNING_IDENTITY         Developer ID Application identity selector
-  WAKU_ANALYTICS_ENDPOINT       analytics endpoint embedded at build time
-  WAKU_ANALYTICS_WEBSITE_ID     analytics website ID embedded at build time
-  WAKU_DOWNLOAD_URL_PREFIX      base URL of the release's files
+  ION_SIGNING_IDENTITY         Developer ID Application identity selector
+  ION_ANALYTICS_ENDPOINT       analytics endpoint embedded at build time
+  ION_ANALYTICS_WEBSITE_ID     analytics website ID embedded at build time
+  ION_DOWNLOAD_URL_PREFIX      base URL of the release's files
                                 (default: ${releasesUrl}/download/v<version>/)
   SPARKLE_BIN                   Sparkle tools dir (default: the bundle.sh cache
-                                under .waku-cache/sparkle)
+                                under .ion-cache/sparkle)
   SPARKLE_PRIVATE_KEY           Sparkle EdDSA private key (otherwise keychain)
 
 Before the first production release:
@@ -132,15 +132,15 @@ function derivedBuildNumber(version: string): string {
 const adhoc = values.adhoc ?? false;
 const skipNotarize = values["skip-notarize"] ?? false;
 const configuredSigningIdentity =
-  values["signing-identity"] ?? process.env.WAKU_SIGNING_IDENTITY;
+  values["signing-identity"] ?? process.env.ION_SIGNING_IDENTITY;
 const notaryProfile =
   values["notary-profile"] ??
-  process.env.WAKU_NOTARY_PROFILE ??
+  process.env.ION_NOTARY_PROFILE ??
   defaultNotaryProfile;
 const explicitBuildNumber =
-  values["build-number"] ?? process.env.WAKU_BUILD_NUMBER;
-const analyticsEndpoint = process.env.WAKU_ANALYTICS_ENDPOINT?.trim();
-const analyticsWebsiteId = process.env.WAKU_ANALYTICS_WEBSITE_ID?.trim();
+  values["build-number"] ?? process.env.ION_BUILD_NUMBER;
+const analyticsEndpoint = process.env.ION_ANALYTICS_ENDPOINT?.trim();
+const analyticsWebsiteId = process.env.ION_ANALYTICS_WEBSITE_ID?.trim();
 const localOnly = values.local ?? false;
 const force = values.force ?? false;
 // Publishing requires a Developer ID-signed, notarized DMG, so the flags that
@@ -152,7 +152,7 @@ if (adhoc && values["signing-identity"]) {
 }
 if (!adhoc && !configuredSigningIdentity) {
   throw new Error(
-    "Set WAKU_SIGNING_IDENTITY or pass --signing-identity (or use --adhoc).",
+    "Set ION_SIGNING_IDENTITY or pass --signing-identity (or use --adhoc).",
   );
 }
 if (explicitBuildNumber && !/^\d+(?:\.\d+){0,2}$/.test(explicitBuildNumber)) {
@@ -162,7 +162,7 @@ if (explicitBuildNumber && !/^\d+(?:\.\d+){0,2}$/.test(explicitBuildNumber)) {
 }
 if (!values["skip-build"] && (!analyticsEndpoint || !analyticsWebsiteId)) {
   throw new Error(
-    "Set WAKU_ANALYTICS_ENDPOINT and WAKU_ANALYTICS_WEBSITE_ID before building a release.",
+    "Set ION_ANALYTICS_ENDPOINT and ION_ANALYTICS_WEBSITE_ID before building a release.",
   );
 }
 
@@ -267,7 +267,7 @@ const bundledComputerUseSkill = join(
   contentsDirectory,
   "Resources",
   "skills",
-  "waku-computer-use",
+  "ion-computer-use",
   "SKILL.md",
 );
 const bundledPiComputerUseExtension = join(
@@ -301,7 +301,7 @@ async function verifyJavaScriptRepl(executable: string): Promise<void> {
       params: {
         protocolVersion: "2025-06-18",
         capabilities: {},
-        clientInfo: { name: "waku-release", version: "1" },
+        clientInfo: { name: "ion-release", version: "1" },
       },
     },
     { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
@@ -387,7 +387,7 @@ try {
       ? "Assembling the app bundle"
       : "Building and assembling the app bundle",
   );
-  await $`env WAKU_CODESIGN_IDENTITY=${identity} WAKU_ANALYTICS_ENDPOINT=${analyticsEndpoint ?? ""} WAKU_ANALYTICS_WEBSITE_ID=${analyticsWebsiteId ?? ""} WAKU_SKIP_CARGO_BUILD=${values["skip-build"] ? "1" : "0"} ${join(projectRoot, "scripts", "bundle.sh")} release`;
+  await $`env ION_CODESIGN_IDENTITY=${identity} ION_ANALYTICS_ENDPOINT=${analyticsEndpoint ?? ""} ION_ANALYTICS_WEBSITE_ID=${analyticsWebsiteId ?? ""} ION_SKIP_CARGO_BUILD=${values["skip-build"] ? "1" : "0"} ${join(projectRoot, "scripts", "bundle.sh")} release`;
   for (const artifact of [
     join(contentsDirectory, "MacOS", executableName),
     bundledDaemonExecutable,
@@ -422,7 +422,7 @@ try {
   }
   await $`codesign --verify --deep --strict --verbose=2 ${appBundle}`;
 
-  temporaryDirectory = await mkdtemp(join(tmpdir(), "waku-dmg-"));
+  temporaryDirectory = await mkdtemp(join(tmpdir(), "ion-dmg-"));
   const stagingDirectory = join(temporaryDirectory, "root");
   mountDirectory = join(temporaryDirectory, "mount");
   await mkdir(stagingDirectory);
@@ -478,7 +478,7 @@ try {
       mountedContents,
       "Resources",
       "skills",
-      "waku-computer-use",
+      "ion-computer-use",
       "SKILL.md",
     ),
     join(
@@ -562,7 +562,7 @@ try {
   await $`ditto ${zipPath} ${join(updatesDirectory, zipName)}`;
 
   // Release notes: this version's CHANGELOG.md section ships next to the
-  // archive as Waku-<version>.md; generate_appcast links it as the update's
+  // archive as Ion-<version>.md; generate_appcast links it as the update's
   // release notes, which Sparkle renders in the prompt.
   const changelogFile = Bun.file(join(projectRoot, "CHANGELOG.md"));
   const notes = (await changelogFile.exists())

@@ -4,8 +4,8 @@ import type {
   RemoteExecution,
   RemoteExecutionQuery,
   RemoteExecutionCursor,
-  WakuClient,
-} from "@waku/client";
+  IonClient,
+} from "@ion/client";
 import { readRemoteExecutions } from "./remote-executions";
 const id = "00000000-0000-0000-0000-000000000001";
 const entry: RemoteExecution = {
@@ -38,7 +38,7 @@ function transport(
   nextCursor: RemoteExecutionCursor | null = null,
 ) {
   const commands: Command[] = [];
-  const client: Pick<WakuClient, "request"> = {
+  const client: Pick<IonClient, "request"> = {
     request: async (command) => {
       commands.push(command);
       return { type: "remoteExecutions", page: { entries, nextCursor } };

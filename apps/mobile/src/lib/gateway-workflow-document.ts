@@ -5,7 +5,7 @@ import {
   type PortfolioResult,
   type PortfolioQuery,
   type WorkflowDocument,
-} from "@waku/client";
+} from "@ion/client";
 import { loadGatewayPortfolio } from "./gateway-portfolio";
 import type { GatewayPairing } from "./gateway-client";
 interface DocumentReader {

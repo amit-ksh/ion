@@ -1,7 +1,7 @@
 //! Exact connector grants. Rendering reads only cached account/action pages.
 use super::*;
-use waku_client::teams::AppActionGrant;
-impl Waku {
+use ion_client::teams::AppActionGrant;
+impl Ion {
     fn load_agent_app_actions(&mut self, cursor: Option<String>, cx: &mut Context<Self>) {
         let Some(account) = self.control_ui.app_action_account.clone() else {
             return;

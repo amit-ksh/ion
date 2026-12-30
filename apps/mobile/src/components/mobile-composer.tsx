@@ -4,7 +4,7 @@ import type {
   PendingPermission,
   PendingUserInput,
   UserInputAnswer,
-} from "@waku/client";
+} from "@ion/client";
 import * as DocumentPicker from "expo-document-picker";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";

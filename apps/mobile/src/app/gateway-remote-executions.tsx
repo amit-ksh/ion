@@ -14,7 +14,7 @@ import {
   type GatewayRemoteQuery,
   type RemoteExecutionCursor,
   type RemoteExecutionKind,
-} from "@waku/client";
+} from "@ion/client";
 import {
   AutomationButton,
   AutomationRefresh,

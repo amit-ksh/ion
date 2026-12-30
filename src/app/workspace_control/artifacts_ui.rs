@@ -4,8 +4,8 @@
 //! reads what is already in memory.
 use super::*;
 use crate::ui::parts::card as card_stock;
+use ion_client::assets::{AssetKind, ProjectAsset};
 use std::hash::{Hash, Hasher};
-use waku_client::assets::{AssetKind, ProjectAsset};
 
 /// Large enough for a card on a dense screen, small enough to keep hundreds.
 const THUMBNAIL: (u32, u32) = (720, 420);
@@ -248,7 +248,7 @@ fn thumbnail(name: &str, bytes: Vec<u8>) -> anyhow::Result<Thumbnail> {
     ]))))
 }
 
-impl Waku {
+impl Ion {
     /// List every open project's media again. Runs when the page opens and on
     /// refresh, never from a frame.
     pub(in crate::app) fn refresh_assets(&mut self, cx: &mut Context<Self>) {

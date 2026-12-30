@@ -54,10 +54,7 @@ impl HostingUi {
         })
     }
 }
-fn artifact_bundle(
-    client: waku_client::DaemonClient,
-    artifact: Artifact,
-) -> anyhow::Result<Bundle> {
+fn artifact_bundle(client: ion_client::DaemonClient, artifact: Artifact) -> anyhow::Result<Bundle> {
     let evidence = artifact
         .evidence
         .as_ref()
@@ -70,11 +67,11 @@ fn artifact_bundle(
     else {
         anyhow::bail!("Could not read the artifact");
     };
-    if !bytes.starts_with(waku_client::html_resources::PREFIX.as_bytes()) {
+    if !bytes.starts_with(ion_client::html_resources::PREFIX.as_bytes()) {
         return bundle::html(bytes, &evidence.sha256);
     }
-    use waku_client::artifact_library::*;
-    use waku_client::html_resources::*;
+    use ion_client::artifact_library::*;
+    use ion_client::html_resources::*;
     let expected = ArtifactLibraryItem {
         id: artifact.id,
         name: artifact.name.clone(),
@@ -168,7 +165,7 @@ fn artifact_bundle(
     }
     bundle::resources(sources, manifest.entry_path)
 }
-impl Waku {
+impl Ion {
     pub(super) fn open_artifact_hosting(&mut self, artifact: Artifact, cx: &mut Context<Self>) {
         self.prepare_hosting(Some(Source::Artifact(artifact)), cx);
     }

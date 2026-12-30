@@ -11,7 +11,7 @@ import type {
   ProviderModel,
   ProviderProbe,
   ThreadGoalStatus,
-} from '@waku/client'
+} from '@ion/client'
 import {
   useEffect,
   useRef,
@@ -29,7 +29,7 @@ import { PreviewableImage } from '@/components/image-preview'
 import { ModelPicker } from '@/components/model-picker'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { FileTypeIcon, WakuIcon } from '@/components/waku-icon'
+import { FileTypeIcon, IonIcon } from '@/components/ion-icon'
 import {
   useComposerCommands,
   useComposerFiles,
@@ -707,7 +707,7 @@ export function Composer({
                     )
                   }}
                 >
-                  {option.allow && <WakuIcon name="check" />}
+                  {option.allow && <IonIcon name="check" />}
                   {option.label}
                 </Button>
               ))}
@@ -884,7 +884,7 @@ export function Composer({
                     ? (
                         <span className="text-[10px] font-semibold">Esc</span>
                       ) : (
-                        <WakuIcon className="size-[18px]" name="stopFilled" />
+                        <IonIcon className="size-[18px]" name="stopFilled" />
                       )}
                 </Button>
               )}
@@ -900,7 +900,7 @@ export function Composer({
                 variant="ghost"
                 onClick={() => setFilePickerOpen(true)}
               >
-                <WakuIcon className="size-[14px]" name="paperclip" />
+                <IonIcon className="size-[14px]" name="paperclip" />
               </Button>
               {busy ? (
                 hasDraft && (
@@ -911,7 +911,7 @@ export function Composer({
                     size="icon-sm"
                     onClick={() => void submit()}
                   >
-                    <WakuIcon name="arrowUp" />
+                    <IonIcon name="arrowUp" />
                   </Button>
                 )
               ) : (
@@ -922,7 +922,7 @@ export function Composer({
                   size="icon-sm"
                   onClick={() => void submit()}
                 >
-                  <WakuIcon name="arrowUp" />
+                  <IonIcon name="arrowUp" />
                 </Button>
               )}
             </div>
@@ -1173,7 +1173,7 @@ function UserInputPanel({
                     </span>
                   )}
                 </span>
-                {checked && <WakuIcon className="size-3 shrink-0 text-primary" name="check" />}
+                {checked && <IonIcon className="size-3 shrink-0 text-primary" name="check" />}
               </button>
             )
           })}
@@ -1185,7 +1185,7 @@ function UserInputPanel({
           custom.trim() && 'border-primary/35 bg-primary/[0.06]',
         )}
       >
-        <WakuIcon
+        <IonIcon
           className={cn('size-3 shrink-0 text-[var(--text-ghost)]', custom.trim() && 'text-primary',
           )}
           name="pencil"
@@ -1249,7 +1249,7 @@ function ComposerAutocomplete({
     <div
       aria-label={t('composer.suggestions')}
       aria-live={loading ? 'polite' : undefined}
-      className="waku-popover-surface absolute bottom-[calc(100%+6px)] left-0 z-[70] w-full overflow-hidden rounded-[11px] p-1"
+      className="ion-popover-surface absolute bottom-[calc(100%+6px)] left-0 z-[70] w-full overflow-hidden rounded-[11px] p-1"
       id="composer-autocomplete"
       role={loading ? 'status' : 'listbox'}
       style={{ height: loading ? 38 : Math.min(302, rows.length * 30 + 8) }}
@@ -1257,7 +1257,7 @@ function ComposerAutocomplete({
       {loading
         ? (
             <div className="flex h-[30px] items-center gap-2 px-2 text-[12px] text-[var(--text-tertiary)]">
-              <WakuIcon className="size-3 motion-safe:animate-spin" name="loaderCircle" />
+              <IonIcon className="size-3 motion-safe:animate-spin" name="loaderCircle" />
               {t('composer.loading_suggestions')}
             </div>
           )
@@ -1308,9 +1308,9 @@ function AutocompleteRowContents({ row }: { row: ComposerAutocompleteRow }) {
       <>
         {command.scope === 'Skill'
           ? (
-          <WakuIcon className="size-3 text-[var(--text-tertiary)]" name="sparkle" />
+          <IonIcon className="size-3 text-[var(--text-tertiary)]" name="sparkle" />
         ) : (
-          <WakuIcon className="size-3 text-[var(--text-tertiary)]" name="command" />
+          <IonIcon className="size-3 text-[var(--text-tertiary)]" name="command" />
         )}
         <span className="max-w-[260px] shrink-0 truncate text-[12px] font-medium">
           /{command.name}
@@ -1324,7 +1324,7 @@ function AutocompleteRowContents({ row }: { row: ComposerAutocompleteRow }) {
           {command.description}
         </span>
         <span className="flex h-4 shrink-0 items-center rounded border px-1.5 text-[9px] font-semibold text-[var(--text-tertiary)]">
-          {command.scope === 'Waku' ? 'ion' : command.scope}
+          {command.scope === 'Ion' ? 'ion' : command.scope}
         </span>
       </>
     )
@@ -1333,7 +1333,7 @@ function AutocompleteRowContents({ row }: { row: ComposerAutocompleteRow }) {
   if (row.kind === 'team' || row.kind === 'app')
     return (
       <>
-        <WakuIcon
+        <IonIcon
           className="size-[13px] text-[var(--text-secondary)]"
           name={row.kind === 'team' ? 'fork' : 'package'}
         />
@@ -1353,7 +1353,7 @@ function AutocompleteRowContents({ row }: { row: ComposerAutocompleteRow }) {
     <>
       {row.file.is_dir
         ? (
-        <WakuIcon className="size-[13px] text-[var(--text-tertiary)]" name="folder" />
+        <IonIcon className="size-[13px] text-[var(--text-tertiary)]" name="folder" />
       ) : (
         <FileTypeIcon className="size-[13px]" path={row.file.path} />
       )}
@@ -1403,7 +1403,7 @@ function ComposerAttachmentTile({
     <div className="flex size-full flex-col items-center justify-center gap-[5px] px-[5px]">
       {attachment.is_dir
         ? (
-          <WakuIcon className="size-4 text-[var(--text-tertiary)]" name="folder" />
+          <IonIcon className="size-4 text-[var(--text-tertiary)]" name="folder" />
         ) : (
           <FileTypeIcon className="size-4" path={attachment.mention || attachment.name} />
         )}
@@ -1428,7 +1428,7 @@ function ComposerAttachmentTile({
         onClick={onRemove}
         onMouseDown={(event) => event.preventDefault()}
       >
-        <WakuIcon className="size-[9px]" name="x" />
+        <IonIcon className="size-[9px]" name="x" />
       </button>
     </div>
   )
@@ -1490,7 +1490,7 @@ function GoalControl({
       type="button"
       onClick={onOpen}
     >
-      <WakuIcon className="size-[11px]" name="target" />
+      <IonIcon className="size-[11px]" name="target" />
       <span className="max-w-[220px] truncate">
         {usage ? `${phrase} (${usage})` : phrase}
       </span>
@@ -1707,7 +1707,7 @@ function QueuedMessages({
               type="button"
               onClick={() => onEdit(message)}
             >
-              <WakuIcon className="size-3 shrink-0 text-[var(--text-tertiary)]" name="queue" />
+              <IonIcon className="size-3 shrink-0 text-[var(--text-tertiary)]" name="queue" />
               <span className="min-w-0 flex-1 truncate">
                 {message.display_content || message.content || message.attachments?.map((item) => item.name).join(', ')}
               </span>
@@ -1720,7 +1720,7 @@ function QueuedMessages({
                   type="button"
                   onClick={() => onSteer(message)}
                 >
-                  <WakuIcon className="size-[11px]" name="cornerDownRight" />
+                  <IonIcon className="size-[11px]" name="cornerDownRight" />
                   {t('composer.steer')}
                 </button>
               )}
@@ -1730,7 +1730,7 @@ function QueuedMessages({
                 type="button"
                 onClick={() => onRemove(message.id)}
               >
-                <WakuIcon className="size-3" name="trash" />
+                <IonIcon className="size-3" name="trash" />
               </button>
               <ControlMenu
                 caret={false}
@@ -1754,7 +1754,7 @@ function QueuedMessages({
                 selectionMode="status"
                 triggerClassName="grid size-6 place-items-center px-0 rounded-md"
               >
-                <WakuIcon className="size-3" name="ellipsis" />
+                <IonIcon className="size-3" name="ellipsis" />
               </ControlMenu>
             </div>
           </div>
@@ -1851,7 +1851,7 @@ function BranchPicker({
           }
         }}
       >
-        <WakuIcon className="size-[11px] text-[var(--text-tertiary)]" name="gitBranch" />
+        <IonIcon className="size-[11px] text-[var(--text-tertiary)]" name="gitBranch" />
         <span className="truncate">{pending ? t('branches.switching') : (selected ?? t('branches.detached_head'))}</span>
       </Popover.Trigger>
       <Popover.Portal>
@@ -1864,7 +1864,7 @@ function BranchPicker({
         >
           <Popover.Popup
             aria-label={t('branches.choose')}
-            className="waku-popover-surface flex max-h-[390px] w-[360px] flex-col overflow-hidden rounded-[13px] outline-none"
+            className="ion-popover-surface flex max-h-[390px] w-[360px] flex-col overflow-hidden rounded-[13px] outline-none"
             finalFocus={(closeType) => (closeType === 'keyboard' ? true : returnFocus.current)}
             initialFocus={input}
             role="dialog"
@@ -1904,7 +1904,7 @@ function BranchPicker({
             {mode === 'create' ? (
               <div className="p-3.5">
                 <div className="flex items-center gap-2 text-[13px] font-medium">
-                  <WakuIcon className="size-3.5 text-[var(--text-secondary)]" name="plus" />
+                  <IonIcon className="size-3.5 text-[var(--text-secondary)]" name="plus" />
                   {t('branches.create_and_checkout')}
                 </div>
                 <input
@@ -1921,7 +1921,7 @@ function BranchPicker({
               <>
                 <div className="h-[52px] shrink-0 px-3 pb-2 pt-2.5">
                   <label className="flex h-[34px] items-center gap-2 rounded-[9px] bg-background px-2.5 focus-within:ring-1 focus-within:ring-ring">
-                    <WakuIcon className="size-[15px] text-[var(--text-secondary)]" name="search" />
+                    <IonIcon className="size-[15px] text-[var(--text-secondary)]" name="search" />
                     <input
                       className="min-w-0 flex-1 bg-transparent text-[12px] outline-none"
                       placeholder={t('input.search_branches')}
@@ -1957,10 +1957,10 @@ function BranchPicker({
                         onMouseEnter={() => actionIndex >= 0 && setActive(actionIndex)}
                         onClick={() => choose(branch.name)}
                       >
-                        <WakuIcon className="size-3 text-[var(--text-tertiary)]" name="gitBranch" />
+                        <IonIcon className="size-3 text-[var(--text-tertiary)]" name="gitBranch" />
                         <span className="min-w-0 flex-1 truncate">{branch.name}</span>
                         {branch.name === selected && (
-                          <WakuIcon className="size-[11px] text-[var(--text-tertiary)]" name="check" />
+                          <IonIcon className="size-[11px] text-[var(--text-tertiary)]" name="check" />
                         )}
                       </button>
                     )
@@ -1981,7 +1981,7 @@ function BranchPicker({
                         requestAnimationFrame(() => input.current?.focus())
                       }}
                     >
-                      <WakuIcon className="size-3 text-[var(--text-secondary)]" name="plus" />
+                      <IonIcon className="size-3 text-[var(--text-secondary)]" name="plus" />
                       {t('branches.create_and_checkout_ellipsis')}
                     </button>
                   </>
@@ -2067,7 +2067,7 @@ function UsageMeter({
         >
           <Popover.Popup
             aria-label={t('settings.usage')}
-            className="waku-popover-surface flex w-80 flex-col gap-3 rounded-[10px] p-3.5 text-xs text-popover-foreground outline-none"
+            className="ion-popover-surface flex w-80 flex-col gap-3 rounded-[10px] p-3.5 text-xs text-popover-foreground outline-none"
             finalFocus={(closeType) => (closeType === 'keyboard' ? true : returnFocus.current)}
             initialFocus={false}
             role="dialog"
@@ -2163,7 +2163,7 @@ function PlanUsageLanes({
           target="_blank"
         >
           <span className="min-w-0 flex-1 truncate">{header}</span>
-          <WakuIcon className="size-2.5" name="arrowRight" />
+          <IonIcon className="size-2.5" name="arrowRight" />
         </a>
       ) : (
         <div className="truncate text-[11px] text-[var(--text-tertiary)]">{header}</div>

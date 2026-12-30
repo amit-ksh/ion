@@ -5,9 +5,9 @@ import {
   type HtmlSourceQuery,
   type PortfolioQuery,
   type PortfolioResult,
-  type WakuClient,
+  type IonClient,
   type WorkflowDocument,
-} from "@waku/client";
+} from "@ion/client";
 import { validateArtifactItem } from "./artifact-library";
 import type { GatewayPairing } from "./gateway-client";
 import { loadGatewayPortfolio } from "./gateway-portfolio";
@@ -19,7 +19,7 @@ const shape = (v: unknown, fields: string): v is Record<string, any> =>
 const same = (a: object, b: Record<string, unknown>) =>
   Object.keys(a).every((k) => (a as Record<string, unknown>)[k] === b[k]);
 export async function readArtifactHtmlResources(
-  client: Pick<WakuClient, "request">,
+  client: Pick<IonClient, "request">,
   expected: ArtifactLibraryItem,
   original: Uint8Array,
   current: () => boolean,

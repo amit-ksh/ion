@@ -1,6 +1,6 @@
 //! Owner command allocation diagnostics. All reads and formatting run on workers.
 use super::*;
-use waku_client::command_resources::CommandResourceUsage;
+use ion_client::command_resources::CommandResourceUsage;
 pub(super) struct ResourceUi {
     pub open: bool,
     project: Option<Uuid>,
@@ -86,7 +86,7 @@ fn rows(usage: &CommandResourceUsage) -> Vec<(String, String, String, String)> {
         })
         .collect()
 }
-impl Waku {
+impl Ion {
     pub(super) fn open_command_resources(&mut self, cx: &mut Context<Self>) {
         self.control_ui.resources.open = true;
         self.control_ui.resources.clear();

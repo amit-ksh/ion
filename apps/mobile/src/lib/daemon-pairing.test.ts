@@ -17,7 +17,7 @@ test('scans the versioned desktop QR format and percent-encoded pairing links', 
   expect(parseDaemonPairingCode(JSON.stringify(input))).toEqual(expected);
   const params = new URLSearchParams(expected);
   expect(parseDaemonPairingCode(`ion://pair?${params}`)).toEqual(expected);
-  expect(parseDaemonPairingCode(`waku://pair?${params}`)).toEqual(expected);
+  expect(parseDaemonPairingCode(`ion://pair?${params}`)).toEqual(expected);
   expect(
     parseDaemonPairingCode(
       JSON.stringify({ ...input, address: 'wss://desktop.example' }),

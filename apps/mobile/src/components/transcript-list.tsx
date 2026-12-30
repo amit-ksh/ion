@@ -1,4 +1,4 @@
-import type { AgentSession } from '@waku/client';
+import type { AgentSession } from '@ion/client';
 import {
   memo,
   useCallback,

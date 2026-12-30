@@ -112,7 +112,7 @@ pub(super) fn visible_settings_pages(
         })
 }
 
-impl Waku {
+impl Ion {
     pub(super) fn toggle_speech_recording(&mut self, cx: &mut Context<Self>) {
         if self.speech_recording {
             if let Some(stop) = self.speech_stop_tx.as_ref() {
@@ -141,7 +141,7 @@ impl Waku {
         cx.notify();
         let (progress_tx, progress_rx) = crossbeam_channel::bounded(32);
         self.observe_speech_progress(generation, progress_rx, cx);
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             let preparing_commands = commands.clone();
             let preparing_progress = progress_tx.clone();
             let prepared = cx
@@ -157,30 +157,30 @@ impl Waku {
                 })
                 .await;
             if let Err(error) = prepared {
-                let _ = waku.update(cx, |waku, cx| {
-                    if waku.speech_generation == generation {
-                        waku.speech_busy = false;
-                        waku.speech_stop_tx = None;
-                        waku.speech_feedback = Some(error.to_string());
+                let _ = ion.update(cx, |ion, cx| {
+                    if ion.speech_generation == generation {
+                        ion.speech_busy = false;
+                        ion.speech_stop_tx = None;
+                        ion.speech_feedback = Some(error.to_string());
                         cx.notify();
                     }
                 });
                 return;
             }
-            let started = waku
-                .update(cx, |waku, cx| {
-                    if waku.speech_generation != generation {
+            let started = ion
+                .update(cx, |ion, cx| {
+                    if ion.speech_generation != generation {
                         return false;
                     }
-                    let canceled = waku.speech_stop_tx.is_none();
-                    let changed_context = waku.speech_draft_owner
-                        != waku.selected_composer_draft_key()
-                        || waku.speech_session_owner != waku.state.selected_session;
+                    let canceled = ion.speech_stop_tx.is_none();
+                    let changed_context = ion.speech_draft_owner
+                        != ion.selected_composer_draft_key()
+                        || ion.speech_session_owner != ion.state.selected_session;
                     if canceled || changed_context {
-                        waku.speech_busy = false;
-                        waku.speech_recording = false;
-                        waku.speech_stop_tx = None;
-                        waku.speech_feedback = Some(
+                        ion.speech_busy = false;
+                        ion.speech_recording = false;
+                        ion.speech_stop_tx = None;
+                        ion.speech_feedback = Some(
                             if canceled {
                                 "Dictation canceled."
                             } else {
@@ -191,9 +191,9 @@ impl Waku {
                         cx.notify();
                         return false;
                     }
-                    waku.speech_busy = false;
-                    waku.speech_recording = true;
-                    waku.speech_feedback = Some("Starting the microphone…".into());
+                    ion.speech_busy = false;
+                    ion.speech_recording = true;
+                    ion.speech_feedback = Some("Starting the microphone…".into());
                     cx.notify();
                     true
                 })
@@ -210,29 +210,29 @@ impl Waku {
                     .await
                 })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.speech_generation != generation {
+            let _ = ion.update(cx, |ion, cx| {
+                if ion.speech_generation != generation {
                     return;
                 }
                 // Cancel clears the sender immediately, including while finalization
                 // is in flight. A late successful result must remain discarded.
-                let result = if waku.speech_stop_tx.is_some() {
+                let result = if ion.speech_stop_tx.is_some() {
                     result
                 } else {
                     Ok(None)
                 };
-                waku.speech_busy = false;
-                waku.speech_recording = false;
-                waku.speech_stop_tx = None;
-                waku.speech_partial = None;
+                ion.speech_busy = false;
+                ion.speech_recording = false;
+                ion.speech_stop_tx = None;
+                ion.speech_partial = None;
                 match result {
                     Ok(Some(transcript)) => {
-                        waku.speech_transcript = Some(transcript);
-                        waku.speech_feedback =
+                        ion.speech_transcript = Some(transcript);
+                        ion.speech_feedback =
                             Some("Dictation is ready to insert into the composer.".into());
                     }
-                    Ok(None) => waku.speech_feedback = Some("Recording canceled.".into()),
-                    Err(error) => waku.speech_feedback = Some(error.to_string()),
+                    Ok(None) => ion.speech_feedback = Some("Recording canceled.".into()),
+                    Err(error) => ion.speech_feedback = Some(error.to_string()),
                 }
                 cx.notify();
             });
@@ -246,24 +246,24 @@ impl Waku {
         progress_rx: crossbeam_channel::Receiver<crate::speech::SpeechProgress>,
         cx: &mut Context<Self>,
     ) {
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             loop {
                 let receiver = progress_rx.clone();
                 let event = cx.background_executor().spawn(async move {
                     smol::unblock(move || receiver.recv()).await
                 }).await;
                 let Ok(event) = event else { break; };
-                let still_current = waku.update(cx, |waku, cx| {
-                    if waku.speech_generation != generation || waku.speech_stop_tx.is_none() { return false; }
+                let still_current = ion.update(cx, |ion, cx| {
+                    if ion.speech_generation != generation || ion.speech_stop_tx.is_none() { return false; }
                     match event {
                         crate::speech::SpeechProgress::Ready => {
-                            if waku.speech_recording {
-                                waku.speech_feedback = Some("Recording on this computer. Press Stop to transcribe with Parakeet.".into());
+                            if ion.speech_recording {
+                                ion.speech_feedback = Some("Recording on this computer. Press Stop to transcribe with Parakeet.".into());
                             }
                         }
                         crate::speech::SpeechProgress::Model(event) => {
-                            use waku_credentials::speech::download::Progress;
-                            waku.speech_feedback = Some(match event {
+                            use ion_credentials::speech::download::Progress;
+                            ion.speech_feedback = Some(match event {
                                 Progress::Waiting => "Waiting for another local model download. You can cancel or keep using Ion.".into(),
                                 Progress::Verifying => "Verifying the saved Parakeet model…".into(),
                                 Progress::Downloading { bytes, total } => format!("Downloading Parakeet: {} / {} MB. You can cancel or keep using Ion.", bytes / 1_000_000, total / 1_000_000),
@@ -271,7 +271,7 @@ impl Waku {
                             });
                         }
                         crate::speech::SpeechProgress::Warning(message) => {
-                            waku.speech_feedback = Some(message);
+                            ion.speech_feedback = Some(message);
                         }
                     }
                     cx.notify();
@@ -306,7 +306,7 @@ impl Waku {
         cx.notify();
         let (progress_tx, progress_rx) = crossbeam_channel::bounded(32);
         self.observe_speech_progress(generation, progress_rx, cx);
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move {
@@ -316,13 +316,13 @@ impl Waku {
                     .await
                 })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.speech_generation != generation {
+            let _ = ion.update(cx, |ion, cx| {
+                if ion.speech_generation != generation {
                     return;
                 }
-                waku.speech_busy = false;
-                waku.speech_stop_tx = None;
-                waku.speech_feedback = Some(match result {
+                ion.speech_busy = false;
+                ion.speech_stop_tx = None;
+                ion.speech_feedback = Some(match result {
                     Ok(()) => "Parakeet is ready for local dictation.".into(),
                     Err(error) => error.to_string(),
                 });
@@ -334,14 +334,14 @@ impl Waku {
 
     pub(super) fn refresh_speech_runtime_status(&mut self, cx: &mut Context<Self>) {
         let generation = self.speech_generation;
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             let status = cx
                 .background_executor()
                 .spawn(async { crate::speech::runtime_version() })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.speech_generation == generation {
-                    waku.speech_runtime_status = Some(match status {
+            let _ = ion.update(cx, |ion, cx| {
+                if ion.speech_generation == generation {
+                    ion.speech_runtime_status = Some(match status {
                         Ok(version) => format!("Runtime installed: {version}"),
                         Err(error) => error.to_string(),
                     });
@@ -376,7 +376,7 @@ impl Waku {
             "Preparing local Parakeet transcription… First use may download about 146 MB.".into(),
         );
         cx.notify();
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             let path = match receiver.await {
                 Ok(Ok(Some(paths))) => paths.into_iter().next(),
                 _ => None,
@@ -390,23 +390,23 @@ impl Waku {
             } else {
                 None
             };
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.speech_generation != generation {
+            let _ = ion.update(cx, |ion, cx| {
+                if ion.speech_generation != generation {
                     return;
                 }
-                let result = if waku.speech_stop_tx.is_some() {
+                let result = if ion.speech_stop_tx.is_some() {
                     result
                 } else {
                     None
                 };
-                waku.speech_stop_tx = None;
-                waku.speech_busy = false;
+                ion.speech_stop_tx = None;
+                ion.speech_busy = false;
                 match result {
                     Some(Ok(transcript)) => {
-                        waku.speech_transcript = Some(transcript);
-                        waku.speech_feedback = Some("Transcript is ready to insert.".into());
+                        ion.speech_transcript = Some(transcript);
+                        ion.speech_feedback = Some("Transcript is ready to insert.".into());
                     }
-                    Some(Err(error)) => waku.speech_feedback = Some(error.to_string()),
+                    Some(Err(error)) => ion.speech_feedback = Some(error.to_string()),
                     None => {}
                 }
                 cx.notify();
@@ -458,7 +458,7 @@ impl Waku {
             .credential_busy
             .contains(&Kind::NebiusTokenFactoryApiKey)
             && !self.credential_busy.contains(&Kind::NebiusSandboxProject);
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             let statuses = cx
                 .background_executor()
                 .spawn(async move {
@@ -477,18 +477,18 @@ impl Waku {
                     (statuses, project)
                 })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
+            let _ = ion.update(cx, |ion, cx| {
                 for (kind, status) in statuses.0 {
-                    if waku.credential_generation.get(&kind) == generations.get(&kind) {
-                        waku.credential_statuses.insert(kind, status);
+                    if ion.credential_generation.get(&kind) == generations.get(&kind) {
+                        ion.credential_statuses.insert(kind, status);
                     }
                 }
                 if refresh_project
                     && [Kind::NebiusTokenFactoryApiKey, Kind::NebiusSandboxProject]
                         .iter()
-                        .all(|kind| waku.credential_generation.get(kind) == generations.get(kind))
+                        .all(|kind| ion.credential_generation.get(kind) == generations.get(kind))
                 {
-                    waku.onboarding_ui.saved_nebius_project = statuses.1;
+                    ion.onboarding_ui.saved_nebius_project = statuses.1;
                 }
                 cx.notify();
             });
@@ -523,7 +523,7 @@ impl Waku {
         let generation = *generation;
         self.credential_feedback.remove(&kind);
         cx.notify();
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move {
@@ -533,22 +533,22 @@ impl Waku {
                     (paired, service.status(kind), scope)
                 })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.credential_generation.get(&kind).copied() != Some(generation) {
+            let _ = ion.update(cx, |ion, cx| {
+                if ion.credential_generation.get(&kind).copied() != Some(generation) {
                     return;
                 }
-                waku.credential_busy.remove(&kind);
-                waku.credential_statuses.insert(kind, result.1);
+                ion.credential_busy.remove(&kind);
+                ion.credential_statuses.insert(kind, result.1);
                 if result.0.is_ok() {
-                    waku.onboarding_ui.failed_tests.remove(&kind);
-                    waku.gateway_accounts.clear();
-                    waku.gateway_last_proposal = None;
-                    if let (Some(bridge), Ok(scope)) = (&mut waku._gateway_bridge, result.2) {
+                    ion.onboarding_ui.failed_tests.remove(&kind);
+                    ion.gateway_accounts.clear();
+                    ion.gateway_last_proposal = None;
+                    if let (Some(bridge), Ok(scope)) = (&mut ion._gateway_bridge, result.2) {
                         bridge.set_scope(Some(scope));
                     }
-                    waku.republish_pending_gateway_interactions();
+                    ion.republish_pending_gateway_interactions();
                 }
-                waku.credential_feedback.insert(
+                ion.credential_feedback.insert(
                     kind,
                     match result.0 {
                         Ok(crate::credentials::CredentialStatus::StoredInVault) => {
@@ -631,25 +631,25 @@ impl Waku {
         *generation = generation.wrapping_add(1);
         let generation = *generation;
         cx.notify();
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move { CredentialService::global().gateway_accounts() })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.credential_generation.get(&kind).copied() != Some(generation) {
+            let _ = ion.update(cx, |ion, cx| {
+                if ion.credential_generation.get(&kind).copied() != Some(generation) {
                     return;
                 }
-                waku.credential_busy.remove(&kind);
+                ion.credential_busy.remove(&kind);
                 match result {
                     Ok(accounts) => {
                         let count = accounts.len();
-                        waku.gateway_accounts = accounts;
-                        waku.credential_feedback
+                        ion.gateway_accounts = accounts;
+                        ion.credential_feedback
                             .insert(kind, format!("{count} connected accounts available."));
                     }
                     Err(error) => {
-                        waku.credential_feedback.insert(kind, error.to_string());
+                        ion.credential_feedback.insert(kind, error.to_string());
                     }
                 }
                 cx.notify();
@@ -713,26 +713,26 @@ impl Waku {
         let generation = *generation;
         self.credential_feedback.remove(&kind);
         cx.notify();
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move { CredentialService::global().gateway_propose(effect) })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.credential_generation.get(&kind).copied() != Some(generation) {
+            let _ = ion.update(cx, |ion, cx| {
+                if ion.credential_generation.get(&kind).copied() != Some(generation) {
                     return;
                 }
-                waku.credential_busy.remove(&kind);
+                ion.credential_busy.remove(&kind);
                 match result {
                     Ok(proposal) => {
-                        waku.credential_feedback.insert(
+                        ion.credential_feedback.insert(
                             kind,
                             "Action submitted for owner review. It has not executed.".into(),
                         );
-                        waku.gateway_last_proposal = Some(proposal);
+                        ion.gateway_last_proposal = Some(proposal);
                     }
                     Err(error) => {
-                        waku.credential_feedback.insert(kind, error.to_string());
+                        ion.credential_feedback.insert(kind, error.to_string());
                     }
                 }
                 cx.notify();
@@ -755,20 +755,20 @@ impl Waku {
         *generation = generation.wrapping_add(1);
         let generation = *generation;
         cx.notify();
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move { CredentialService::global().gateway_inspect(&proposal_id) })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.credential_generation.get(&kind).copied() != Some(generation) {
+            let _ = ion.update(cx, |ion, cx| {
+                if ion.credential_generation.get(&kind).copied() != Some(generation) {
                     return;
                 }
-                waku.credential_busy.remove(&kind);
+                ion.credential_busy.remove(&kind);
                 match result {
-                    Ok(proposal) => waku.gateway_last_proposal = Some(proposal),
+                    Ok(proposal) => ion.gateway_last_proposal = Some(proposal),
                     Err(error) => {
-                        waku.credential_feedback.insert(kind, error.to_string());
+                        ion.credential_feedback.insert(kind, error.to_string());
                     }
                 }
                 cx.notify();
@@ -842,7 +842,7 @@ impl Waku {
         let generation = *generation;
         self.credential_feedback.remove(&kind);
         cx.notify();
-        cx.spawn(async move |waku, cx| {
+        cx.spawn(async move |ion, cx| {
             let result = cx
                 .background_executor()
                 .spawn(async move {
@@ -902,44 +902,44 @@ impl Waku {
                     (result, service.status(kind))
                 })
                 .await;
-            let _ = waku.update(cx, |waku, cx| {
-                if waku.credential_generation.get(&kind).copied() != Some(generation) {
+            let _ = ion.update(cx, |ion, cx| {
+                if ion.credential_generation.get(&kind).copied() != Some(generation) {
                     return;
                 }
-                waku.credential_busy.remove(&kind);
-                waku.credential_statuses.insert(kind, result.1);
+                ion.credential_busy.remove(&kind);
+                ion.credential_statuses.insert(kind, result.1);
                 match result.0 {
                     Ok((message, catalog)) => {
-                        waku.onboarding_ui.failed_tests.remove(&kind);
-                        waku.credential_feedback.insert(kind, message);
+                        ion.onboarding_ui.failed_tests.remove(&kind);
+                        ion.credential_feedback.insert(kind, message);
                         if kind == Kind::ComposioScopedProjectKey
                             && matches!(action, CredentialAction::Set | CredentialAction::Delete)
                         {
                             // Discard summaries and any result started under the previous key.
-                            waku.invalidate_composio_apps();
+                            ion.invalidate_composio_apps();
                         }
                         if kind == Kind::NebiusTokenFactoryApiKey {
                             if let Some(catalog) = catalog {
-                                waku.nebius_catalog = catalog;
+                                ion.nebius_catalog = catalog;
                             }
                             if matches!(action, CredentialAction::Delete) {
-                                waku.nebius_catalog.clear();
+                                ion.nebius_catalog.clear();
                             }
-                            waku.refresh_provider_detection(Some(ProviderKind::Nebius));
+                            ion.refresh_provider_detection(Some(ProviderKind::Nebius));
                         }
                         if matches!(kind, Kind::NebiusTokenFactoryApiKey | Kind::NebiusSandboxProject)
                             && matches!(action, CredentialAction::Set | CredentialAction::Delete) {
-                            waku.refresh_credential_statuses(cx);
+                            ion.refresh_credential_statuses(cx);
                         }
                         // Entering the project is the whole setup: Ion builds
                         // its sandbox image there without another step.
                         if kind == Kind::NebiusSandboxProject {
                             match action {
-                                CredentialAction::Set => waku.prepare_personal_sandbox(cx),
+                                CredentialAction::Set => ion.prepare_personal_sandbox(cx),
                                 CredentialAction::Delete => {
-                                    waku.cloud_ui.personal_sandbox = None;
-                                    waku.cloud_ui.personal_sandbox_error = None;
-                                    waku.refresh_cloud_account(cx);
+                                    ion.cloud_ui.personal_sandbox = None;
+                                    ion.cloud_ui.personal_sandbox_error = None;
+                                    ion.refresh_cloud_account(cx);
                                 }
                                 CredentialAction::Test => {}
                             }
@@ -947,15 +947,15 @@ impl Waku {
                         if kind == Kind::GatewayPairingToken
                             && matches!(action, CredentialAction::Delete)
                         {
-                            waku.gateway_accounts.clear();
-                            waku.gateway_last_proposal = None;
+                            ion.gateway_accounts.clear();
+                            ion.gateway_last_proposal = None;
                         }
                     }
                     Err(error) => {
                         if matches!(action, CredentialAction::Test) {
-                            waku.onboarding_ui.failed_tests.insert(kind);
+                            ion.onboarding_ui.failed_tests.insert(kind);
                         }
-                        waku.credential_feedback.insert(kind, error.to_string());
+                        ion.credential_feedback.insert(kind, error.to_string());
                     }
                 }
                 cx.notify();
@@ -1417,7 +1417,7 @@ impl Waku {
         let theme = Theme::current(cx);
 
         div()
-            .key_context("Waku")
+            .key_context("Ion")
             .track_focus(&self.settings_focus)
             .on_action(|_: &CloseWindow, window, _| crate::platform::hide_window(window))
             .on_action(cx.listener(Self::new_session_action))
@@ -1828,11 +1828,20 @@ impl Waku {
                             &theme,
                             true,
                             tr!("settings.local_by_default"),
-                            tr!("settings.local_by_default_description"),
+                            match &self.remote {
+                                Some(remote) => tr!(
+                                    "settings.local_elsewhere_description",
+                                    name = remote.computer.name
+                                ),
+                                None => tr!("settings.local_by_default_description"),
+                            },
                         )
                         .child(status_pill(
                             "icons/laptop.svg",
-                            tr!("settings.on_this_computer"),
+                            match &self.remote {
+                                Some(remote) => remote.computer.name.clone(),
+                                None => tr!("settings.on_this_computer"),
+                            },
                             theme.accent,
                             theme.accent_soft,
                         )),
@@ -1947,6 +1956,7 @@ impl Waku {
         }
 
         let enabled = self.state.daemon_exposure.enabled;
+        let port_taken = self.port_is_taken();
         let pending = self.daemon_reconfigure_pending;
         let fields_dirty = self.daemon_exposure_fields_dirty(cx);
         let port = self.state.daemon_exposure.port;
@@ -2211,7 +2221,9 @@ impl Waku {
                                             .py(px(2.0))
                                             .rounded_full()
                                             .text_body()
-                                            .text_color(if enabled {
+                                            .text_color(if port_taken {
+                                                theme.warning
+                                            } else if enabled {
                                                 theme.success
                                             } else {
                                                 theme.text_tertiary
@@ -2219,6 +2231,8 @@ impl Waku {
                                             .bg(theme.overlay)
                                             .child(if pending {
                                                 tr!("daemon.status_restarting")
+                                            } else if port_taken {
+                                                tr!("daemon.status_port_taken")
                                             } else if enabled {
                                                 tr!("daemon.status_exposed")
                                             } else {
@@ -2234,7 +2248,11 @@ impl Waku {
                                     .text_body()
                                     .line_height(sp(18.0))
                                     .text_color(theme.text_secondary)
-                                    .child(tr!("daemon.expose_description")),
+                                    .child(if port_taken {
+                                        self.port_taken_message()
+                                    } else {
+                                        tr!("daemon.expose_description")
+                                    }),
                             ),
                     )
                     .child(exposure_toggle),
@@ -2469,7 +2487,7 @@ impl Waku {
     fn daemon_exposure_from_fields(
         &self,
         cx: &App,
-    ) -> Result<waku_client::DaemonExposureSettings, String> {
+    ) -> Result<ion_client::DaemonExposureSettings, String> {
         let port = self
             .daemon_port_input
             .read(cx)
@@ -2485,7 +2503,7 @@ impl Waku {
         settings.port = port;
         settings
             .with_allowed_origins_text(&origins)
-            .and_then(waku_client::DaemonExposureSettings::validate)
+            .and_then(ion_client::DaemonExposureSettings::validate)
             .map_err(|error| error.to_string())
     }
 
@@ -2496,6 +2514,21 @@ impl Waku {
                     || settings.allowed_origins != self.state.daemon_exposure.allowed_origins
             })
             .unwrap_or(true)
+    }
+
+    /// Other devices should reach this computer, but another program has the port.
+    pub(super) fn port_is_taken(&self) -> bool {
+        self.state.daemon_exposure.enabled
+            && !self.daemon_reconfigure_pending
+            && !self.daemon.is_remote()
+            && !self.daemon.is_exposed()
+    }
+
+    pub(super) fn port_taken_message(&self) -> String {
+        tr!(
+            "daemon.port_taken",
+            port = self.state.daemon_exposure.port.to_string()
+        )
     }
 
     fn set_daemon_exposure_enabled(&mut self, enabled: bool, cx: &mut Context<Self>) {
@@ -2540,14 +2573,14 @@ impl Waku {
                 return;
             }
         };
-        settings.token = waku_client::DaemonExposureSettings::new_token();
+        settings.token = ion_client::DaemonExposureSettings::new_token();
         self.daemon_token_revealed = false;
         self.apply_daemon_exposure(settings, cx);
     }
 
     fn apply_daemon_exposure(
         &mut self,
-        settings: waku_client::DaemonExposureSettings,
+        settings: ion_client::DaemonExposureSettings,
         cx: &mut Context<Self>,
     ) {
         if self.daemon_reconfigure_pending || settings == self.state.daemon_exposure {
@@ -2880,7 +2913,7 @@ impl Waku {
     }
 
     fn set_ui_font_size(&mut self, size: f32, window: &mut Window, cx: &mut Context<Self>) {
-        let size = waku_client::persistence::sanitized_ui_font_size(size);
+        let size = ion_client::persistence::sanitized_ui_font_size(size);
         if self.state.ui_font_size == size {
             return;
         }
@@ -2894,7 +2927,7 @@ impl Waku {
     }
 
     fn set_code_font_size(&mut self, size: f32, cx: &mut Context<Self>) {
-        let size = waku_client::persistence::sanitized_code_font_size(size);
+        let size = ion_client::persistence::sanitized_code_font_size(size);
         if self.state.code_font_size == size {
             return;
         }
@@ -3161,7 +3194,13 @@ impl Waku {
                                     .text_body()
                                     .line_height(sp(18.0))
                                     .text_color(theme.text_secondary)
-                                    .child(tr!("providers.description")),
+                                    .child(match &self.remote {
+                                        Some(remote) => tr!(
+                                            "providers.elsewhere_description",
+                                            name = remote.computer.name
+                                        ),
+                                        None => tr!("providers.description"),
+                                    }),
                             ),
                     )
                     .child(
@@ -3674,14 +3713,14 @@ impl Waku {
         let event_wake = self.event_wake_tx.clone();
         let daemon = self.daemon.client();
         std::thread::Builder::new()
-            .name("waku-computer-permission-request".into())
+            .name("ion-computer-permission-request".into())
             .spawn(move || {
                 let result = match daemon.request(
                     Uuid::nil(),
                     Uuid::nil(),
-                    waku_client::Command::ProbeComputerPermissions { prompt },
+                    ion_client::Command::ProbeComputerPermissions { prompt },
                 ) {
-                    Ok(waku_client::ResponsePayload::ComputerPermissions { permissions }) => {
+                    Ok(ion_client::ResponsePayload::ComputerPermissions { permissions }) => {
                         Ok(permissions)
                     }
                     Ok(_) => Err("the daemon returned an invalid permission response".into()),
@@ -3956,7 +3995,7 @@ fn permission_status_row(
     granted: bool,
     id: &'static str,
     theme: Theme,
-    cx: &mut Context<Waku>,
+    cx: &mut Context<Ion>,
 ) -> Div {
     let status = if granted {
         div()

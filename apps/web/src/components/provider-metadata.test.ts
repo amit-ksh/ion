@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { providerMeta } from './waku-icon'
+import { providerMeta } from './ion-icon'
 
 test('native Antigravity history retains its own harness identity', () => {
   expect(providerMeta('antigravity')).toEqual({

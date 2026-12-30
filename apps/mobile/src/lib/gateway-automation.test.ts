@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
-import type { AutomationCommand, AutomationSubmission } from '@waku/client';
+import type { AutomationCommand, AutomationSubmission } from '@ion/client';
 import { submitGatewayAutomation, gatewayOwnerFresh } from './gateway-automation';
 import { GatewayRequestError, type GatewayPairing } from './gateway-client';
 const pairing: GatewayPairing = { baseUrl: 'https://gateway.example', id: randomUUID(), token: 'private-pairing-secret', expiresAt: Date.now() + 100_000, grants: ['automationControl'] };

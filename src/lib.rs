@@ -36,7 +36,7 @@ mod computer_use;
 mod document_html;
 mod document_render;
 mod gateway_bridge;
-use waku_credentials as credentials;
+use ion_credentials as credentials;
 pub mod daemon;
 mod driver;
 mod input;
@@ -51,7 +51,7 @@ mod theme;
 mod ui;
 mod updater;
 
-pub use waku_client::{
+pub use ion_client::{
     checkpoint, command_env, composer_complete, git_branch, git_commit, i18n, identity, model,
     model_catalog, persistence, projectless, skills, usage, usage_history, worktree,
 };
@@ -61,10 +61,10 @@ use gpui::{
     WindowBackgroundAppearance, WindowBounds, WindowOptions, actions, point, px, size,
 };
 
-use crate::app::Waku;
+use crate::app::Ion;
 use crate::identity::{APP_ID, APP_NAME, PUBLIC_NAME};
 actions!(
-    waku,
+    ion,
     [
         Quit,
         About,
@@ -210,11 +210,11 @@ fn restored_window_placement(cx: &App) -> (WindowBounds, Option<gpui::DisplayId>
     (window_bounds, display_id)
 }
 
-trait WakuApplicationExt {
+trait IonApplicationExt {
     fn with_main_window_reopen(self) -> Self;
 }
 
-impl WakuApplicationExt for Application {
+impl IonApplicationExt for Application {
     fn with_main_window_reopen(self) -> Self {
         self.on_reopen(|cx| {
             if let Some(window) = cx.windows().into_iter().next() {
@@ -229,6 +229,7 @@ impl WakuApplicationExt for Application {
 }
 
 pub fn run() {
+    ion_protocol::old_name::bring_over_files();
     let daemon = crate::daemon::start_process()
         .unwrap_or_else(|error| panic!("failed to start Ion daemon: {error:#}"));
     gpui_platform::application()
@@ -258,7 +259,11 @@ pub fn run() {
             // Platform updaters only run from a supported release layout (or
             // when explicitly forced for development); everywhere else the
             // menu item is omitted along with the updater itself.
-            let updater = crate::updater::Updater::init();
+            // An edition sits beside the normal app, which the updates are for.
+            let updater = crate::identity::EDITION
+                .is_none()
+                .then(crate::updater::Updater::init)
+                .flatten();
             let updater_available = updater.is_some();
             cx.set_global(crate::updater::UpdaterState(updater));
             cx.on_action(|_: &CheckForUpdates, cx| {
@@ -279,20 +284,20 @@ pub fn run() {
                 KeyBinding::new("secondary-shift-b", ToggleRightPanel, None),
                 KeyBinding::new("secondary-.", ToggleFocus, None),
                 KeyBinding::new("secondary-j", NextTask, None),
-                KeyBinding::new("secondary-t", NewTab, Some("Waku")),
-                KeyBinding::new("secondary-shift-t", ReopenTab, Some("Waku")),
-                KeyBinding::new("ctrl-pagedown", NextTab, Some("Waku")),
-                KeyBinding::new("ctrl-pageup", PreviousTab, Some("Waku")),
-                KeyBinding::new("secondary-\\", ToggleSplit, Some("Waku")),
-                KeyBinding::new("f6", SwitchSide, Some("Waku")),
+                KeyBinding::new("secondary-t", NewTab, Some("Ion")),
+                KeyBinding::new("secondary-shift-t", ReopenTab, Some("Ion")),
+                KeyBinding::new("ctrl-pagedown", NextTab, Some("Ion")),
+                KeyBinding::new("ctrl-pageup", PreviousTab, Some("Ion")),
+                KeyBinding::new("secondary-\\", ToggleSplit, Some("Ion")),
+                KeyBinding::new("f6", SwitchSide, Some("Ion")),
                 KeyBinding::new("secondary-k", ToggleCommandPalette, None),
                 KeyBinding::new("secondary-alt-shift-f", ToggleFpsCounter, None),
-                KeyBinding::new("secondary-[", NavigateBack, Some("Waku")),
-                KeyBinding::new("secondary-]", NavigateForward, Some("Waku")),
-                KeyBinding::new("ctrl-tab", SwitchTaskForward, Some("Waku")),
-                KeyBinding::new("ctrl-shift-tab", SwitchTaskBackward, Some("Waku")),
-                KeyBinding::new("ctrl-escape", CancelTaskSwitch, Some("Waku")),
-                KeyBinding::new("ctrl-shift-escape", CancelTaskSwitch, Some("Waku")),
+                KeyBinding::new("secondary-[", NavigateBack, Some("Ion")),
+                KeyBinding::new("secondary-]", NavigateForward, Some("Ion")),
+                KeyBinding::new("ctrl-tab", SwitchTaskForward, Some("Ion")),
+                KeyBinding::new("ctrl-shift-tab", SwitchTaskBackward, Some("Ion")),
+                KeyBinding::new("ctrl-escape", CancelTaskSwitch, Some("Ion")),
+                KeyBinding::new("ctrl-shift-escape", CancelTaskSwitch, Some("Ion")),
                 KeyBinding::new("down", SwitchTaskForward, Some("TaskSwitcher")),
                 KeyBinding::new("right", SwitchTaskForward, Some("TaskSwitcher")),
                 KeyBinding::new("up", SwitchTaskBackward, Some("TaskSwitcher")),
@@ -305,21 +310,21 @@ pub fn run() {
                 KeyBinding::new("secondary-/", ToggleModelPicker, None),
                 KeyBinding::new("secondary-u", ToggleUsagePanel, None),
                 KeyBinding::new("secondary-s", SaveFile, None),
-                KeyBinding::new("escape", CancelTurn, Some("Waku")),
-                KeyBinding::new("secondary-c", CopySelection, Some("Waku")),
+                KeyBinding::new("escape", CancelTurn, Some("Ion")),
+                KeyBinding::new("secondary-c", CopySelection, Some("Ion")),
                 // Find and replace in the right panel's file editor, on the
                 // conventional VS Code bindings. The primary shortcut + G cycles matches from
                 // the editor without moving focus to the bar.
-                KeyBinding::new("secondary-f", OpenFind, Some("Waku")),
+                KeyBinding::new("secondary-f", OpenFind, Some("Ion")),
                 // The text input's macOS-style Ctrl-F caret binding is more
-                // specific than Waku's root context. Reassert the platform
+                // specific than Ion's root context. Reassert the platform
                 // primary shortcut for inputs inside this window so Ctrl-F
                 // remains find-in-page on Linux/Windows while Cmd-F keeps the
                 // native behavior on macOS.
-                KeyBinding::new("secondary-f", OpenFind, Some("Waku > TextInput")),
-                KeyBinding::new("secondary-alt-f", OpenFindReplace, Some("Waku")),
-                KeyBinding::new("secondary-g", FindNext, Some("Waku")),
-                KeyBinding::new("secondary-shift-g", FindPrevious, Some("Waku")),
+                KeyBinding::new("secondary-f", OpenFind, Some("Ion > TextInput")),
+                KeyBinding::new("secondary-alt-f", OpenFindReplace, Some("Ion")),
+                KeyBinding::new("secondary-g", FindNext, Some("Ion")),
+                KeyBinding::new("secondary-shift-g", FindPrevious, Some("Ion")),
                 // Scoped to the editor pane: escape closes the bar there and
                 // falls through to CancelTurn anywhere else.
                 KeyBinding::new("escape", CloseFind, Some("FileEditorPane")),
@@ -337,7 +342,7 @@ pub fn run() {
                 KeyBinding::new("secondary-alt-r", ToggleFindRegex, Some("FileEditorPane")),
                 KeyBinding::new("shift-enter", FindPrevious, Some("FindBar")),
                 KeyBinding::new("secondary-alt-enter", ReplaceAllMatches, Some("FindBar")),
-                // Browser surface. Deeper than "Waku", so while focus is on the
+                // Browser surface. Deeper than "Ion", so while focus is on the
                 // page or its address bar the browser reads the platform's
                 // conventional navigation shortcuts; the same keys elsewhere
                 // keep their app meanings. The clipboard trio is rebound
@@ -410,13 +415,13 @@ pub(crate) fn open_window(cx: &mut App, opening: crate::app::Opening) -> anyhow:
                 // Windows creates the window without `WS_CAPTION`
                 // either way; asking for the transparent titlebar
                 // is what extends the client area over the frame
-                // so Waku's own header can host the caption
+                // so Ion's own header can host the caption
                 // buttons and drag region.
                 appears_transparent: cfg!(any(target_os = "macos", target_os = "windows")),
                 traffic_light_position: cfg!(target_os = "macos")
                     .then(|| point(px(16.0), px(17.0))),
             }),
-            // Waku moves its custom macOS titlebar explicitly. Keep
+            // Ion moves its custom macOS titlebar explicitly. Keep
             // the NSWindow movable so native controls and Window-menu
             // tiling remain enabled.
             is_movable: true,
@@ -429,7 +434,7 @@ pub(crate) fn open_window(cx: &mut App, opening: crate::app::Opening) -> anyhow:
             app_id: Some(APP_ID.to_owned()),
             // GPUI defaults to compositor/server decorations. If a
             // Wayland compositor declines them, it reports the
-            // client fallback and Waku renders that frame itself.
+            // client fallback and Ion renders that frame itself.
             #[cfg(target_os = "linux")]
             icon: crate::platform::linux_app_icon(),
             window_bounds: Some(window_bounds),
@@ -441,10 +446,10 @@ pub(crate) fn open_window(cx: &mut App, opening: crate::app::Opening) -> anyhow:
             if computer.is_none() {
                 crate::platform::configure_main_window_close_behavior(window, cx);
             }
-            let waku = Waku::new(window, cx, opening);
-            let composer_focus = waku.read(cx).composer_focus(cx);
+            let ion = Ion::new(window, cx, opening);
+            let composer_focus = ion.read(cx).composer_focus(cx);
             window.focus(&composer_focus, cx);
-            waku
+            ion
         },
     )?;
 

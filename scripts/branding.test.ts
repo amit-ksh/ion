@@ -11,16 +11,16 @@ test('OS app identity and permission descriptions use ion', () => {
   }
   expect(helper).toContain('ion uses Accessibility access');
   expect(helper).toContain('ion uses Screen Recording access');
-  expect(helper).not.toContain('Waku');
-  expect(helper).toContain('sh.waku.computer-use');
+  expect(helper).not.toContain('Ion');
+  expect(helper).toContain('io.github.amitksh.ion.computer-use');
   expect(readFileSync('build.rs', 'utf8')).toContain('let description = "ion";');
   const mobile = JSON.parse(readFileSync('apps/mobile/app.json', 'utf8'));
   expect(mobile.expo.name).toBe('Ion');
   expect(JSON.stringify(mobile.expo.plugins)).toContain('ion');
-  expect(readFileSync('crates/waku-computer-use/src/sdk.rs', 'utf8')).toContain(
+  expect(readFileSync('crates/ion-computer-use/src/sdk.rs', 'utf8')).toContain(
     'Cua Driver SDK is missing from this ion build',
   );
-  expect(readFileSync('crates/waku-core/src/claude_session.rs', 'utf8')).toContain(
+  expect(readFileSync('crates/ion-core/src/claude_session.rs', 'utf8')).toContain(
     '"ion rewind"',
   );
 });

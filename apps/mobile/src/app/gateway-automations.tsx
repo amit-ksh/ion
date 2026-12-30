@@ -4,7 +4,7 @@ import type {
   AutomationOwner,
   AutomationRunSummary,
   AutomationDefinition,
-} from "@waku/client";
+} from "@ion/client";
 import * as Crypto from "expo-crypto";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";

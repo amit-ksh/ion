@@ -162,7 +162,7 @@ export async function inspect(
     add = (id, status, detail) => checks.push({ id, status, detail });
   const app = await json(join(config.project, "app.json")),
     pkg = await json(join(config.project, "package.json"));
-  if (!app.expo || pkg.name !== "@waku/mobile")
+  if (!app.expo || pkg.name !== "@ion/mobile")
     throw new Error("Choose the Ion native mobile project");
   const root = resolve(config.project, "../..");
   const dependencyRoot = config.dependencies ?? root;

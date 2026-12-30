@@ -7,7 +7,7 @@ four things:
 | --- | --- | --- |
 | One agent | A saved agent works with its own harness, tools, skills and connected servers | It finishes; or, on a pass/fail route, it ends with `VERDICT: PASS` |
 | Several agents side by side | Two to six agents each do their own part at the same time | All of them finish and their changes fit together |
-| Commands | Ion runs exact commands on this computer | Every command exits with 0 |
+| Commands | Ion runs exact commands on the computer the loop runs on | Every command exits with 0 |
 | A team | A lead delegates and reviews through Ion's own tools | Its report meets the stage's document requirements |
 
 ## A loop that ends when the work is right

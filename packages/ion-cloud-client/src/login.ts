@@ -74,7 +74,7 @@ export function createNativeLogin(
     redirect.hash ||
     redirect.username ||
     redirect.password ||
-    (!loopback && !["https:", "ion:", "waku:"].includes(redirect.protocol))
+    (!loopback && !["https:", "ion:"].includes(redirect.protocol))
   )
     throw new LoginFailure();
   let pending: { state: string; verifier: string; at: number } | undefined;

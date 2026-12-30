@@ -1,6 +1,6 @@
 //! Remote inventory is loaded once per user action; render reads cached rows only.
 use super::*;
-use waku_client::remote_control::*;
+use ion_client::remote_control::*;
 pub(super) struct RemoteUi {
     pub open: bool,
     busy: bool,
@@ -63,7 +63,7 @@ fn label(kind: RemoteExecutionKind) -> &'static str {
         RemoteExecutionKind::Command => "Sandbox command",
     }
 }
-impl Waku {
+impl Ion {
     fn reset_remote_executions(&mut self, cx: &mut Context<Self>) {
         let ui = &mut self.control_ui.remote;
         ui.generation += 1;

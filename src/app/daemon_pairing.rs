@@ -20,7 +20,7 @@ impl PairingQrState {
     }
 }
 
-impl Waku {
+impl Ion {
     fn toggle_daemon_pairing_qr(&mut self, cx: &mut Context<Self>) {
         if self.daemon_pairing_qr.image.is_some() || self.daemon_pairing_qr.pending {
             self.daemon_pairing_qr.clear();
@@ -29,6 +29,7 @@ impl Waku {
         }
         if !self.state.daemon_exposure.enabled
             || self.daemon_reconfigure_pending
+            || self.port_is_taken()
             || self.daemon_exposure_fields_dirty(cx)
             || self.daemon.is_remote()
         {
@@ -71,7 +72,9 @@ impl Waku {
 
     pub(super) fn render_daemon_pairing_qr(&self, cx: &mut Context<Self>) -> AnyElement {
         let theme = Theme::current(cx);
-        let unavailable = self.daemon_reconfigure_pending || self.daemon_exposure_fields_dirty(cx);
+        let unavailable = self.daemon_reconfigure_pending
+            || self.port_is_taken()
+            || self.daemon_exposure_fields_dirty(cx);
         let revealed = self.daemon_pairing_qr.image.is_some() || self.daemon_pairing_qr.pending;
         let button = div()
             .id("daemon-pairing-qr-toggle")

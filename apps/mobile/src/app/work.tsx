@@ -1,4 +1,4 @@
-import type { AgentProfile, AgentSession, ControlRecord, ProviderKind, Team, TeamDecision, TeamRunSummary } from '@waku/client';
+import type { AgentProfile, AgentSession, ControlRecord, ProviderKind, Team, TeamDecision, TeamRunSummary } from '@ion/client';
 import * as Crypto from 'expo-crypto';
 import { Stack, router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';

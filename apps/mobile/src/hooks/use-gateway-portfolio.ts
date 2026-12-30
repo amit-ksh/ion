@@ -4,7 +4,7 @@ import {
   type PortfolioOwner,
   PortfolioQuery,
   PortfolioResult,
-} from "@waku/client";
+} from "@ion/client";
 import * as Crypto from "expo-crypto";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";

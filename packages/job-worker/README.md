@@ -94,7 +94,7 @@ arbitrary code in the disposable VM. It is not a source-code filter.
 
 ```powershell
 python packages/job-worker/test_worker.py
-cargo test -p waku-core team_job_ --lib --locked
+cargo test -p ion-core team_job_ --lib --locked
 ```
 
 Windows fixtures execute actual Python child processes. Production `main`
@@ -132,7 +132,7 @@ For example, on Linux with `ION_REVIEWED_JOB_IMAGE` set to its verified image ID
 ```sh
 fixture_dir=$(mktemp -d)
 docker run --rm --pull=never --network=none --cap-drop=ALL --cap-add=CHOWN --cap-add=KILL --cap-add=SETUID --cap-add=SETGID --cap-add=DAC_OVERRIDE --security-opt=no-new-privileges --pids-limit=64 --memory=256m --cpus=1 --tmpfs=/tmp:rw,exec,nosuid,nodev,size=64m --env=ION_JOB_CLI_ACCEPTANCE=1 --mount "type=bind,source=$PWD/packages/job-worker,target=/acceptance,readonly" --mount "type=bind,source=$fixture_dir,target=/out" --entrypoint=/usr/local/bin/python3 "$ION_REVIEWED_JOB_IMAGE" -I -B -S /acceptance/test_linux_cli.py --fixture-dir /out
-ION_NATIVE_JOB_WORKER_FIXTURE="$fixture_dir" cargo test -p waku-core team_job_native_linux_receipt_full_run_transfer_replay_and_artifact --lib --locked -- --include-ignored --test-threads=1
+ION_NATIVE_JOB_WORKER_FIXTURE="$fixture_dir" cargo test -p ion-core team_job_native_linux_receipt_full_run_transfer_replay_and_artifact --lib --locked -- --include-ignored --test-threads=1
 ```
 
 The output directory must permit only the trusted root fixture to write. Exports

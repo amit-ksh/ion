@@ -62,8 +62,8 @@ test("desktop task bridge baseline bounds unchanged presence writes", async () =
       await f.call("/v1/device/tasks/reconcile", "POST", publisher, { activeIds: [] });
       await f.call("/v1/device/heartbeat", "POST", publisher, {});
     }
-    if (process.env.ION_RELAY_COUNTER_REPORT === "1" && !existsSync(new URL("../../../.waku-cache/ion-task-bridge-before.json", import.meta.url)))
-      writeFileSync(new URL("../../../.waku-cache/ion-task-bridge-before.json", import.meta.url), JSON.stringify({ method: "source-derived desktop idle inventory, real HTTP and durable SQL adapter, local SQLite", simulatedSeconds: 100, counters: f.counts }, null, 2) + "\n");
+    if (process.env.ION_RELAY_COUNTER_REPORT === "1" && !existsSync(new URL("../../../.ion-cache/ion-task-bridge-before.json", import.meta.url)))
+      writeFileSync(new URL("../../../.ion-cache/ion-task-bridge-before.json", import.meta.url), JSON.stringify({ method: "source-derived desktop idle inventory, real HTTP and durable SQL adapter, local SQLite", simulatedSeconds: 100, counters: f.counts }, null, 2) + "\n");
     expect(f.counts.requests).toBe(80);
     expect(f.counts.changedRows).toBeLessThanOrEqual(4); // Presence plus initial task-set receipt.
   } finally { await f.close(); Date.now = originalNow; }
@@ -114,7 +114,7 @@ test("batched task bridge has bounded hour-long idle traffic and retains durable
     expect((await f.call(`/v1/device/commands/${queued.body.id}/settle`, "POST", publisher, { applied: true })).status).toBe(401);
     expect(f.counts.changedRows).toBe(0);
     if (process.env.ION_RELAY_COUNTER_REPORT === "1")
-      writeFileSync(new URL("../../../.waku-cache/ion-task-bridge-after.json", import.meta.url), JSON.stringify({ method: "real HTTP/durable adapter; local SQLite and simulated time; native UI thread not executed", idle20Seconds: 100, idle20, idleHourSeconds: 3600, idleHour, changedTask, commandIsolationAndNoReplay: true }, null, 2) + "\n");
+      writeFileSync(new URL("../../../.ion-cache/ion-task-bridge-after.json", import.meta.url), JSON.stringify({ method: "real HTTP/durable adapter; local SQLite and simulated time; native UI thread not executed", idle20Seconds: 100, idle20, idleHourSeconds: 3600, idleHour, changedTask, commandIsolationAndNoReplay: true }, null, 2) + "\n");
   } finally { await f.close(); Date.now = originalNow; }
 });
 
@@ -182,7 +182,7 @@ test("one hour idle stays bounded, then a changed projection synchronizes on the
       metrics: "Local changed rows exclude indexes and are not CF rowsWritten; returned rows are not CF rowsRead; handler requests are not live billed counters",
       first, idle20, idle20Seconds: 100, changedProjection, idleHour, idleHourSeconds: 3600 };
     if (process.env.ION_RELAY_COUNTER_REPORT === "1") {
-      writeFileSync(new URL("../../../.waku-cache/ion-relay-sync-after.json", import.meta.url), JSON.stringify(report, null, 2) + "\n");
+      writeFileSync(new URL("../../../.ion-cache/ion-relay-sync-after.json", import.meta.url), JSON.stringify(report, null, 2) + "\n");
       console.log(JSON.stringify(report));
     }
   } finally { await f.close(); Date.now = originalNow; }

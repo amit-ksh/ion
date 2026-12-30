@@ -10,7 +10,7 @@ Apps look at `releases/latest/download/<feed>`, so an update reaches people when
 its release is **published and marked Latest**. A release without the feed files
 (only an Android app, for example) must therefore not be marked Latest.
 
-> Ion 0.1.25 and older look at the update feed of the original Waku project and
+> Ion 0.1.25 and older look at the update feed of the original Ion project and
 > trust its key. They can never receive an Ion update, so those users have to
 > install the next version by hand once.
 
@@ -30,7 +30,7 @@ bun run release
 - Framework embedding + pinned Sparkle version:
   [`scripts/bundle.sh`](scripts/bundle.sh) (bump `sparkle_version` and
   `sparkle_sha256` together; the distribution is cached under
-  `.waku-cache/sparkle/`).
+  `.ion-cache/sparkle/`).
 - Release automation: [`scripts/release.ts`](scripts/release.ts),
   [`scripts/appcast.ts`](scripts/appcast.ts),
   [`scripts/changelog.ts`](scripts/changelog.ts).
@@ -82,7 +82,7 @@ xcrun notarytool store-credentials NOTARY \
 ```
 
 Override the environment with `--signing-identity`, or change the notary
-profile with `--notary-profile` / `WAKU_NOTARY_PROFILE`.
+profile with `--notary-profile` / `ION_NOTARY_PROFILE`.
 
 ---
 
@@ -123,30 +123,30 @@ The Release workflow runs two ways:
 macOS CI runs `bun run release --local`, which signs, notarizes, and writes the
 same artifacts as a local release:
 
-- `Waku-<version>.dmg`
-- `Waku-<version>.zip`
+- `Ion-<version>.dmg`
+- `Ion-<version>.zip`
 - `appcast.xml` (Sparkle-signed)
 
 Linux CI adds:
 
-- `waku-<version>-x86_64-unknown-linux-gnu.tar.gz`
-- `waku-<version>-aarch64-unknown-linux-gnu.tar.gz`
+- `ion-<version>-x86_64-unknown-linux-gnu.tar.gz`
+- `ion-<version>-aarch64-unknown-linux-gnu.tar.gz`
 - `appcast-linux-x86_64.xml`, `appcast-linux-aarch64.xml`
 - `latest-linux.txt` — the version `install.sh` resolves "latest" to
 
 Windows CI adds:
 
-- `Waku-<version>-x86_64-Setup.exe`
-- `Waku-<version>-aarch64-Setup.exe`
-- `waku-<version>-x86_64-pc-windows-msvc.zip` (portable)
-- `waku-<version>-aarch64-pc-windows-msvc.zip` (portable)
+- `Ion-<version>-x86_64-Setup.exe`
+- `Ion-<version>-aarch64-Setup.exe`
+- `ion-<version>-x86_64-pc-windows-msvc.zip` (portable)
+- `ion-<version>-aarch64-pc-windows-msvc.zip` (portable)
 - `appcast-windows-x86_64.xml`, `appcast-windows-aarch64.xml`
 - `latest-windows.txt` — the version the download page resolves "latest" to
 
 [`scripts/bundle-windows.ts`](scripts/bundle-windows.ts) builds both, driving
-[`resources/windows/waku.iss`](resources/windows/waku.iss) through Inno Setup's
+[`resources/windows/ion.iss`](resources/windows/ion.iss) through Inno Setup's
 `ISCC`. The installer is **per-user** (`PrivilegesRequired=lowest`,
-`%LOCALAPPDATA%\Programs\Waku`) — no elevation, which is exactly what lets the
+`%LOCALAPPDATA%\Programs\Ion`) — no elevation, which is exactly what lets the
 updater re-run it silently. The script signs the two executables and the
 installer with Authenticode when `WINDOWS_CERTIFICATE` and
 `WINDOWS_CERTIFICATE_PASSWORD` are set, and packages them unsigned otherwise,
@@ -159,7 +159,7 @@ SHA-256 verification. Both installer and portable ZIP bundle its `bin/` and
 same CPU installation at `%LOCALAPPDATA%\Programs\NeMoSpeech`, or its prefix in
 `NEMO_SPEECH_PREFIX`. The Nemotron model is downloaded by ion on first Dictate.
 
-**Never change `AppId` in `waku.iss`.** It is how Windows recognizes an
+**Never change `AppId` in `ion.iss`.** It is how Windows recognizes an
 existing install; a new one turns every update into a second copy in
 Add/Remove Programs.
 
@@ -169,7 +169,7 @@ Windows and Linux have no Sparkle, so [`src/updater.rs`](src/updater.rs) runs
 the same contract itself: fetch the appcast, compare versions, download, and
 verify the EdDSA signature. Windows hands the installer to Inno Setup with
 `/SILENT`. Linux safely unpacks the tarball beside the managed user-local
-prefix, then `waku-updater` swaps it after the app's normal quit saves and
+prefix, then `ion-updater` swaps it after the app's normal quit saves and
 rolls back if the replacement cannot open its main window.
 
 - **One feed per architecture.** A Sparkle appcast cannot say which binary an
@@ -210,9 +210,9 @@ Configure these repository secrets first:
 
 | Secret | Purpose |
 | --- | --- |
-| `WAKU_ANALYTICS_ENDPOINT` | embedded in every desktop CI build |
-| `WAKU_ANALYTICS_WEBSITE_ID` | embedded in every desktop CI build |
-| `WAKU_SIGNING_IDENTITY` | Developer ID identity selector |
+| `ION_ANALYTICS_ENDPOINT` | embedded in every desktop CI build |
+| `ION_ANALYTICS_WEBSITE_ID` | embedded in every desktop CI build |
+| `ION_SIGNING_IDENTITY` | Developer ID identity selector |
 | `APPLE_CERTIFICATE` | base64-encoded Developer ID Application `.p12` |
 | `APPLE_CERTIFICATE_PASSWORD` | password for that `.p12` |
 | `APPLE_ID` | Apple ID used by `notarytool` |
@@ -230,9 +230,9 @@ Configure these repository secrets first:
 | `--force` | — | replace the files of a published release |
 | `--adhoc`, `--skip-notarize` | — | local test builds (imply `--local`) |
 | `--skip-build` | — | reuse existing release binaries |
-| `--build-number <n>` / `WAKU_BUILD_NUMBER` | derived | `CFBundleVersion` override |
-| `WAKU_DOWNLOAD_URL_PREFIX` | the `v<version>` release | base URL in the appcast |
-| `SPARKLE_BIN` | the `.waku-cache` copy | Sparkle tools directory |
+| `--build-number <n>` / `ION_BUILD_NUMBER` | derived | `CFBundleVersion` override |
+| `ION_DOWNLOAD_URL_PREFIX` | the `v<version>` release | base URL in the appcast |
+| `SPARKLE_BIN` | the `.ion-cache` copy | Sparkle tools directory |
 
 ---
 
@@ -243,10 +243,10 @@ Configure these repository secrets first:
   point download buttons at the DMG.
 - **Debug builds never update themselves.** `Updater::init` returns `None`
   under `debug_assertions`, so the dev watcher's app can't offer to replace
-  itself with a production ion. Set `WAKU_FORCE_UPDATER=1` to exercise the
+  itself with a production ion. Set `ION_FORCE_UPDATER=1` to exercise the
   real Sparkle flow from a debug bundle anyway. A bare `cargo run` binary has
   no embedded framework and also degrades to no updater. For UI-only testing,
-  start the watcher with `WAKU_PREVIEW_UPDATE=1`; the sidebar immediately
+  start the watcher with `ION_PREVIEW_UPDATE=1`; the sidebar immediately
   shows an available update and clicking it changes to the spinner without
   installing anything. The preview flag fakes only that sidebar result;
   **Check for Updates…** still uses the embedded Sparkle framework and its

@@ -1,1 +1,1 @@
-export * from '@waku/client/transcript-presentation'
+export * from '@ion/client/transcript-presentation'

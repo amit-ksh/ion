@@ -23,7 +23,7 @@ impl ActionMode {
             Self::Team => "Done by: a team",
             Self::Agent => "Done by: one agent, with its own tools",
             Self::Together => "Done by: several agents side by side",
-            Self::Check => "Done by: commands on this computer",
+            Self::Check => "Done by: commands, without an agent",
         }
     }
 }
@@ -283,7 +283,7 @@ pub(super) fn default_stage_team(
     teams: &[Team],
     current: impl IntoIterator<Item = Option<Uuid>>,
 ) -> Option<Uuid> {
-    if let Ok(Some(invocation)) = waku_client::teams::mentions::resolve(prompt, teams) {
+    if let Ok(Some(invocation)) = ion_client::teams::mentions::resolve(prompt, teams) {
         return Some(invocation.team_id);
     }
     let mut current = current.into_iter().flatten();
@@ -298,7 +298,7 @@ pub(super) fn default_stage_team(
         _ => None,
     }
 }
-impl Waku {
+impl Ion {
     pub(super) fn workflow_stage_drafts(&self, cx: &App) -> Result<Vec<WorkflowStage>, String> {
         self.control_ui
             .stages

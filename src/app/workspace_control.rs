@@ -3,7 +3,7 @@
 use super::*;
 use gpui::{KeyBinding, actions};
 
-actions!(waku_workspace_control, [DismissControlEditor]);
+actions!(ion_workspace_control, [DismissControlEditor]);
 
 pub fn init(cx: &mut App) {
     cx.bind_keys([
@@ -19,8 +19,8 @@ pub fn init(cx: &mut App) {
         ),
     ]);
 }
-use waku_client::control::*;
-use waku_client::teams::{
+use ion_client::control::*;
+use ion_client::teams::{
     AgentAccess, AgentExecution, AssignmentStatus, ExecutionEnvironment, TeamRunSnapshot,
     TeamRunStatus, TeamRunSummary,
 };
@@ -49,7 +49,7 @@ mod team_limits;
 mod team_recovery;
 mod usage_ui;
 mod workflow_ui;
-use waku_client::{Command as Rpc, ResponsePayload};
+use ion_client::{Command as Rpc, ResponsePayload};
 
 fn app_name(slug: &str) -> String {
     match slug {
@@ -65,7 +65,7 @@ fn app_name(slug: &str) -> String {
     }
     .into()
 }
-fn account_is_active(this: &Waku, config: &str) -> bool {
+fn account_is_active(this: &Ion, config: &str) -> bool {
     this.control_ui
         .app_configs
         .iter()
@@ -127,8 +127,8 @@ fn toggle_row(
     label: impl Into<SharedString>,
     on: bool,
     theme: Theme,
-    cx: &mut Context<Waku>,
-    action: impl Fn(&mut Waku, &mut Window, &mut Context<Waku>) + 'static,
+    cx: &mut Context<Ion>,
+    action: impl Fn(&mut Ion, &mut Window, &mut Context<Ion>) + 'static,
 ) -> Div {
     div()
         .min_h(px(32.0))
@@ -161,7 +161,7 @@ pub(super) struct ControlUi {
     pub busy: bool,
     /// The in-flight request is a workflow draft, not a save.
     generating: bool,
-    workflow_files: Vec<waku_client::workflow_files::WorkflowFileEntry>,
+    workflow_files: Vec<ion_client::workflow_files::WorkflowFileEntry>,
     /// The harness that writes drafts, once the user picks another one.
     draft_harness: Option<ProviderKind>,
     notifications: notifications::NotificationUi,
@@ -236,7 +236,7 @@ pub(super) struct ControlUi {
     accepted_proposal: Option<WorkspaceAction>,
     app_configs: Vec<crate::credentials::ComposioAuthConfig>,
     app_accounts: Vec<crate::credentials::GatewayAccount>,
-    pub(super) mention_apps: Rc<Vec<waku_client::composer_complete::ComposerApp>>,
+    pub(super) mention_apps: Rc<Vec<ion_client::composer_complete::ComposerApp>>,
     pub(super) mention_apps_busy: bool,
     pub(super) mention_apps_error: bool,
     pub(super) mention_apps_generation: u64,
@@ -254,7 +254,7 @@ pub(super) struct ControlUi {
     app_action_next: Option<String>,
     app_action_busy: bool,
     app_action_generation: u64,
-    team_decisions: Rc<Vec<waku_client::teams::TeamDecision>>,
+    team_decisions: Rc<Vec<ion_client::teams::TeamDecision>>,
     decisions_after: Option<Uuid>,
     decisions_cursor: Option<Uuid>,
     decisions_previous: Vec<Option<Uuid>>,
@@ -264,7 +264,7 @@ pub(super) struct ControlUi {
     recovery: team_recovery::RecoveryUi,
     recovery_evidence: Entity<TextInput>,
     recovery_operation: Entity<TextInput>,
-    integration: Option<std::sync::Arc<waku_client::teams::TeamIntegration>>,
+    integration: Option<std::sync::Arc<ion_client::teams::TeamIntegration>>,
     integration_busy: bool,
     integration_generation: u64,
     integration_error: Option<String>,
@@ -296,14 +296,14 @@ enum Row {
     TeamGraph(Rc<team_graph::Graph>),
     TeamRun(Rc<TeamRunSummary>),
     Assignment(Rc<team_activity::AssignmentRow>),
-    TeamFollowUp(Rc<waku_client::teams::TeamFollowUp>),
+    TeamFollowUp(Rc<ion_client::teams::TeamFollowUp>),
     RecoveryFile(usize, std::sync::Arc<team_recovery::FileRow>),
     RecoveryApp(std::sync::Arc<team_recovery::AppRow>),
     RecoveryRemote(std::sync::Arc<team_recovery::RemoteRow>),
     SourceChange(usize, std::sync::Arc<team_integration::SourceChangeRow>),
     SourceDiffLine(usize, std::sync::Arc<crate::review_diff::Line>),
     SourceConflict(String),
-    TeamDecision(Rc<waku_client::teams::TeamDecision>),
+    TeamDecision(Rc<ion_client::teams::TeamDecision>),
     Account(String, String, String),
     Empty(&'static str),
     Notice(Notice),
@@ -356,7 +356,7 @@ struct Notice {
     timestamp: u64,
     record: Option<ControlRecord>,
     run: Option<Uuid>,
-    decision: Option<Rc<waku_client::teams::TeamDecision>>,
+    decision: Option<Rc<ion_client::teams::TeamDecision>>,
 }
 impl ControlUi {
     pub fn new(window: &mut Window, cx: &mut App) -> Self {
@@ -497,7 +497,7 @@ impl ControlUi {
         }
     }
 }
-impl Waku {
+impl Ion {
     pub(super) fn invalidate_composio_apps(&mut self) {
         self.control_ui.apps_generation = self.control_ui.apps_generation.wrapping_add(1);
         self.control_ui.apps_busy = false;
@@ -1185,7 +1185,7 @@ impl Waku {
                 .spawn(async move {
                     smol::unblock(move || {
                         let response=client.request(Uuid::nil(),Uuid::nil(),command);
-                        let rejected=response.as_ref().err().is_some_and(|e|e.downcast_ref::<waku_client::DaemonRejection>().is_some());
+                        let rejected=response.as_ref().err().is_some_and(|e|e.downcast_ref::<ion_client::DaemonRejection>().is_some());
                         if response.is_err() && let Some(id)=starting {
                             match client.request(Uuid::nil(),Uuid::nil(),Rpc::GetAutomationRun{id}) {
                                 Ok(ResponsePayload::AutomationRun{run})=>return (Ok(ResponsePayload::AutomationRun{run}),false),
@@ -1371,7 +1371,7 @@ impl Waku {
         self.control_ui.routine_workflow = None;
         self.control_ui.members.clear();
         self.refresh_team_graph();
-        self.set_team_limit_inputs(waku_client::teams::TeamRunLimits::default(), cx);
+        self.set_team_limit_inputs(ion_client::teams::TeamRunLimits::default(), cx);
         self.control_ui.stages.clear();
         self.control_ui.pending_stages = None;
         self.control_ui.project = self.state.selected_project;
@@ -1711,7 +1711,7 @@ impl Waku {
             ControlRecord::Team(team) => {
                 if let Some(project) = project {
                     let mention =
-                        waku_client::teams::mentions::tag(&team, &self.control_ui.team_index);
+                        ion_client::teams::mentions::tag(&team, &self.control_ui.team_index);
                     // Keep New task; picking a team only inserts an explicit address.
                     // Never combine every member's instructions into a solo prompt.
                     self.prepare_control_task(
@@ -2976,9 +2976,9 @@ impl Waku {
             }
             Row::TeamFollowUp(followup) => {
                 let status = match followup.status {
-                    waku_client::teams::TeamFollowUpStatus::Queued => "Queued for lead",
-                    waku_client::teams::TeamFollowUpStatus::Delivered => "Delivered to lead",
-                    waku_client::teams::TeamFollowUpStatus::Canceled => "Canceled",
+                    ion_client::teams::TeamFollowUpStatus::Queued => "Queued for lead",
+                    ion_client::teams::TeamFollowUpStatus::Delivered => "Delivered to lead",
+                    ion_client::teams::TeamFollowUpStatus::Canceled => "Canceled",
                 };
                 return div()
                     .w_full()

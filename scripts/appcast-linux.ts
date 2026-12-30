@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 //
 // Sign the two Linux tarballs and merge them into architecture-specific
-// Sparkle-format feeds. Waku's native Linux updater reads this same compact
+// Sparkle-format feeds. Ion's native Linux updater reads this same compact
 // contract as the Windows updater; Sparkle itself is not involved.
 //
 // Usage:
@@ -9,7 +9,7 @@
 //
 // Env:
 //   SPARKLE_PRIVATE_KEY        EdDSA private key, base64 (required)
-//   WAKU_DOWNLOAD_URL_PREFIX   base URL for enclosure links
+//   ION_DOWNLOAD_URL_PREFIX   base URL for enclosure links
 import { sign } from "node:crypto";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -80,7 +80,7 @@ export async function generateLinuxAppcasts(
   const present = new Set(readdirSync(assetsDir));
   const written: string[] = [];
   for (const arch of architectures) {
-    const archive = `waku-${version}-${targetTriple(arch)}.tar.gz`;
+    const archive = `ion-${version}-${targetTriple(arch)}.tar.gz`;
     if (!present.has(archive)) {
       console.warn(`No ${archive} in ${assetsDir}; leaving that feed alone.`);
       continue;
@@ -104,7 +104,7 @@ export async function generateLinuxAppcasts(
     console.log(`Wrote ${feedPath} (${item.length} bytes signed)`);
   }
   if (written.length === 0) {
-    throw new Error(`No waku-${version}-<target>.tar.gz found in ${assetsDir}`);
+    throw new Error(`No ion-${version}-<target>.tar.gz found in ${assetsDir}`);
   }
   return written;
 }

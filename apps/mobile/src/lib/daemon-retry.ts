@@ -1,4 +1,4 @@
-import { WakuConnectionError } from '@waku/client';
+import { IonConnectionError } from '@ion/client';
 
 /** First wait after a failed attempt; every later wait doubles. */
 export const RECONNECT_BASE_DELAY_MS = 1_000;
@@ -34,7 +34,7 @@ export interface ConnectionFailure {
  * a retry decision. Only the client's own failures are retryable: storage
  * faults, missing tokens, and unknown errors need a person. */
 export function describeConnectionFailure(cause: unknown, fallback: string): ConnectionFailure {
-  if (cause instanceof WakuConnectionError) {
+  if (cause instanceof IonConnectionError) {
     switch (cause.kind) {
       case 'rejected':
         return {
@@ -50,7 +50,7 @@ export function describeConnectionFailure(cause: unknown, fallback: string): Con
         };
       case 'handshake':
         return {
-          message: 'Something other than a ion daemon answered at this address. Check the address and port.',
+          message: 'Something other than an Ion daemon answered at this address. Check the address and port.',
           retryable: false,
         };
       case 'timeout':

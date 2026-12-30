@@ -26,6 +26,14 @@ the original feature bullet instead of adding separate entries for them.
 - Insights for workflows, on the desktop and the phone: which step fails most, time and tokens per step, one suggestion, and whether your last change helped.
 - Small animated characters that show how each agent is doing. They can be turned off.
 
+### Fixed
+
+- Ion opens even when another app uses the port for your phone, and tells you so. Before, a second Ion closed right after starting.
+
+### Changed
+
+- Ion uses its own name everywhere, also for its folders and programs. Chats, settings and attachments from earlier versions are copied over on the first start, and the old folders are left as they are.
+
 ## [0.1.23]
 
 - Restore Tab and Shift-Tab navigation through native form fields and keep scrolling definition editors at their intended control sizes.

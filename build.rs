@@ -45,7 +45,7 @@ fn export_update_source() {
         .unwrap_or_else(|| panic!("SUFeedURL must end in {FEED}"));
 
     println!(
-        "cargo:rustc-env=WAKU_SPARKLE_PUBLIC_ED_KEY={}",
+        "cargo:rustc-env=ION_SPARKLE_PUBLIC_ED_KEY={}",
         value("SUPublicEDKey")
     );
     println!("cargo:rustc-env=ION_RELEASES_URL={releases}");
@@ -63,7 +63,7 @@ fn embed_windows_resources() {
     let icon = icon.to_string_lossy().replace('\\', "\\\\");
 
     let package_version = std::env::var("CARGO_PKG_VERSION").unwrap_or_default();
-    // VERSIONINFO wants four numeric fields; Waku's version has three.
+    // VERSIONINFO wants four numeric fields; Ion's version has three.
     let mut fields = package_version
         .split(['.', '-', '+'])
         .map(|field| field.parse::<u16>().unwrap_or(0))
@@ -111,7 +111,7 @@ END
     );
 
     let out_dir = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
-    let script = out_dir.join("waku.rc");
+    let script = out_dir.join("ion.rc");
     std::fs::write(&script, resources).expect("write the resource script");
 
     // GPUI embeds the application manifest through its own resource script,

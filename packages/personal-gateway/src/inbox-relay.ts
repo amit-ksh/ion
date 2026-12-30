@@ -1,4 +1,4 @@
-import { portfolioId } from "../../waku-client/src/gateway-portfolio";
+import { portfolioId } from "../../ion-client/src/gateway-portfolio";
 import { openDatabase, type DatabaseSource, type SqlDatabase, type Binding as SQLQueryBindings } from "./database";
 import { randomUUID } from "node:crypto";
 import {
@@ -6,7 +6,7 @@ import {
   inboxSubmission,
   sameInboxSubmission,
   type InboxCommand,
-} from "../../waku-client/src/gateway-inbox";
+} from "../../ion-client/src/gateway-inbox";
 /** Notification state only. A claimed request has a durable owner-side receipt;
  * it cannot approve decisions, invoke agents or mutate a workflow. */
 export class DurableInboxRelay {

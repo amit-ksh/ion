@@ -4,7 +4,7 @@ import type {
   UsageCost,
   UsageLedgerKind,
   UsageMoney,
-} from "@waku/client";
+} from "@ion/client";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";

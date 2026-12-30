@@ -1,21 +1,21 @@
 [package]
-name = "waku"
+name = "ion"
 version = "0.1.25"
 edition = "2024"
 description = "An AI work IDE that coordinates code, apps, and computers through reviewable tasks"
 license = "GPL-3.0-only"
 
 [workspace]
-members = ["crates/waku-document", "crates/waku-client", "crates/waku-core", "crates/waku-daemon", "crates/waku-protocol", "crates/waku-computer-use", "crates/waku-credentials"]
+members = ["crates/ion-document", "crates/ion-client", "crates/ion-core", "crates/ion-daemon", "crates/ion-protocol", "crates/ion-computer-use", "crates/ion-credentials"]
 default-members = [
   ".",
-  "crates/waku-document",
-  "crates/waku-client",
-  "crates/waku-core",
-  "crates/waku-daemon",
-  "crates/waku-protocol",
-  "crates/waku-computer-use",
-  "crates/waku-credentials",
+  "crates/ion-document",
+  "crates/ion-client",
+  "crates/ion-core",
+  "crates/ion-daemon",
+  "crates/ion-protocol",
+  "crates/ion-computer-use",
+  "crates/ion-credentials",
 ]
 resolver = "2"
 
@@ -47,10 +47,10 @@ unicode-segmentation = "1.12"
 unicode-linebreak = "0.1.5"
 url = "2"
 uuid = { version = "1.18", features = ["v4", "serde"] }
-waku-document = { path = "crates/waku-document" }
-waku-client = { path = "crates/waku-client" }
-waku-credentials = { path = "crates/waku-credentials" }
-waku-protocol = { path = "crates/waku-protocol" }
+ion-document = { path = "crates/ion-document" }
+ion-client = { path = "crates/ion-client" }
+ion-credentials = { path = "crates/ion-credentials" }
+ion-protocol = { path = "crates/ion-protocol" }
 pulldown-cmark = "0.13"
 # Native, offline math typesetting; all layout and raster work runs on workers.
 ratex-parser = "=0.1.14"
@@ -168,7 +168,7 @@ embed-resource = "3.0"
 [target.'cfg(target_os = "windows")'.dependencies]
 raw-window-handle = "0.6"
 # The browser surface. WebView2 is evergreen on Windows 10 and in-box on 11.
-# Waku drives it through `webview2-com` rather than wry because it needs the
+# Ion drives it through `webview2-com` rather than wry because it needs the
 # *composition* controller, which renders into a DirectComposition visual
 # instead of a child HWND — see `browser::host` for why, and note that only
 # the environment can create one, so it cannot be reached from wry's
@@ -186,7 +186,7 @@ windows = { version = "0.61", features = [
   "Win32_UI_WindowsAndMessaging",
 ] }
 windows-core = "0.61"
-# GPUI does not read the Windows animation preference, so Waku asks
+# GPUI does not read the Windows animation preference, so Ion asks
 # `SystemParametersInfoW` itself. Same major version as the one already in the
 # graph through GPUI.
 windows-sys = { version = "0.61", features = [

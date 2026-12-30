@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, Switch, Text, View } from "react-native";
 import { router } from "expo-router";
-import type { ArtifactLibraryItem, WakuClient } from "@waku/client";
+import type { ArtifactLibraryItem, IonClient } from "@ion/client";
 import { AutomationButton } from "./automation-controls";
 import { useTheme } from "@/hooks/use-theme";
 import { cloudAccount } from "@/lib/cloud-account";
@@ -16,7 +16,7 @@ function EnabledCloudArtifactPublish({
   bytes,
   current,
 }: {
-  client: WakuClient;
+  client: IonClient;
   document: ArtifactLibraryItem;
   bytes: Uint8Array;
   current: () => boolean;

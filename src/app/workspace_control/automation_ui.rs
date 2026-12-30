@@ -59,7 +59,7 @@ pub(super) fn next_fire(at: u64) -> String {
         .map(|time| time.format("%b %d, %H:%M UTC").to_string())
         .unwrap_or_else(|| "Unknown time".into())
 }
-impl Waku {
+impl Ion {
     pub(super) fn start_control_automation(&mut self, definition: Uuid, cx: &mut Context<Self>) {
         if self.control_ui.busy {
             return;

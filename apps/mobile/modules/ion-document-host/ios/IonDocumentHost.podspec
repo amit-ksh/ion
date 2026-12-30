@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.description = s.summary
   s.license = 'MIT'
   s.author = 'ion'
-  s.homepage = 'https://github.com/egoist/waku'
+  s.homepage = 'https://github.com/amit-ksh/ion'
   s.platforms = { :ios => '16.4' }
   s.swift_version = '5.9'
   s.source = { git: s.homepage }

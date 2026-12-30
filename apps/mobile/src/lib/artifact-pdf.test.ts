@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
 import { deflateSync } from "node:zlib";
-import type { ArtifactLibraryItem, WakuClient } from "@waku/client";
+import type { ArtifactLibraryItem, IonClient } from "@ion/client";
 import { readArtifactPdfPage, validatePdfPng } from "./artifact-pdf";
 const expected: ArtifactLibraryItem = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -67,7 +67,7 @@ const client = (page: unknown, request: (value: unknown) => void = () => {}) =>
       request(value);
       return { type: "artifactPdfPage", page };
     },
-  }) as Pick<WakuClient, "request">;
+  }) as Pick<IonClient, "request">;
 describe("verified owner PDF pages", () => {
   test("one static page pins original, page and zoom and yields an inert image URI", async () => {
     let sent: unknown;
